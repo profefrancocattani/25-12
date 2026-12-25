@@ -74,7 +74,8 @@ export class Mente {
     // 1. La marea manda
     const sirve = r => M.fase >= 6 || (r[2] ? r[2].y : P.terreno.at(r[0], r[1])) >= M.proximo + 0.4, arriba = M.fase >= 5 && a.y > h + 2.5;
     if (this.modo === 'marea' && this.ruta && this.faseR === M.fase && sirve(this.refugio)) return; // ya va en camino: no cambia de idea a cada paso
-    const seco = arriba || (h > M.proximo + 0.6 && P.enSeco(a.x, a.z)); if (!seco || a.nada) {
+    const seco = arriba || (M.fase >= 5 ? h > M.cima - 2.5 && h > M.nivel : h > M.proximo + 0.6 && P.enSeco(a.x, a.z)); // al final, estar en la cumbre alcanza
+    if (!seco || a.nada) {
       if (!this.refugio || this.faseR !== M.fase || !sirve(this.refugio)) { this.refugio = this.destino(); this.faseR = M.fase; }
       const D = hyp(this.refugio[0] - a.x, this.refugio[1] - a.z) + (this.refugio[2] && a.y < this.refugio[2].y - 1 ? 12 : 0), margen = D / 5.5 + 10 - this.garra * 5; if (a.nada || ((D > 2.5 || (M.fase < 6 && h < M.proximo + 0.2)) && (M.subiendo || M.falta < margen || M.fase >= 5))) { this.modo = 'marea'; this.cosa = null; this.alRefugio(); return; }
     }

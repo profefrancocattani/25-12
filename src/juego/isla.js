@@ -178,7 +178,7 @@ export class Isla {
     for (let i = 0; i < 3; i++) for (const s of [-1, 1]) this.caja(s > 0 ? 0.95 : -3, s > 0 ? 3 : -0.95, 0.12, 0.6, 1.8 - i * 1.9, 2.2 - i * 1.9, MADERA2); this.caja(-1.1, 1.1, 0.12, 1.1, -d / 2 + 1.2, -d / 2 + 1.9, MADERA);
     this.botin(0, -d / 2 + 2.8, 2); this.botin(-2.9, 4.4, 1); this.botin(2.9, -2.6, 1);
   }
-  tanque() { for (const [x, z] of [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]]) this.caja(x - 0.14, x + 0.14, 0, 6, z - 0.14, z + 0.14, HIERRO); this.caja(-1.9, 1.9, 6, 6.2, -1.9, 1.9, HIERRO); this.cil(0, 0, 1.9, 6.2, 9, 0xb9c2c0, { liso: 1 }); this.forma('cono', 0, 9, 0, { r: 2.1, h: 0.9, c: ROJO }); this.botin(0, 0, 1); }
+  tanque() { for (const [x, z] of [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]]) this.caja(x - 0.14, x + 0.14, 0, 6, z - 0.14, z + 0.14, HIERRO); this.caja(-1.9, 1.9, 6, 6.2, -1.9, 1.9, HIERRO, { liso: 1 }); this.cil(0, 0, 1.9, 6.2, 9, 0xb9c2c0, { liso: 1 }); this.forma('cono', 0, 9, 0, { r: 2.1, h: 0.9, c: ROJO }); this.botin(0, 0, 1); }
   plaza() { this.caja(-5, 5, -1, 0.1, -4, 4, 0xc9bfa9); this.cil(0, 0, 1.5, 0, 0.75, HORM, { n: 8 }); this.cil(0, 0, 0.3, 0.75, 4.6, 0x6b7a80, { n: 6 }); this.forma('ancla', 0, 1.2, 0, { c: HIERRO }); for (const [x, z] of [[-3.4, 0], [3.4, 0]]) this.caja(x - 0.3, x + 0.3, 0.1, 0.6, z - 1.1, z + 1.1, MADERA); this.botin(-2.2, 2.6, 1); this.botin(2.6, -2.4, 1); }
   faro() {
     this.cil(0, 0, 4, -2, 0.5, HORM, { n: 16 }); const f = 4; for (let i = 0; i < f; i++) this.forma('cil', 0, 0.5 + i * 4, 0, { r: 2.9 - i * 0.24, r2: 2.9 - (i + 1) * 0.24, h: 4, c: i % 2 ? ROJO : BLANCO, n: 16 }); this.cil(0, 0, 2.8, 0.5, 16.5, 0, { ver: false, liso: 1 });

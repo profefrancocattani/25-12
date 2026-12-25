@@ -50,6 +50,7 @@ npm install
 npm run build                          # genera dist/index.html
 node tools/sim.mjs 20 19 marejada      # 20 partidas sin pantalla contra 19 rivales
 node tools/isla.mjs 6                  # trazado: obras encimadas, accesos, cosas mal apoyadas
+node tools/cuerpo.mjs                  # el cuerpo contra los edificios: nadar, salir, agacharse, bajar en globo
 node tools/medir.mjs alta              # carga y costo de dibujo (usa Playwright)
 node tools/controles.mjs               # teclado, mouse, paneles y táctil (usa Playwright)
 node tools/tomas.mjs carpeta 1280 720  # capturas de control (usa Playwright)

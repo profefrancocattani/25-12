@@ -97,14 +97,15 @@ export class Partida {
       const p = Math.max(F.apoyo(a.x, a.z, a.y + 0.4), agua - 1.1); if (a.y <= p + 0.05) { a.y = p; a.cayendo = false; a.vy = 0; this.ev('aterriza', { a }); } return;
     }
     a.tCad = Math.max(0, a.tCad - dt); a.brio = Math.max(0, a.brio - dt); a.calor = Math.max(0, a.calor - dt * (a.agachado ? 4.5 : 3.2)); a.tBoya = Math.max(0, a.tBoya - dt);
-    const piso = F.apoyo(a.x, a.z, a.y), hondo = agua - piso; const nadaba = a.nada; a.nada = hondo > 1.28 && a.y < agua - 1.0; if (a.nada && !nadaba) { this.ev('chapuzon', { a }); a.usa = null; a.tRec = 0; }
+    const piso = F.apoyo(a.x, a.z, a.y), hondo = agua - piso; const nadaba = a.nada; // deja de nadar solo si hace pie y entra parado: contra una pared no alterna
+    a.nada = nadaba ? a.y < agua - 0.9 && (hondo > 1.1 || !F.cabe(a, piso, ALTO)) : hondo > 1.28 && a.y < agua - 1.0; if (a.nada && !nadaba) { if (this.t - (a.tNada ?? -9) > 0.5) this.ev('chapuzon', { a }); a.usa = null; a.tRec = 0; } if (a.nada) a.tNada = this.t;
     a.yaw = c.yaw ?? a.yaw; a.pitch = clamp(c.pitch ?? a.pitch, -1.35, 1.35); a.agachado = !!c.agacha && !a.nada && a.suelo; let w = this.arma(a), d = ARMAS[w.id];
     a.apunta = !!c.apunta && !a.nada && !a.usa; const m = Math.hypot(c.x, c.z); a.corre = !!c.corre && m > 0.3 && !a.agachado && !a.apunta && !c.dispara && !a.usa && !a.nada;
     let v = a.nada ? (a.patas ? 6 : 3.3) : a.usa ? 2.6 : a.agachado ? 2.5 : a.apunta ? 3.4 : a.corre ? 7.7 : 5.1; if (!a.nada && hondo > 0.5) v *= 0.72; if (a.brio > 0) v *= 1.14; if (m > 1) v /= m;
     const k = Math.min(1, dt * (a.suelo ? 12 : a.nada ? 5 : 2.5)); a.vx = lerp(a.vx, c.x * v, k); a.vz = lerp(a.vz, c.z * v, k);
     if (c.salta && a.suelo && !a.nada) { a.vy = 5.9; a.suelo = false; this.ev('salta', { a }); }
     const caia = !a.suelo; a.freno = F.mover(a, dt, a.nada ? 0.6 : a.agachado ? ALTO_AG : ALTO); // nadando el cuerpo va acostado y pasa por las puertas
-    if (a.nada) { a.y = lerp(a.y, Math.min(Math.max(agua - 1.18, F.apoyo(a.x, a.z, a.y)), F.techo(a, ALTO) - ALTO), Math.min(1, dt * 6)); a.vy = 0; a.suelo = false; this.danar(a, this.marea.frio * (a.patas ? 0.5 : 1) * dt, null, 'frio'); if (a.fuera) return; }
+    if (a.nada) { a.y = lerp(a.y, Math.min(Math.max(agua - 1.18, F.apoyo(a.x, a.z, a.y)), F.techo(a, ALTO) - ALTO - 0.1), Math.min(1, dt * 6)); a.vy = 0; a.suelo = false; this.danar(a, this.marea.frio * (a.patas ? 0.5 : 1) * dt, null, 'frio'); if (a.fuera) return; }
     else if (caia && a.suelo) { if (a.golpe > 5) this.ev('cae', { a, v: a.golpe }); if (a.golpe > 12.5) { this.danar(a, (a.golpe - 12.5) * 9, null, 'caida'); if (a.fuera) return; } }
     const dist = Math.hypot(a.vx, a.vz) * dt; a.paso += dist; if (a.suelo && !a.agachado && a.paso > (a.corre ? 2.3 : 1.75)) { a.paso = 0; this.ev('pisa', { a, agua: hondo > 0.1 }); }
     if (a.nada) { if (a.paso > 1.6) { a.paso = 0; this.ev('pisa', { a, agua: true }); } a.gatillo = !!c.dispara; return; }

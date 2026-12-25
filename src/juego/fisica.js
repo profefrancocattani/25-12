@@ -24,9 +24,9 @@ export class Fisica {
     return h;
   }
   empujar(a, alto) {
-    let toco = false;
+    let toco = false; const cabeza = a.y + alto - (alto > 1 && alto < 1.5 ? 0.1 : 0.45); // agachado, una baranda a la altura del pecho frena
     for (let v = 0; v < 2; v++) for (const c of this.celda(a.x, a.z)) {
-      if (c.y0 >= a.y + alto - 0.45 || c.y1 <= a.y + PASO) continue; // lo que roza la cabeza es techo, no pared
+      if (c.y0 >= cabeza || c.y1 <= a.y + PASO) continue; // lo que roza la cabeza es techo, no pared
       if (c.k === 1) { const dx = a.x - c.x, dz = a.z - c.z, R = c.r + RADIO, d2 = dx * dx + dz * dz; if (d2 < R * R) { const d = Math.sqrt(d2) || 1e-3; a.x = c.x + dx / d * R; a.z = c.z + dz / d * R; toco = true; } continue; }
       const px = clamp(a.x, c.x0, c.x1), pz = clamp(a.z, c.z0, c.z1), dx = a.x - px, dz = a.z - pz, d2 = dx * dx + dz * dz;
       if (d2 >= RADIO * RADIO) continue; toco = true;
@@ -35,6 +35,8 @@ export class Fisica {
     }
     return toco;
   }
+  // ¿Entra parado en ese lugar sin tocar nada?
+  cabe(a, y, alto) { return !this.empujar({ x: a.x, z: a.z, y }, alto); }
   // Quien baja en globo sobre algo liso se corre de a poco hacia afuera.
   esquivar(a, dt) {
     for (const c of this.celda(a.x, a.z)) {

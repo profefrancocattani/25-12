@@ -4741,8 +4741,9 @@ void main() {
     }
     empujar(a, alto) {
       let toco = false;
+      const cabeza = a.y + alto - (alto > 1 && alto < 1.5 ? 0.1 : 0.45);
       for (let v = 0; v < 2; v++) for (const c of this.celda(a.x, a.z)) {
-        if (c.y0 >= a.y + alto - 0.45 || c.y1 <= a.y + PASO) continue;
+        if (c.y0 >= cabeza || c.y1 <= a.y + PASO) continue;
         if (c.k === 1) {
           const dx2 = a.x - c.x, dz2 = a.z - c.z, R = c.r + RADIO, d22 = dx2 * dx2 + dz2 * dz2;
           if (d22 < R * R) {
@@ -4769,6 +4770,10 @@ void main() {
         }
       }
       return toco;
+    }
+    // ¿Entra parado en ese lugar sin tocar nada?
+    cabe(a, y, alto) {
+      return !this.empujar({ x: a.x, z: a.z, y }, alto);
     }
     // Quien baja en globo sobre algo liso se corre de a poco hacia afuera.
     esquivar(a, dt) {
@@ -5508,7 +5513,7 @@ void main() {
     }
     tanque() {
       for (const [x, z] of [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]]) this.caja(x - 0.14, x + 0.14, 0, 6, z - 0.14, z + 0.14, HIERRO);
-      this.caja(-1.9, 1.9, 6, 6.2, -1.9, 1.9, HIERRO);
+      this.caja(-1.9, 1.9, 6, 6.2, -1.9, 1.9, HIERRO, { liso: 1 });
       this.cil(0, 0, 1.9, 6.2, 9, 12174016, { liso: 1 });
       this.forma("cono", 0, 9, 0, { r: 2.1, h: 0.9, c: ROJO });
       this.botin(0, 0, 1);
@@ -6187,7 +6192,7 @@ void main() {
       if (P3.ganador) return;
       const sirve = (r) => M3.fase >= 6 || (r[2] ? r[2].y : P3.terreno.at(r[0], r[1])) >= M3.proximo + 0.4, arriba = M3.fase >= 5 && a.y > h + 2.5;
       if (this.modo === "marea" && this.ruta && this.faseR === M3.fase && sirve(this.refugio)) return;
-      const seco = arriba || h > M3.proximo + 0.6 && P3.enSeco(a.x, a.z);
+      const seco = arriba || (M3.fase >= 5 ? h > M3.cima - 2.5 && h > M3.nivel : h > M3.proximo + 0.6 && P3.enSeco(a.x, a.z));
       if (!seco || a.nada) {
         if (!this.refugio || this.faseR !== M3.fase || !sirve(this.refugio)) {
           this.refugio = this.destino();
@@ -6694,12 +6699,13 @@ void main() {
       a.tBoya = Math.max(0, a.tBoya - dt);
       const piso = F.apoyo(a.x, a.z, a.y), hondo = agua - piso;
       const nadaba = a.nada;
-      a.nada = hondo > 1.28 && a.y < agua - 1;
+      a.nada = nadaba ? a.y < agua - 0.9 && (hondo > 1.1 || !F.cabe(a, piso, ALTO)) : hondo > 1.28 && a.y < agua - 1;
       if (a.nada && !nadaba) {
-        this.ev("chapuzon", { a });
+        if (this.t - (a.tNada ?? -9) > 0.5) this.ev("chapuzon", { a });
         a.usa = null;
         a.tRec = 0;
       }
+      if (a.nada) a.tNada = this.t;
       a.yaw = c.yaw ?? a.yaw;
       a.pitch = clamp(c.pitch ?? a.pitch, -1.35, 1.35);
       a.agachado = !!c.agacha && !a.nada && a.suelo;
@@ -6722,7 +6728,7 @@ void main() {
       const caia = !a.suelo;
       a.freno = F.mover(a, dt, a.nada ? 0.6 : a.agachado ? ALTO_AG : ALTO);
       if (a.nada) {
-        a.y = lerp(a.y, Math.min(Math.max(agua - 1.18, F.apoyo(a.x, a.z, a.y)), F.techo(a, ALTO) - ALTO), Math.min(1, dt * 6));
+        a.y = lerp(a.y, Math.min(Math.max(agua - 1.18, F.apoyo(a.x, a.z, a.y)), F.techo(a, ALTO) - ALTO - 0.1), Math.min(1, dt * 6));
         a.vy = 0;
         a.suelo = false;
         this.danar(a, this.marea.frio * (a.patas ? 0.5 : 1) * dt, null, "frio");
@@ -9274,6 +9280,7 @@ void main() {
     const w = innerWidth, h = innerHeight, parado = w <= 620;
     $("hud").style.setProperty("--b", clamp(op.tam, 0.7, Math.max(0.8, Math.min(parado ? (w - 146) / 222 : 1.5, (h - (parado ? 190 : 64)) / 286))));
     for (const b of piezas()) {
+      if (b.id === "palanca" && pal.id !== null) continue;
       b.style.translate = "";
       const q = op.lugar[clave(b)];
       if (!q || b.hidden) continue;
@@ -9612,7 +9619,7 @@ void main() {
           efec.salpica(e.a.x, e.a.y + 0.5, e.a.z, 0.5);
           if (yo && e.de === yo) {
             son.hacer("baja", null, true);
-            tab.cartel(`Sacaste a ${e.a.nombre}`, "", 1.6);
+            if (!yo.fuera) tab.cartel(`Sacaste a ${e.a.nombre}`, "", 1.6);
           }
           if (e.a === yo) {
             fuera = 1e-3;
@@ -9643,7 +9650,7 @@ void main() {
         case "marea":
           if (e.q === "sube") {
             son.hacer("sirena", null, true);
-            tab.cartel(e.fase >= 6 ? "Última subida" : "Sube la marea", e.fase >= 6 ? "No queda lugar seco. Aguantá más que el resto." : "Buscá altura: lo rayado del mapa se inunda.", 3.4);
+            if (!(yo?.fuera && modo === "juego")) tab.cartel(e.fase >= 6 ? "Última subida" : "Sube la marea", e.fase >= 6 ? "No queda lugar seco. Aguantá más que el resto." : "Buscá altura: lo rayado del mapa se inunda.", 3.4);
             if (e.fase >= 2) setTimeout(() => {
               if (P2) {
                 cielo.rayo = 1;
@@ -9715,7 +9722,7 @@ void main() {
           son.hacer("rebota", e);
           break;
         case "yelmo":
-          if (e.a === yo) tab.toma = { t: 2, h: "El yelmo amortiguó el golpe" };
+          if (e.a === yo) tab.toma = { t: 2, h: "El yelmo aguantó" };
           break;
       }
     }
