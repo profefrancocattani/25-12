@@ -1,22 +1,28 @@
 // Trazado de la isla. Todo es original: lugares, edificios y nombres.
 // Los edificios son cajas alineadas a los ejes (giros de 90°), así el dibujo y los choques salen de los mismos datos.
 import { makeRng, hyp, clamp, noise2 } from './util.js';
-import { Terreno } from './terreno.js';
+import { Terreno, HALF } from './terreno.js';
 import { Fisica } from './fisica.js';
 import { Rutas } from './rutas.js';
 
 export const LUGARES = [
-  { id: 'puerto', nombre: 'Puerto Cholga', x: 100, z: 96, r: 32, h: 2.3 },
-  { id: 'chapas', nombre: 'Las Chapas', x: 12, z: 6, r: 34 },
-  { id: 'faro', nombre: 'El Faro', x: 96, z: -50, r: 17, cima: true },
-  { id: 'observatorio', nombre: 'El Observatorio', x: -78, z: -72, r: 17, cima: true },
-  { id: 'antenas', nombre: 'Las Antenas', x: -30, z: 96, r: 17, cima: true },
-  { id: 'esquila', nombre: 'La Esquila', x: -122, z: 24, r: 26, h: 5 },
-  { id: 'bosque', nombre: 'Bosque Bandera', x: 38, z: -112, r: 20 },
-  { id: 'varado', nombre: 'El Varado', x: -16, z: -139, r: 20, h: 1.5 },
-  { id: 'boyas', nombre: 'La Boyería', x: 56, z: 50, r: 15 },
+  { id: 'puerto', nombre: 'Puerto Cholga', x: 150, z: 142, r: 32, h: 2.3 },
+  { id: 'chapas', nombre: 'Las Chapas', x: 14, z: 8, r: 34 },
+  { id: 'faro', nombre: 'El Faro', x: 142, z: -76, r: 17, cima: true },
+  { id: 'observatorio', nombre: 'El Observatorio', x: -116, z: -112, r: 17, cima: true },
+  { id: 'antenas', nombre: 'Las Antenas', x: -46, z: 142, r: 17, cima: true },
+  { id: 'esquila', nombre: 'La Esquila', x: -176, z: 40, r: 26, h: 5 },
+  { id: 'bosque', nombre: 'Bosque Bandera', x: 54, z: -146, r: 20 },
+  { id: 'varado', nombre: 'El Varado', x: -26, z: -212, r: 20, h: 1.5 },
+  { id: 'boyas', nombre: 'La Boyería', x: 84, z: 76, r: 15 },
+  { id: 'cantera', nombre: 'La Cantera', x: -74, z: -34, r: 24 },
+  { id: 'salina', nombre: 'La Salina', x: 212, z: 34, r: 27, h: 1.9 },
+  { id: 'astillero', nombre: 'El Astillero', x: -164, z: 146, r: 26, h: 2.2 },
+  { id: 'molinos', nombre: 'Los Molinos', x: 56, z: 168, r: 22 },
+  { id: 'secadero', nombre: 'El Secadero', x: -188, z: -38, r: 22, h: 2.6 },
+  { id: 'campamento', nombre: 'Campamento Viejo', x: 106, z: -152, r: 19, h: 4 },
 ];
-export const SENDAS = [['chapas', 'boyas'], ['boyas', 'puerto'], ['chapas', 'faro'], ['chapas', 'observatorio'], ['chapas', 'esquila'], ['chapas', 'antenas'], ['chapas', 'bosque'], ['bosque', 'varado'], ['faro', 'bosque'], ['esquila', 'observatorio'], ['antenas', 'esquila']];
+export const SENDAS = [['chapas', 'boyas'], ['boyas', 'puerto'], ['chapas', 'faro'], ['chapas', 'cantera'], ['cantera', 'observatorio'], ['chapas', 'esquila'], ['chapas', 'antenas'], ['chapas', 'bosque'], ['bosque', 'varado'], ['faro', 'campamento'], ['campamento', 'bosque'], ['esquila', 'secadero'], ['secadero', 'observatorio'], ['esquila', 'astillero'], ['astillero', 'antenas'], ['antenas', 'molinos'], ['molinos', 'puerto'], ['puerto', 'salina'], ['salina', 'faro'], ['cantera', 'secadero'], ['observatorio', 'varado']];
 
 const CHAPA = [0xc8452f, 0x2f8f8a, 0xe2a93b, 0x4f7fa8, 0xd9d2c0, 0x7a9a58, 0xb5607a];
 const TECHO = [0x8f2f27, 0x3f5f68, 0x6e3b32, 0x2f6b66, 0x5a5560];
@@ -27,8 +33,8 @@ export class Isla {
     const R = this.R = makeRng(seed); this.seed = seed;
     this.cajas = []; this.cils = []; this.formas = []; this.loot = []; this.arboles = []; this.rocas = []; this.matas = []; this.salidas = [];
     // En cada partida cambia cuál de las tres cimas es la más alta: ahí termina todo.
-    const alturas = R.shuffle([39, 26, 22]);
-    const cimas = LUGARES.filter(l => l.cima).map((l, i) => ({ id: l.id, x: l.x, z: l.z, H: alturas[i], base: 62 + alturas[i] * 0.42 }));
+    const alturas = R.shuffle([46, 31, 27]);
+    const cimas = LUGARES.filter(l => l.cima).map((l, i) => ({ id: l.id, x: l.x, z: l.z, H: alturas[i], base: 72 + alturas[i] * 0.55 }));
     const obras = this.obras(), pisos = obras.filter(o => o.piso !== false).map(o => { const g = o.g % 2; return { x: o.x, z: o.z, hw: (g ? o.d : o.w) / 2, hd: (g ? o.w : o.d) / 2, min: o.min, fall: o.fall }; });
     this.terreno = new Terreno(cimas, LUGARES.map(l => ({ x: l.x, z: l.z, r: l.r * 0.62, h: l.h })), pisos);
     this.cumbre = cimas.reduce((a, b) => (this.terreno.at(b.x, b.z) > this.terreno.at(a.x, a.z) ? b : a));
@@ -37,42 +43,39 @@ export class Isla {
     this.naturaleza();
     this.fisica = new Fisica(this.terreno, this.cajas.filter(c => c.solido !== false), this.cils);
     this.rutas = new Rutas(this.terreno, this.fisica);
-    this.loot = this.loot.filter(l => l.libre || this.rutas.cerca(Math.floor(l.x + 200), Math.floor(l.z + 200)) >= 0);
+    this.loot = this.loot.filter(l => l.libre || this.rutas.cerca(Math.floor(l.x + HALF), Math.floor(l.z + HALF)) >= 0);
   }
 
   // ---------- Lista de obras: tipo, posición, giro (0 a 3) y medidas ----------
+  // Las coordenadas de cada lugar van medidas desde su centro.
   obras() {
-    const o = [], add = (t, x, z, g, p) => o.push({ t, x, z, g, w: 8, d: 6, ...p });
-    // Puerto Cholga
-    add('galpon', 92, 82, 0, { w: 18, d: 11, col: 0x2f8f8a, techo: 0x3f5f68, nivel: 3 });
-    add('galpon', 84, 108, 1, { w: 15, d: 10, col: 0xc8452f, techo: 0x6e3b32, nivel: 3 });
-    add('muelle', 128, 98, 0, { piso: false }); add('grua', 113, 88, 0, { w: 4, d: 4 });
-    add('contenedor', 106, 106, 0, { w: 6.4, d: 2.8, col: 0xe2a93b, abierto: true, nivel: 2 }); add('contenedor', 106, 110, 0, { w: 6.4, d: 2.8, col: 0x4f7fa8 });
-    add('contenedor', 99, 116, 1, { w: 6.4, d: 2.8, col: 0xc8452f, abierto: true, nivel: 2 }); add('contenedor', 113, 101, 1, { w: 6.4, d: 2.8, col: 0x7a9a58 });
-    add('casa', 76, 92, 1, { col: 0xe2a93b, techo: 0x5a5560 }); add('camioneta', 101, 94, 0, { piso: false, col: 0xd9d2c0 });
-    // Las Chapas
-    const P = [[0, -10, 0, 9, 7, 0], [13, -11, 0, 8, 6, 1], [27, -8, 0, 8, 7, 2], [-10, 4, 1, 9, 7, 3], [32, 8, 3, 9, 7, 4], [-6, 20, 2, 9, 7, 5], [8, 24, 2, 8, 6, 6], [24, 23, 2, 9, 7, 0]];
-    P.forEach(([x, z, g, w, d, c], i) => add('casa', x, z, g, { w, d, col: CHAPA[c], techo: TECHO[i % 5], fondo: i % 2 === 0 }));
-    add('capilla', 13, -26, 0, { w: 8, d: 12 }); add('tanque', 34, -22, 0, { w: 4, d: 4 }); add('plaza', 11, 6, 0, { w: 10, d: 8 }); add('camioneta', 22, 0, 1, { piso: false, col: 0xc8452f }); add('almacen', -14, -14, 1, { w: 11, d: 8, nivel: 2 });
-    // El Faro
-    add('faro', 100, -56, 0, { w: 8, d: 8 }); add('casa', 90, -46, 1, { w: 9, d: 7, col: BLANCO, techo: 0x8f2f27, fondo: true }); add('casa', 102, -42, 2, { w: 7, d: 6, col: 0xd9d2c0, techo: 0x3f5f68 });
-    // El Observatorio
-    add('observatorio', -82, -77, 0, { w: 13, d: 13, nivel: 2 }); add('casa', -69, -68, 3, { w: 8, d: 6, col: 0xd9d2c0, techo: 0x2f6b66 }); add('barraca', -84, -61, 0, { w: 9, d: 5 });
-    // Las Antenas
-    add('almacen', -33, 90, 0, { w: 10, d: 7, nivel: 2, col: 0x8b979a }); add('antena', -22, 98, 0, { w: 4, d: 4 }); add('antena', -41, 101, 0, { w: 4, d: 4, chica: true }); add('barraca', -30, 107, 0, { w: 9, d: 5 }); add('plato', -20, 88, 0, { w: 4, d: 4 });
-    // La Esquila
-    add('galpon', -122, 22, 1, { w: 20, d: 11, col: 0x9c4a2e, techo: 0x8b979a, nivel: 2, lana: true }); add('casa', -108, 38, 3, { col: 0x7a9a58, techo: 0x6e3b32, fondo: true }); add('casa', -132, 42, 2, { w: 7, d: 6, col: 0xd9d2c0, techo: 0x5a5560 }); add('corral', -106, 16, 0, { w: 14, d: 12, piso: false }); add('molino', -138, 26, 0, { w: 3, d: 3 }); add('fardos', -110, 4, 0, { piso: false });
-    // Bosque Bandera
-    add('casa', 40, -114, 0, { w: 8, d: 7, col: MADERA, techo: 0x3f5f68, fondo: true, nivel: 2 }); add('barraca', 28, -104, 1, { w: 8, d: 5 });
-    // El Varado
-    add('barco', -16, -140, 0, { w: 28, d: 9, nivel: 3, min: 1.2 }); add('casa', -34, -128, 1, { w: 7, d: 6, col: 0x4f7fa8, techo: 0x6e3b32 });
-    // La Boyería
-    add('boyas', 56, 50, 0, { piso: false }); add('barraca', 47, 42, 1, { w: 9, d: 5, nivel: 2 }); add('barraca', 66, 58, 1, { w: 8, d: 5, nivel: 2 });
+    const o = [], add = (t, x, z, g, p) => o.push({ t, x, z, g, w: 8, d: 6, ...p }), en = id => { const l = LUGARES.find(q => q.id === id); return (t, x, z, g, p) => add(t, l.x + x, l.z + z, g, p); }; let a = en('puerto');
+    a('galpon', -8, -14, 0, { w: 18, d: 11, col: 0x2f8f8a, techo: 0x3f5f68, nivel: 3 }); a('galpon', -16, 12, 1, { w: 15, d: 10, col: 0xc8452f, techo: 0x6e3b32, nivel: 3 });
+    a('muelle', 28, 2, 0, { piso: false }); a('grua', 13, -8, 0, { w: 4, d: 4 });
+    a('contenedor', 6, 10, 0, { w: 6.4, d: 2.8, col: 0xe2a93b, abierto: true, nivel: 2 }); a('contenedor', 6, 14, 0, { w: 6.4, d: 2.8, col: 0x4f7fa8 });
+    a('contenedor', -1, 20, 1, { w: 6.4, d: 2.8, col: 0xc8452f, abierto: true, nivel: 2 }); a('contenedor', 13, 5, 1, { w: 6.4, d: 2.8, col: 0x7a9a58 });
+    a('casa', -24, -4, 1, { col: 0xe2a93b, techo: 0x5a5560 }); a('camioneta', 1, -2, 0, { piso: false, col: 0xd9d2c0 });
+    a = en('chapas'); const P = [[-12, -16, 0, 9, 7, 0], [1, -17, 0, 8, 6, 1], [15, -14, 0, 8, 7, 2], [-22, -2, 1, 9, 7, 3], [20, 2, 3, 9, 7, 4], [-18, 14, 2, 9, 7, 5], [-4, 18, 2, 8, 6, 6], [12, 17, 2, 9, 7, 0], [30, 18, 1, 8, 6, 3], [-32, 20, 0, 8, 6, 4]];
+    P.forEach(([x, z, g, w, d, c], i) => a('casa', x, z, g, { w, d, col: CHAPA[c], techo: TECHO[i % 5], fondo: i % 2 === 0 }));
+    a('capilla', 1, -32, 0, { w: 8, d: 12 }); a('tanque', 22, -28, 0, { w: 4, d: 4 }); a('plaza', -1, 0, 0, { w: 10, d: 8 }); a('camioneta', 10, -6, 1, { piso: false, col: 0xc8452f }); a('almacen', -26, -20, 1, { w: 11, d: 8, nivel: 2 });
+    a = en('faro'); a('faro', 4, -6, 0, { w: 8, d: 8 }); a('casa', -6, 4, 1, { w: 9, d: 7, col: BLANCO, techo: 0x8f2f27, fondo: true }); a('casa', 6, 8, 2, { w: 7, d: 6, col: 0xd9d2c0, techo: 0x3f5f68 });
+    a = en('observatorio'); a('observatorio', -4, -5, 0, { w: 13, d: 13, nivel: 2 }); a('casa', 9, 4, 3, { w: 8, d: 6, col: 0xd9d2c0, techo: 0x2f6b66 }); a('barraca', -6, 11, 0, { w: 9, d: 5 });
+    a = en('antenas'); a('almacen', -3, -6, 0, { w: 10, d: 7, nivel: 2, col: 0x8b979a }); a('antena', 8, 2, 0, { w: 4, d: 4 }); a('antena', -11, 5, 0, { w: 4, d: 4, chica: true }); a('barraca', 0, 11, 0, { w: 9, d: 5 }); a('plato', 10, -8, 0, { w: 4, d: 4 });
+    a = en('esquila'); a('galpon', 0, -2, 1, { w: 20, d: 11, col: 0x9c4a2e, techo: 0x8b979a, nivel: 2, lana: true }); a('casa', 14, 14, 3, { col: 0x7a9a58, techo: 0x6e3b32, fondo: true }); a('casa', -10, 18, 2, { w: 7, d: 6, col: 0xd9d2c0, techo: 0x5a5560 }); a('corral', 16, -8, 0, { w: 14, d: 12, piso: false }); a('molino', -16, 2, 0, { w: 3, d: 3 }); a('fardos', 12, -20, 0, { piso: false });
+    a = en('bosque'); a('casa', 2, -2, 0, { w: 8, d: 7, col: MADERA, techo: 0x3f5f68, fondo: true, nivel: 2 }); a('barraca', -10, 8, 1, { w: 8, d: 5 });
+    a = en('varado'); a('barco', 0, -1, 0, { w: 28, d: 9, nivel: 3, min: 1.2 }); a('casa', -18, 11, 1, { w: 7, d: 6, col: 0x4f7fa8, techo: 0x6e3b32 });
+    a = en('boyas'); a('boyas', 0, 0, 0, { piso: false }); a('barraca', -9, -8, 1, { w: 9, d: 5, nivel: 2 }); a('barraca', 10, 8, 1, { w: 8, d: 5, nivel: 2 });
+    a = en('cantera'); a('cantera', 0, 0, 0, { w: 20, d: 16, nivel: 2 }); a('grua', 16, -4, 1, { w: 4, d: 4 }); a('almacen', -18, 6, 1, { w: 10, d: 7, col: 0x8b979a, nivel: 2 }); a('camioneta', 14, 12, 0, { piso: false, col: 0xe2a93b }); a('barraca', 0, 17, 0, { w: 8, d: 5 });
+    a = en('salina'); a('salina', 0, 0, 0, { piso: false }); a('barraca', -16, -12, 1, { w: 9, d: 5, nivel: 2 }); a('galpon', -18, 10, 1, { w: 14, d: 10, col: BLANCO, techo: 0x3f5f68, nivel: 2 });
+    a = en('astillero'); a('casco', 0, 0, 0, { w: 26, d: 12, nivel: 3, min: 1.6 }); a('galpon', 4, -18, 0, { w: 17, d: 11, col: 0x4f7fa8, techo: 0x6e3b32, nivel: 3 }); a('grua', 18, 8, 2, { w: 4, d: 4 }); a('contenedor', -16, -14, 1, { w: 6.4, d: 2.8, col: 0xe2a93b, abierto: true, nivel: 2 }); a('casa', 20, -8, 3, { w: 8, d: 6, col: 0x7a9a58, techo: 0x5a5560 });
+    a = en('molinos'); a('eolico', -14, -6, 0, { w: 4, d: 4 }); a('eolico', 4, 8, 0, { w: 4, d: 4 }); a('eolico', 18, -10, 0, { w: 4, d: 4 }); a('almacen', 0, -8, 0, { w: 10, d: 7, nivel: 2, col: 0xd9d2c0 }); a('barraca', -10, 12, 1, { w: 8, d: 5 });
+    a = en('secadero'); a('secadero', 0, 0, 0, { piso: false }); a('casa', 13, -8, 1, { w: 8, d: 6, col: 0xe2a93b, techo: 0x2f6b66, fondo: true }); a('casa', 12, 10, 3, { w: 8, d: 6, col: 0x4f7fa8, techo: 0x8f2f27 }); a('barraca', -10, 13, 0, { w: 8, d: 5, nivel: 2 });
+    a = en('campamento'); a('carpa', -8, -5, 0, { w: 4, d: 5, col: 0xe2a93b }); a('carpa', 7, -7, 1, { w: 4, d: 5, col: 0x2f8f8a }); a('carpa', -8, 7, 1, { w: 4, d: 5, col: 0xb5607a }); a('carpa', 9, 6, 0, { w: 4, d: 5, col: 0xc8452f }); a('fogon', 0, 0, 0, { w: 8, d: 8 }); a('barraca', 0, -15, 0, { w: 9, d: 5, nivel: 2 });
     // Sueltos en el camino
-    add('mangrullo', -58, 8, 0, { w: 5, d: 5, fall: 12 }); add('mangrullo', 62, -8, 2, { w: 5, d: 5, fall: 12 }); add('mangrullo', 34, 82, 1, { w: 5, d: 5, fall: 12 }); add('mangrullo', -20, -72, 3, { w: 5, d: 5, fall: 12 });
-    add('casa', -62, 44, 0, { w: 8, d: 6, col: 0xe2a93b, techo: 0x5a5560 }); add('casa', 74, 8, 1, { w: 8, d: 6, col: 0x2f8f8a, techo: 0x6e3b32 }); add('casa', -34, -42, 2, { w: 8, d: 6, col: 0xb5607a, techo: 0x3f5f68 }); add('casa', 4, -72, 3, { w: 8, d: 6, col: 0x7a9a58, techo: 0x8f2f27 });
-    add('barraca', 14, 62, 0, { w: 8, d: 5 }); add('barraca', -82, 82, 1, { w: 8, d: 5 }); add('barraca', 128, -8, 1, { w: 8, d: 5 }); add('casa', -122, -34, 1, { w: 8, d: 6, col: 0xc8452f, techo: 0x2f6b66 }); add('casa', 24, 126, 0, { w: 8, d: 6, col: 0x4f7fa8, techo: 0x5a5560 });
-    add('pircas', -40, 20, 0, { piso: false }); add('pircas', 44, -46, 1, { piso: false }); add('pircas', 10, 46, 0, { piso: false }); add('pircas', -92, -8, 1, { piso: false }); add('pircas', 72, -84, 0, { piso: false }); add('pircas', -56, -108, 0, { piso: false }); add('pircas', -4, 118, 1, { piso: false });
+    for (const [x, z, g] of [[-104, 12, 0], [80, 2, 2], [52, 124, 1], [-24, -146, 3], [212, -10, 1], [-126, 82, 2]]) add('mangrullo', x, z, g, { w: 5, d: 5, fall: 12 });
+    const C = [[-84, 50, 0, 2, 4], [120, 22, 1, 1, 2], [-24, -76, 2, 6, 1], [10, -108, 3, 5, 0], [-146, 2, 1, 0, 3], [38, 200, 0, 3, 4], [178, 92, 1, 4, 1], [-18, 72, 3, 0, 2], [48, -80, 2, 1, 0], [-142, -128, 0, 2, 3], [100, 128, 2, 6, 4], [168, -84, 1, 5, 2], [-70, -200, 1, 4, 0]]; for (const [x, z, g, c, t] of C) add('casa', x, z, g, { w: 8, d: 6, col: CHAPA[c], techo: TECHO[t] });
+    for (const [x, z, g] of [[22, 96, 0], [-146, 108, 1], [186, 0, 1], [56, -40, 0], [-202, 92, 0], [8, -178, 1], [104, 176, 0], [-56, 174, 0], [-196, 4, 1], [-68, -84, 1]]) add('barraca', x, z, g, { w: 8, d: 5 });
+    for (const [x, z, g] of [[-54, 34, 0], [92, -30, 1], [20, 62, 0], [-134, -48, 1], [76, -118, 0], [-84, -152, 0], [6, 172, 1], [156, 50, 0], [-6, 108, 1], [126, 96, 1], [-160, 82, 0], [30, -190, 1]]) add('pircas', x, z, g, { piso: false });
     return o;
   }
 
@@ -208,22 +211,54 @@ export class Isla {
     this.escalera(2.4, 3.7, 6.3, -1, 10, 0); this.caja(0.5, 3.7, 2.85, 3, 0.9, 2.1, MADERA, { ver: false, solido: false }); this.caja(2.4, 5.2, 2.85, 3, 0.8, 2.1, MADERA); this.escalera(3.85, 5.2, 2.1, 1, 10, 3); this.caja(0.5, 3.85, h, h + 0.2, 5.1, 6.4, MADERA); this.caja(0.5, 1.9, h, h + 0.2, 2.2, 5.1, MADERA);
     this.botin(0, 0, 3, h + 0.24); this.loot[this.loot.length - 1].alto = true; this.botin(0, 0, 1, 0.05);
   }
+  cantera() { // escalones de piedra cortada: se trepan y dan reparo
+    const R = this.R, T = this.terreno, P = [0x8d8791, 0x9b959c, 0xa8a1a4, 0x7f7a86]; this.caja(-10, 10, -2, 0.1, -8, 8, 0x9a9294);
+    for (const [x0, x1, y1, z0, z1] of [[-10, 10, 1.1, -8, -4.6], [-10, 5, 2.2, -8, -5.8], [-10, -1, 3.3, -8, -6.8], [-10, -7, 1.1, -4.6, 2], [-10, -8.4, 2.2, -4.6, -1]]) this.caja(x0, x1, 0, y1, z0, z1, P[Math.round(y1) % 4]);
+    this.caja(5, 6.6, 0, 0.55, -4.6, -3.6, P[2]); this.caja(-3.2, -1.8, 0, 0.55, -4.6, -3.6, P[2]); this.caja(5, 6.4, 1.1, 1.65, -7.2, -5.8, P[2]); this.caja(-1, 0.4, 2.2, 2.75, -7.4, -6, P[2]);
+    for (const [x, z, n] of [[3, 2, 2], [7.4, 4.6, 1], [-3.4, 4.8, 2], [0, -1.2, 1], [8.4, -1.2, 1]]) for (let i = 0; i < n; i++) this.caja(x - 0.95, x + 0.95, 0.1 + i * 0.95, 1.02 + i * 0.95, z - 0.7, z + 0.7, P[(i + Math.round(x + 9)) % 4], { piedra: i });
+    this.botin(4.6, 0, 2, 0.14); this.botin(-5, 1, 2, 0.14); this.botin(6, 7, 1, 0.14); this.botin(-6, -7.4, 3, 3.34); this.loot[this.loot.length - 1].alto = true; void R; void T;
+  }
+  salina() { // piletones bajos y parvas de sal
+    const T = this.terreno, SAL = [0xf4efe6, 0xeadfe0, 0xf0e2d6]; let i = 0;
+    for (const [x, z] of [[-6, -13], [5, -13], [-6, -4], [5, -4]]) { this.y = T.at(...this.mundo(x, z)); const w = 4.9, d = 3.9, b = 0xb8a890; this.caja(x - w, x + w, -0.8, 0.16, z - d, z + d, SAL[i++ % 3]); this.caja(x - w, x + w, 0, 0.38, z - d - 0.2, z - d + 0.1, b); this.caja(x - w, x + w, 0, 0.38, z + d - 0.1, z + d + 0.2, b); this.caja(x - w - 0.2, x - w + 0.1, 0, 0.38, z - d, z + d, b); this.caja(x + w - 0.1, x + w + 0.2, 0, 0.38, z - d, z + d, b); }
+    for (const [x, z, r] of [[-3, 7, 2.6], [3.4, 9, 2.1], [8, 5.4, 2.4], [-7.6, 12, 2], [1, 15, 2.4], [8.6, 13, 1.7]]) { this.y = T.at(...this.mundo(x, z)) - 0.15; this.forma('cono', x, 0, z, { r, h: r * 1.05, c: SAL[0] }); for (let k = 0; k < 3; k++) this.cil(x, z, r * (0.86 - k * 0.27), 0, r * (0.32 + k * 0.27), 0, { ver: false }); }
+    for (const [x, z, n] of [[0, 4, 2], [-3, 11, 2], [5, 12, 1], [0.4, -8.4, 1]]) { this.y = T.at(...this.mundo(x, z)); this.botin(x, z, n, 0.2); }
+  }
+  casco() { // un barco a medio hacer sobre la grada: costillas a la vista y un andamio para subir
+    const M = [MADERA, 0xa5764e]; this.caja(-13, 13, -2, 0.12, -6, 6, HORM); this.caja(-11, 11, 0.12, 0.5, -0.35, 0.35, MADERA2);
+    for (let i = 0; i <= 10; i++) { const x = -10 + i * 2, k = 1 - Math.max(0, (x - 3) / 9) ** 2 * 0.72, b = 3.4 * k, h = 3.2 + Math.abs(x) * 0.05; for (const s of [-1, 1]) { this.caja(x - 0.12, x + 0.12, 0.5, h, s * b - 0.14, s * b + 0.14, M[i % 2]); if (i < 10 && i !== 4 && i !== 5) { const y1 = i < 3 || i > 7 ? 2.5 : 1.15; this.caja(x + 0.12, x + 1.88, 0.45, y1, s * b - 0.1, s * b + 0.1, OXIDO, { muro: 1 }); } } this.caja(x - 0.1, x + 0.1, 0.34, 0.5, -b, b, M[i % 2]); }
+    this.caja(-9, 9, 2.72, 2.9, 4.2, 5.8, MADERA); for (let x = -8.8; x <= 9; x += 4.4) this.caja(x - 0.1, x + 0.1, 0.12, 3.9, 5.6, 5.8, MADERA2); this.caja(-9, 9, 3.75, 3.87, 5.64, 5.76, MADERA2);
+    for (let i = 0; i < 9; i++) this.caja(9 + (8 - i) * 0.42, 9.42 + (8 - i) * 0.42, 0.12 + i * 0.3 + 0.14, 0.12 + (i + 1) * 0.3, 4.4, 5.6, MADERA, { grada: 1 });
+    this.cajon(-7, -5, 1.1); this.cajon(6, -5.1, 0.95); this.botin(-6, 0.9, 3, 0.55); this.botin(1, -1.2, 3, 0.55); this.botin(6, 0.9, 2, 0.55); this.botin(-4, 5, 3, 2.94); this.loot[this.loot.length - 1].alto = true; this.botin(0, -5, 2);
+  }
+  eolico() { this.cil(0, 0, 1.5, -1, 0.4, HORM, { n: 12 }); this.cil(0, 0, 0.85, 0.4, 21, BLANCO, { n: 12, r2: 0.5 }); this.caja(-0.6, 0.6, 20.6, 22, -1.5, 1.6, 0xd9d2c0); this.forma('aspas', 0, 21.3, 1.95, { r: 9, c: BLANCO, largas: true }); this.botin(2.4, 1.6, 1); }
+  secadero() { // varales con pescado colgado
+    const T = this.terreno, F = [0xb9a58a, 0x9fb0b0, 0xc9b190]; for (const [x, z] of [[-9, -8], [-9, -2], [-9, 4], [-1, -10], [-1, -4], [-1, 2]]) {
+      this.y = T.at(...this.mundo(x, z)); for (const s of [-2.6, 2.6]) this.caja(x + s - 0.09, x + s + 0.09, -1, 2.2, z - 0.09, z + 0.09, MADERA2); this.caja(x - 2.9, x + 2.9, 2.1, 2.24, z - 0.07, z + 0.07, MADERA);
+      for (let i = 0; i < 9; i++) this.caja(x - 2.2 + i * 0.55 - 0.09, x - 2.2 + i * 0.55 + 0.09, 1.25 + (i % 3) * 0.08, 2.1, z - 0.035, z + 0.035, F[i % 3], { solido: false }); this.caja(x - 0.7, x + 0.7, 0, 0.7, z + 1.5, z + 2.3, MADERA, { cajon: 1 }); }
+    for (const [a, b, n] of [[-5, -5, 1], [-5, 1, 2], [4, -7, 1]]) { this.y = T.at(...this.mundo(a, b)); this.botin(a, b, n); }
+  }
+  carpa(o) { // dos paños de lona, abierta en las puntas
+    const { w, d } = o, h = 2.5; this.base(w, d, 0x8a7a58); for (let i = 0; i < 5; i++) { const y0 = 0.12 + i * h / 5, y1 = y0 + h / 5, x = w / 2 * (1 - i / 5); for (const s of [-1, 1]) this.caja(Math.min(s * x, s * (x - w / 10 - 0.08)), Math.max(s * x, s * (x - w / 10 - 0.08)), y0, y1, -d / 2, d / 2, 0, { ver: false }); }
+    this.forma('lona', 0, 0.12, 0, { w, d, h, c: o.col }); this.caja(-0.05, 0.05, 0.12, h + 0.15, d / 2 - 0.12, d / 2 - 0.02, MADERA2, { solido: false }); this.caja(-0.05, 0.05, 0.12, h + 0.15, -d / 2 + 0.02, -d / 2 + 0.12, MADERA2, { solido: false }); this.botin(0, 0, 1); if (this.R() < 0.5) this.botin(0, -1.3, 1);
+  }
+  fogon() { for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; this.caja(Math.cos(a) * 1.1 - 0.22, Math.cos(a) * 1.1 + 0.22, -0.2, 0.28, Math.sin(a) * 1.1 - 0.22, Math.sin(a) * 1.1 + 0.22, 0x7f7a86, { piedra: 1 }); } this.forma('cono', 0, 0, 0, { r: 0.55, h: 0.8, c: 0x4b3a30 }); for (const [x0, x1, z0, z1] of [[-3.4, -2.8, -1.4, 1.4], [2.8, 3.4, -1.4, 1.4], [-1.4, 1.4, 2.8, 3.4]]) this.caja(x0, x1, -0.3, 0.5, z0, z1, MADERA2); this.botin(0, -2.4, 2); this.botin(2, 4.4, 1); }
   pircas() { // tapias bajas de piedra: sirven de parapeto
     const T = this.terreno, R = this.R; for (let k = 0; k < 4; k++) { const a = (k - 1.5) * 9 + R.range(-2, 2), b = R.range(-6, 6), n = R.int(3, 5); for (let i = 0; i < n; i++) { const lx = a + i * 1.15, [wx, wz] = this.mundo(lx, b); this.y = T.at(wx, wz) - 0.25; this.caja(lx - 0.6, lx + 0.6, 0, 1.2 + R() * 0.18, b - 0.35, b + 0.35, [0x8d8791, 0x9b959c, 0x7f7a86][i % 3], { piedra: 1 }); } } for (const [a, b] of [[0, 2], [-8, -3]]) { this.y = T.at(...this.mundo(a, b)); this.botin(a, b, 1); }
   }
 
   // ---------- Vegetación y piedras ----------
   naturaleza() {
-    const R = this.R, T = this.terreno, sendas = SENDAS.map(([a, b]) => [LUGARES.find(l => l.id === a), LUGARES.find(l => l.id === b)]);
+    const R = this.R, T = this.terreno, BO = LUGARES.find(l => l.id === 'bosque'), azar = m => R.range(m - HALF, HALF - m), sendas = SENDAS.map(([a, b]) => [LUGARES.find(l => l.id === a), LUGARES.find(l => l.id === b)]);
     const aSenda = (x, z) => { let m = 99; for (const [a, b] of sendas) { const dx = b.x - a.x, dz = b.z - a.z, t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz), 0, 1); m = Math.min(m, hyp(x - a.x - dx * t, z - a.z - dz * t)); } return m; };
     const ocupado = (x, z, r) => { for (const c of this.cajas) if (x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r) return true; for (const c of this.cils) if (hyp(x - c.x, z - c.z) < c.r + r) return true; return false; };
     const arbol = (x, z) => { const h = T.at(x, z); if (h < 2.2 || T.pend(x, z) > 0.95 || ocupado(x, z, 1.9)) return; const s = R.range(0.8, 1.35); this.arboles.push({ x, z, y: h, s, v: R.int(0, 2), g: R.range(-0.35, 0.35) }); this.cils.push({ x, z, r: 0.26 * s, y0: h - 1, y1: h + 4.2 * s }); };
-    for (let i = 0; i < 130; i++) { const a = R() * 6.283, r = Math.sqrt(R()) * 36; arbol(38 + Math.cos(a) * r, -108 + Math.sin(a) * r); }
-    for (let i = 0; i < 420; i++) { const x = R.range(-165, 165), z = R.range(-165, 165); if (noise2(x * 0.03 + 3, z * 0.03 + 8) > 0.54 && aSenda(x, z) > 5) arbol(x, z); }
-    for (let i = 0; i < 230; i++) { const x = R.range(-172, 172), z = R.range(-172, 172), h = T.at(x, z); if (h < 0.3 || aSenda(x, z) < 3 || ocupado(x, z, 1.6)) continue; const r = R.range(0.6, 1.9) * (T.pend(x, z) > 0.6 ? 1.35 : 1), al = r * R.range(0.9, 1.5); this.rocas.push({ x, z, y: h, r, al, g: R() * 6.283, v: R.int(0, 2) }); this.cils.push({ x, z, r: r * 0.88, y0: h - 1.5, y1: h + al * 0.82 }); }
-    for (let i = 0; i < 620; i++) { const x = R.range(-165, 165), z = R.range(-165, 165), h = T.at(x, z); if (h < 1.6 || T.pend(x, z) > 0.9 || aSenda(x, z) < 2.5 || ocupado(x, z, 0.8)) continue; this.matas.push({ x, z, y: h, s: R.range(0.8, 1.5), g: R() * 6.283, flor: R() < 0.35 }); }
+    for (let i = 0; i < 190; i++) { const a = R() * 6.283, r = Math.sqrt(R()) * 44; arbol(BO.x + Math.cos(a) * r, BO.z + 4 + Math.sin(a) * r); }
+    for (let i = 0; i < 960; i++) { const x = azar(50), z = azar(50); if (noise2(x * 0.03 + 3, z * 0.03 + 8) > 0.54 && aSenda(x, z) > 5) arbol(x, z); }
+    for (let i = 0; i < 520; i++) { const x = azar(42), z = azar(42), h = T.at(x, z); if (h < 0.3 || aSenda(x, z) < 3 || ocupado(x, z, 1.6)) continue; const r = R.range(0.6, 1.9) * (T.pend(x, z) > 0.6 ? 1.35 : 1), al = r * R.range(0.9, 1.5); this.rocas.push({ x, z, y: h, r, al, g: R() * 6.283, v: R.int(0, 2) }); this.cils.push({ x, z, r: r * 0.88, y0: h - 1.5, y1: h + al * 0.82 }); }
+    for (let i = 0; i < 1350; i++) { const x = azar(50), z = azar(50), h = T.at(x, z); if (h < 1.6 || T.pend(x, z) > 0.9 || aSenda(x, z) < 2.5 || ocupado(x, z, 0.8)) continue; this.matas.push({ x, z, y: h, s: R.range(0.8, 1.5), g: R() * 6.283, flor: R() < 0.35 }); }
     // Lugares al aire libre con alguna cosa tirada
-    for (let i = 0, n = 0; i < 400 && n < 46; i++) { const x = R.range(-160, 160), z = R.range(-160, 160), h = T.at(x, z); if (h < 0.8 || T.pend(x, z) > 0.7 || ocupado(x, z, 0.8)) continue; this.loot.push({ x, y: h + 0.02, z, nivel: 0 }); n++; }
+    for (let i = 0, n = 0; i < 900 && n < 88; i++) { const x = azar(56), z = azar(56), h = T.at(x, z); if (h < 0.8 || T.pend(x, z) > 0.7 || ocupado(x, z, 0.8)) continue; this.loot.push({ x, y: h + 0.02, z, nivel: 0 }); n++; }
     this.aSenda = aSenda; this.ocupado = ocupado;
   }
 }

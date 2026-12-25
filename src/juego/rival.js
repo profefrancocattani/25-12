@@ -28,7 +28,7 @@ export class Mente {
     } return 0;
   }
   buscarCosa() {
-    const { a, P } = this, arm = this.armado(), max = arm ? 48 : 130, L = P.marea.nivel, prox = P.marea.proximo, apuro = P.marea.falta < 14; let r = null, mv = 0;
+    const { a, P } = this, arm = this.armado(), max = arm ? 58 : 170, L = P.marea.nivel, prox = P.marea.proximo, apuro = P.marea.falta < 14; let r = null, mv = 0;
     for (const b of P.botin) { if (b.alto || b.ido) continue; const d = hyp(b.x - a.x, b.z - a.z); if (d > max || (this.vetos.get(b.i) || 0) > P.t) continue; const h = P.terreno.at(b.x, b.z); if (L - h > 0.9 || (apuro && h < prox)) continue; const q = this.quiere(b); if (!q) continue; const v = q / (d + 7); if (v > mv) { mv = v; r = b; } }
     for (const c of P.cajones) if (!c.abierto && arm && P.t - c.t > 7) { const d = hyp(c.x - a.x, c.z - a.z); if (d < 75 && this.garra > 0.4 && (this.vetos.get(c.i) || 0) < P.t) { const v = 26 / (d + 7); if (v > mv) { mv = v; r = c; } } } return r;
   }

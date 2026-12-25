@@ -5,7 +5,7 @@ import { Isla } from './isla.js';
 import { ARMAS, BALAS, ITEMS, NOMBRES, DIFICULTAD, TABLAS } from './datos.js';
 import { Mente, AJ } from './rival.js';
 
-const ESPERA = [48, 30, 24, 20, 16, 12, 8], SUBE = [22, 20, 18, 16, 14, 14, 30], FRIO = [2, 3, 4.5, 6.5, 9, 14, 22], SECO = [0.6, 0.34, 0.16, 0.06, 0.02, 0.006];
+const ESPERA = [62, 42, 32, 24, 18, 14, 8], SUBE = [26, 24, 22, 20, 16, 14, 30], FRIO = [2, 3, 4.5, 6.5, 9, 14, 22], SECO = [0.6, 0.34, 0.16, 0.06, 0.02, 0.006];
 export const ALTO = 1.78, ALTO_AG = 1.22;
 
 export class Marea {
@@ -41,7 +41,7 @@ export class Partida {
   // ---------- Preparación ----------
   sitios(n, caida) {
     const R = this.R, out = []; if (caida) out.push([caida.x, caida.z]);
-    const obras = R.shuffle(this.isla.loot.filter(l => l.lugar)); let sep = 34;
+    const obras = R.shuffle(this.isla.loot.filter(l => l.lugar)); let sep = 46;
     while (out.length < n && sep > 2) { for (const l of obras) { if (out.length >= n) break; const a = R() * 6.28, x = l.x + Math.cos(a) * 9, z = l.z + Math.sin(a) * 9; if (this.terreno.at(x, z) < 0.6 || !this.rutas.libre(x, z) || this.fisica.apoyo(x, z, 999) > this.terreno.at(x, z) + 0.6) continue; if (out.every(p => hyp(p[0] - x, p[1] - z) > sep)) out.push([x, z]); } sep *= 0.8; }
     while (out.length < n) out.push([R.range(-40, 40), R.range(-40, 40)]); return out;
   }
@@ -63,7 +63,7 @@ export class Partida {
   soltar(k, id, n, x, y, z, l) { const b = { i: ++this.ids, k, id, n, x, y, z, alto: !!(l && l.alto), nuevo: this.t }; this.botin.push(b); return b; }
   // Celdas que van a quedar secas después de la próxima subida y que conectan a pie con la cumbre.
   zonaSegura() {
-    const { terreno: T, rutas, isla } = this, L = this.marea.proximo + 0.8, K = 50, paso = 4, v = new Uint8Array((2 * K) ** 2), c = isla.cumbre, id = (i, j) => (i + K) * 2 * K + j + K, S = [], q = [];
+    const { terreno: T, rutas, isla } = this, L = this.marea.proximo + 0.8, paso = 4, K = HALF / paso, v = new Uint8Array((2 * K) ** 2), c = isla.cumbre, id = (i, j) => (i + K) * 2 * K + j + K, S = [], q = [];
     const i0 = Math.round(c.x / paso), j0 = Math.round(c.z / paso); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { q.push([i0 + a, j0 + b]); v[id(i0 + a, j0 + b)] = 1; }
     while (q.length) { const [i, j] = q.pop(), x = i * paso, z = j * paso; if (T.at(x, z) > L) { if (rutas.libre(x, z)) S.push([x, z]); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = i + a, w = j + b; if (u < -K || w < -K || u >= K || w >= K || v[id(u, w)]) continue; v[id(u, w)] = 1; q.push([u, w]); } } }
     if (S.length < 3) for (let a = 0; a < 16; a++) { const r = 2 + (a % 4) * 2.6, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; if (rutas.libre(x, z)) S.push([x, z]); } if (!S.length) S.push([c.x, c.z]); this.seco = S;
@@ -80,7 +80,7 @@ export class Partida {
   }
   cajon() {
     const R = this.R, L = this.marea.nivel, P = this.marea.proximo; let p = null;
-    for (let i = 0; i < 400; i++) { const s = R.pick(this.seco), a = R() * 6.28, r = R.range(0, 45), x = s[0] + Math.cos(a) * r, z = s[1] + Math.sin(a) * r, h = this.terreno.at(x, z); if (h > L + 0.3 && h < P + 2 && this.rutas.libre(x, z)) { p = [x, z]; if (h < P - 0.4) break; } }
+    for (let i = 0; i < 400; i++) { const s = R.pick(this.seco), a = R() * 6.28, r = R.range(0, 60), x = s[0] + Math.cos(a) * r, z = s[1] + Math.sin(a) * r, h = this.terreno.at(x, z); if (h > L + 0.3 && h < P + 2 && this.rutas.libre(x, z)) { p = [x, z]; if (h < P - 0.4) break; } }
     if (!p) return; const c = { i: ++this.ids, x: p[0], z: p[1], y: this.terreno.at(p[0], p[1]) + 60, abierto: false, t: this.t }; this.cajones.push(c); this.ev('cajon', { c });
   }
   abrir(c, a) {
@@ -91,7 +91,7 @@ export class Partida {
   mover(a, c, dt) {
     const F = this.fisica, agua = this.marea.nivel;
     if (a.cayendo) {
-      a.yaw = c.yaw ?? a.yaw; a.pitch = c.pitch ?? 0; const v = 7.5; a.vx = lerp(a.vx, c.x * v, Math.min(1, dt * 3)); a.vz = lerp(a.vz, c.z * v, Math.min(1, dt * 3)); a.x = clamp(a.x + a.vx * dt, -190, 190); a.z = clamp(a.z + a.vz * dt, -190, 190); a.y -= (c.baja ? 11 : 6.6) * dt; F.empujar(a, ALTO);
+      a.yaw = c.yaw ?? a.yaw; a.pitch = c.pitch ?? 0; const v = 7.5; a.vx = lerp(a.vx, c.x * v, Math.min(1, dt * 3)); a.vz = lerp(a.vz, c.z * v, Math.min(1, dt * 3)); a.x = clamp(a.x + a.vx * dt, 10 - HALF, HALF - 10); a.z = clamp(a.z + a.vz * dt, 10 - HALF, HALF - 10); a.y -= (c.baja ? 11 : 6.6) * dt; F.empujar(a, ALTO);
       const p = Math.max(F.apoyo(a.x, a.z, a.y + 0.4), agua - 1.1); if (a.y <= p + 0.05) { a.y = p; a.cayendo = false; a.vy = 0; this.ev('aterriza', { a }); } return;
     }
     a.tCad = Math.max(0, a.tCad - dt); a.brio = Math.max(0, a.brio - dt); a.calor = Math.max(0, a.calor - dt * (a.agachado ? 4.5 : 3.2)); a.tBoya = Math.max(0, a.tBoya - dt);

@@ -22,16 +22,16 @@ export class Cielo {
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }` })); this.domo.renderOrder = -10; this.domo.frustumCulled = false; escena.add(this.domo);
-    this.sol = new THREE.DirectionalLight(0xffffff, 3); this.sol.castShadow = true; this.sol.shadow.bias = -0.0006; this.sol.shadow.normalBias = 0.06; const c = this.sol.shadow.camera; c.near = 1; c.far = 260; escena.add(this.sol, this.sol.target);
+    this.sol = new THREE.DirectionalLight(0xffffff, 3); this.sol.castShadow = true; this.sol.shadow.bias = -0.0006; this.sol.shadow.normalBias = 0.06; const c = this.sol.shadow.camera; c.near = 1; escena.add(this.sol, this.sol.target);
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x998877, 1.5); escena.add(this.hemi); this.c = new THREE.Color(); this.rayo = 0; this.alcance(62, 2048);
   }
-  alcance(r, px) { const c = this.sol.shadow.camera; c.left = c.bottom = -r; c.right = c.top = r; c.updateProjectionMatrix(); this.r = r; if (this.sol.shadow.mapSize.x !== px) { this.sol.shadow.mapSize.set(px, px); this.sol.shadow.map?.dispose(); this.sol.shadow.map = null; } }
+  alcance(r, px) { const c = this.sol.shadow.camera; this.lej = Math.max(130, r * 0.8); c.far = this.lej * 2; c.left = c.bottom = -r; c.right = c.top = r; c.updateProjectionMatrix(); this.r = r; if (this.sol.shadow.mapSize.x !== px) { this.sol.shadow.mapSize.set(px, px); this.sol.shadow.map?.dispose(); this.sol.shadow.map = null; } }
   // k: avance de la partida, de 0 a 1
   poner(k, t, cam, foco, mar) {
     const f = clamp(k, 0, 1) * (CLIMAS.length - 1), i = Math.min(CLIMAS.length - 2, Math.floor(f)), u = f - i, A = CLIMAS[i], B = CLIMAS[i + 1], mix = (o, q) => o.set(A[q]).lerp(this.c.set(B[q]), u);
     mix(this.u.cen.value, 'cen'); mix(this.u.hor.value, 'hor'); mix(this.u.sol.value, 'sol'); mix(this.sol.color, 'sol'); mix(this.hemi.color, 'amb'); mix(this.hemi.groundColor, 'tie'); this.niebla.color.copy(this.u.hor.value).lerp(this.u.cen.value, 0.3); this.niebla.density = lerp(A.den, B.den, u); this.u.nub.value = lerp(A.nub, B.nub, u); this.u.t.value = t;
     this.rayo = Math.max(0, this.rayo - 0.045); this.u.rayo.value = this.rayo * 0.8; this.sol.intensity = lerp(A.luz, B.luz, u); this.hemi.intensity = lerp(1.55, 1.75, u) + this.rayo * 2.4; this.domo.position.copy(cam.position);
-    const s = this.r * 2 / this.sol.shadow.mapSize.x * 4, x = Math.round(foco.x / s) * s, z = Math.round(foco.z / s) * s; this.sol.target.position.set(x, foco.y, z); this.sol.position.set(x + this.dirSol.x * 130, foco.y + this.dirSol.y * 130, z + this.dirSol.z * 130);
+    const s = this.r * 2 / this.sol.shadow.mapSize.x * 4, x = Math.round(foco.x / s) * s, z = Math.round(foco.z / s) * s; this.sol.target.position.set(x, foco.y, z); this.sol.position.set(x + this.dirSol.x * this.lej, foco.y + this.dirSol.y * this.lej, z + this.dirSol.z * this.lej);
     if (mar) { mix(mar.u.hon.value, 'hon'); mix(mar.u.pla.value, 'pla'); mar.u.cie.value.copy(this.u.hor.value).lerp(this.u.cen.value, 0.55); mar.u.solc.value.copy(this.sol.color); mar.u.fogc.value.copy(this.niebla.color); mar.u.den.value = this.niebla.density; mar.u.t.value = t; }
   }
 }
@@ -42,7 +42,7 @@ export class Mar {
     const d = new Float32Array(N * N); for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) d[j * N + i] = terreno.h[i * N + j];
     const half = new Uint16Array(N * N); for (let i = 0; i < d.length; i++) half[i] = THREE.DataUtils.toHalfFloat(d[i]); this.tex = new THREE.DataTexture(half, N, N, THREE.RedFormat, THREE.HalfFloatType); this.tex.magFilter = this.tex.minFilter = THREE.LinearFilter; this.tex.needsUpdate = true;
     this.u = { alt: { value: this.tex }, t: { value: 0 }, niv: { value: 0 }, hon: { value: new THREE.Color() }, pla: { value: new THREE.Color() }, cie: { value: new THREE.Color() }, solc: { value: new THREE.Color() }, fogc: { value: new THREE.Color() }, den: { value: 0.004 }, dir: { value: dirSol } };
-    const g = new THREE.PlaneGeometry(1500, 1500, 1, 1).rotateX(-Math.PI / 2);
+    const g = new THREE.PlaneGeometry(1800, 1800, 1, 1).rotateX(-Math.PI / 2);
     this.malla = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.u, vertexShader: 'varying vec3 w; void main(){ vec4 p = modelMatrix*vec4(position,1.); w = p.xyz; gl_Position = projectionMatrix*viewMatrix*p; }',
       fragmentShader: `uniform sampler2D alt; uniform float t,niv,den; uniform vec3 hon,pla,cie,solc,fogc,dir; varying vec3 w; ${RUIDO}
       float ola(vec2 p){ return ns(p*.34+vec2(t*.5,t*.22))*.55+ns(p*.9-vec2(t*.4,-t*.55))*.3+ns(p*2.3+vec2(-t*.8,t*.6))*.15; }

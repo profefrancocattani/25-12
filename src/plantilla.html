@@ -15,11 +15,17 @@
 <div id="borde" aria-hidden="true"></div>
 
 <div id="hud" hidden>
-  <div id="cuenta"><b id="vivos">20</b><span id="tVivos">quedan</span><b id="bajas">0</b><span id="tBajas">bajas</span></div>
-  <div id="marea"><span id="mTexto">La marea sube en</span> <b id="mReloj">0:48</b></div>
+  <div id="estado">
+    <button id="mini" aria-label="Abrir el mapa"><canvas id="miniC" width="400" height="400"></canvas></button>
+    <div id="col"><dl id="datos">
+      <div id="marea"><dt id="mTexto">El agua sube en</dt><dd id="mReloj">0:48</dd></div>
+      <div id="fSubi" class="no"><dt>Subí a más de</dt><dd id="mAlto">10 m</dd></div>
+      <div><dt id="tVivos">Quedan</dt><dd id="vivos">20</dd></div>
+      <div id="fBajas" class="no"><dt>Tus bajas</dt><dd id="bajas">0</dd></div>
+    </dl>
+    <ul id="diario" aria-live="off"></ul></div>
+  </div>
   <canvas id="regla" width="176" height="640" aria-label="Mareógrafo: nivel del agua, próxima subida y tu altura"></canvas>
-  <button id="mini" aria-label="Abrir el mapa"><canvas id="miniC" width="400" height="400"></canvas></button>
-  <ul id="diario" aria-live="off"></ul>
   <div id="cartel" role="status"></div>
   <div id="mira" aria-hidden="true"><i></i><i></i><i></i><i></i><u></u></div>
   <div id="acierto" aria-hidden="true"></div>
@@ -29,16 +35,19 @@
   <div id="uso"><span></span><i></i></div>
   <div id="cuerpo">
     <div id="cosas"></div>
-    <div class="barra" id="bChal"><i></i></div>
-    <div class="barra" id="bVida"><i></i><b>100</b></div>
+    <div id="vida"><b id="nVida">100</b><div><div class="barra" id="bChal"><i></i></div><div class="barra" id="bVida"><i></i></div></div></div>
   </div>
   <div id="armas"></div>
   <div id="sigue" hidden><button data-s="-1" aria-label="Anterior">‹</button><div><small>Mirando a</small><b id="sNombre"></b><span id="sDatos"></span></div><button data-s="1" aria-label="Siguiente">›</button><button id="sSalir">Volver a la portada</button></div>
   <div id="tacto" hidden>
     <div id="palanca"><i></i></div>
-    <button data-t="dispara" class="g">Fuego</button><button data-t="apunta">Mira</button><button data-t="salta">Salto</button><button data-t="agacha">Abajo</button><button data-t="recarga">Carga</button><button data-t="boya">Boya</button><button data-t="mate">Curar</button><button data-t="toma" id="tToma">Tomar</button><button data-t="pausa">Pausa</button>
+    <button data-t="dispara" class="g" aria-label="Disparar"><svg viewBox="0 0 24 24" aria-hidden="true" class="lleno"><polygon points="12.0,1.5 14.0,7.2 19.4,4.6 16.8,10.0 22.5,12.0 16.8,14.0 19.4,19.4 14.0,16.8 12.0,22.5 10.0,16.8 4.6,19.4 7.2,14.0 1.5,12.0 7.2,10.0 4.6,4.6 10.0,7.2"/></svg></button><button data-t="dispara" class="g iz" id="tIzq" aria-label="Disparar con la izquierda" hidden><svg viewBox="0 0 24 24" aria-hidden="true" class="lleno"><polygon points="12.0,1.5 14.0,7.2 19.4,4.6 16.8,10.0 22.5,12.0 16.8,14.0 19.4,19.4 14.0,16.8 12.0,22.5 10.0,16.8 4.6,19.4 7.2,14.0 1.5,12.0 7.2,10.0 4.6,4.6 10.0,7.2"/></svg></button>
+    <button data-t="apunta" aria-label="Apuntar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></svg></button><button data-t="salta" aria-label="Saltar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l7-7 7 7M5 19l7-7 7 7"/></svg></button><button data-t="agacha" aria-label="Agacharse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 7 7-7M5 12l7 7 7-7"/></svg></button>
+    <button data-t="recarga" aria-label="Recargar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5M19.5 3v4.6h-4.6"/></svg></button><button data-t="boya" aria-label="Tirar boya bomba"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="14.5" r="6.5"/><path d="M15 9.5l3-3M18.5 2.5v2M21.5 6h-2M4.5 14.5h12"/></svg><small id="nBoya"></small></button><button data-t="mate" aria-label="Curarse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" stroke-width="4"/></svg><small id="nCura"></small></button>
+    <button data-t="pausa" aria-label="Pausa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke-width="3.4"/></svg></button><button data-t="toma" id="tToma" class="no">Cambiar</button>
   </div>
 </div>
+<div id="acomodar" hidden><p>Arrastrá cada botón hasta donde te quede cómodo.</p><div><span>Tamaño</span><button data-a="menos" aria-label="Más chicos">−</button><button data-a="mas" aria-label="Más grandes">+</button><button data-a="base">Como venían</button><button data-a="listo" class="p">Listo</button></div></div>
 
 <div id="mapa" hidden><div><canvas id="mapaC" width="1200" height="1200"></canvas><p>Rayado: lo que se inunda en la próxima subida. Cruz: la cumbre, último lugar seco.</p><button id="mapaX">Cerrar mapa</button></div></div>
 
@@ -48,7 +57,7 @@
     <p id="lema">La isla se hunde de a tramos. Bajás en globo, juntás lo que encontrás y trepás. Gana quien quede en pie.</p>
     <div class="opc" role="radiogroup" aria-label="Rivales"><span>Rivales</span><div id="oRiv"></div></div>
     <div class="opc" role="radiogroup" aria-label="Dificultad"><span>Dificultad</span><div id="oDif"></div></div>
-    <div class="bot"><button id="jugar" class="p" disabled>Preparando la isla…</button><button id="mirar" disabled>Mirar una partida</button></div>
+    <div class="bot"><button id="jugar" class="p" disabled>Preparando la isla…</button><button id="mirar" disabled>Mirar una partida</button><button id="aOpc">Opciones</button></div>
     <p id="record"></p>
     <details id="ayuda"><summary>Controles y cómo se gana</summary><div id="teclas"></div></details>
   </section>
@@ -59,11 +68,16 @@
 </main>
 
 <div id="pausa" class="panel" hidden><div>
-  <h2>Pausa</h2>
+  <h2 id="oTit">Pausa</h2>
   <button id="seguir" class="p">Seguir jugando</button>
   <label>Sensibilidad <input id="sens" type="range" min="0.3" max="2.5" step="0.1" value="1"></label>
+  <div class="opc" role="radiogroup" aria-label="Disparo"><span>Disparo</span><div id="oAuto"></div><p>Automático: dispara solo cuando la mira queda sobre un rival.</p></div>
+  <div class="opc de-mouse" role="radiogroup" aria-label="Clic derecho"><span>Clic derecho</span><div id="oApu"></div></div>
+  <div class="opc de-dedo" role="radiogroup" aria-label="Segundo botón de disparo, a la izquierda"><span>Segundo botón</span><div id="oIzq"></div></div>
+  <div class="opc de-dedo"><span>Botones</span><div><button id="aAcom">Acomodar y cambiar tamaño</button></div></div>
   <div class="opc" role="radiogroup" aria-label="Calidad"><span>Calidad</span><div id="oCal"></div></div>
   <div class="opc" role="radiogroup" aria-label="Sonido"><span>Sonido</span><div id="oSon"></div></div>
+  <p id="equipo"></p>
   <button id="dejar">Dejar la partida</button>
 </div></div>
 

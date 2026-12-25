@@ -8,7 +8,7 @@ export class Rutas {
   constructor(terreno, fisica) {
     this.h = new Float32Array(N * N); this.no = new Uint8Array(N * N); this.g = new Float32Array(N * N); this.p = new Int32Array(N * N); this.s = new Uint32Array(N * N); this.c = new Uint32Array(N * N); this.sello = 0;
     this.hf = new Float32Array(N * N * 2); this.hn = new Int32Array(N * N * 2);
-    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const x = i - HALF + 0.5, z = j - HALF + 0.5, h = terreno.at(x, z), o = i * N + j; this.h[o] = h; if (h < -7 || x * x + z * z > 194 * 194 || terreno.pend(x, z) > 1.15) this.no[o] = 1; }
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const x = i - HALF + 0.5, z = j - HALF + 0.5, h = terreno.at(x, z), o = i * N + j; this.h[o] = h; if (h < -7 || x * x + z * z > (HALF - 6) ** 2 || terreno.pend(x, z) > 1.15) this.no[o] = 1; }
     for (const c of fisica.todos) {
       const R = 0.42;
       for (let i = cel(c.x0 - R - 0.5); i <= cel(c.x1 + R + 0.5); i++) for (let j = cel(c.z0 - R - 0.5); j <= cel(c.z1 + R + 0.5); j++) {
@@ -21,7 +21,7 @@ export class Rutas {
   libre(x, z) { return !this.no[cel(x) * N + cel(z)]; }
   cerca(i, j) { if (!this.no[i * N + j]) return i * N + j; for (let r = 1; r < 7; r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue; const u = i + a, v = j + b; if (u >= 0 && v >= 0 && u < N && v < N && !this.no[u * N + v]) return u * N + v; } return -1; }
   tramo(ax, az, bx, bz, agua) { const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.45); for (let i = 1; i < n; i++) { const t = i / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, o = cel(x) * N + cel(z); if (this.no[o] || agua - this.h[o] > 1.1) return false; } return true; }
-  buscar(x0, z0, x1, z1, agua, tope = 26000) {
+  buscar(x0, z0, x1, z1, agua, tope = 42000) {
     const A = this.cerca(cel(x0), cel(z0)), B = this.cerca(cel(x1), cel(z1)); if (A < 0 || B < 0) return null;
     const { h, no, g, p, s, c, hf, hn } = this, st = ++this.sello, bi = (B / N) | 0, bj = B % N; let n = 0, vistos = 0, best = A, bestH = 1e9;
     const H = o => { const a = Math.abs(((o / N) | 0) - bi), b = Math.abs(o % N - bj); return (a > b ? a + 0.414 * b : b + 0.414 * a) * 1.25; };

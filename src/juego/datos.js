@@ -19,7 +19,7 @@ export const ITEMS = {
   visor: { nombre: 'Largavistas', desc: 'Más aumento al apuntar con cualquier arma.' },
   boya: { nombre: 'Boya bomba', max: 4, desc: 'Se tira, rebota y revienta a los dos segundos.' },
 };
-export const NOMBRES = ['Corvina', 'Centolla', 'Tonina', 'Petrel', 'Róbalo', 'Cholga', 'Albatros', 'Skúa', 'Langostino', 'Macá', 'Erizo', 'Cachalote', 'Pejerrey', 'Gaviotín', 'Calamar', 'Abadejo', 'Mejillón', 'Orca', 'Besugo', 'Lenguado', 'Cormorán', 'Brótola', 'Anchoíta', 'Caballa', 'Palometa', 'Almeja', 'Pingüino', 'Merluza', 'Congrio', 'Ostrero', 'Vieira', 'Pulpito'];
+export const NOMBRES = ['Corvina', 'Centolla', 'Tonina', 'Petrel', 'Róbalo', 'Cholga', 'Albatros', 'Skúa', 'Langostino', 'Macá', 'Erizo', 'Cachalote', 'Pejerrey', 'Gaviotín', 'Calamar', 'Abadejo', 'Mejillón', 'Orca', 'Besugo', 'Lenguado', 'Cormorán', 'Brótola', 'Anchoíta', 'Caballa', 'Palometa', 'Almeja', 'Pingüino', 'Merluza', 'Congrio', 'Ostrero', 'Vieira', 'Pulpito', 'Navaja', 'Sardina', 'Tiburón', 'Pescadilla', 'Lapa', 'Rayador', 'Bacalao', 'Estornino', 'Morena', 'Cangrejo'];
 // Difieren solo en cómo te enfrentan a vos: entre rivales pelean siempre parejo.
 export const DIFICULTAD = {
   calma: { nombre: 'Mar calmo', punteria: 0.062, reaccion: 0.85, dano: 0.5 },
