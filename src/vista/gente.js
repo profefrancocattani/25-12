@@ -1,0 +1,43 @@
+// Personajes: náufragos con piloto de lluvia. Un cuerpo por piezas, animado por código.
+import * as THREE from 'three';
+import { clamp, lerp } from '../juego/util.js';
+import { poner, caja, cil, bola, juntar, pintar, plano } from './malla.js';
+import { MODELOS, globoGeo } from './objetos.js';
+const PILOTO = [0xf2b632, 0xcf3a2b, 0x2f8f8a, 0x4f7fa8, 0x7a9a58, 0xb5607a, 0xe07b3a, 0x6b5b95, 0xd9d2c0, 0x3d5a6c], PIEL = [0xf0c8a0, 0xd9a066, 0xa8703f, 0x7a4a2b, 0xe8b48a], PANT = [0x3a4650, 0x54483e, 0x2f4a4a, 0x5a4a5c];
+export const colorDe = a => (a.yo ? 0xff5a1f : PILOTO[a.id % PILOTO.length]);
+const armaG = {}, geoArma = k => (armaG[k] ||= MODELOS[k]());
+let mat, globo, globoYo;
+
+class Figura {
+  constructor(a, escena) {
+    this.a = a; const c = colorDe(a), c2 = new THREE.Color(c).multiplyScalar(0.76), piel = PIEL[(a.id * 7 + 2) % 5], pan = PANT[a.id % 4], m = g => { const q = new THREE.Mesh(g, mat); q.castShadow = true; return q; }; this.raiz = new THREE.Group(); this.cuerpo = new THREE.Group(); this.raiz.add(this.cuerpo); escena.add(this.raiz);
+    const pierna = () => juntar([caja(0.19, 0.42, 0.22, pan, 0, -0.2, 0), caja(0.21, 0.4, 0.25, 0x2c3a3f, 0, -0.6, 0), caja(0.21, 0.13, 0.38, 0x2c3a3f, 0, -0.74, -0.06), caja(0.23, 0.06, 0.27, c, 0, -0.42, 0)]); this.pI = m(pierna()); this.pD = m(pierna()); this.pI.position.set(-0.13, 0.82, 0); this.pD.position.set(0.13, 0.82, 0);
+    this.torso = new THREE.Group(); this.torso.position.y = 0.8; const mo = a.id % 3; this.torso.add(m(juntar([cil(0.2, 0.36, 0.78, 8, c, 0, 0.32, 0, 0, 0.39, 0, 1, 1, 0.78), caja(0.03, 0.66, 0.02, 0xf1ece0, 0, 0.32, -0.245, 0.17), cil(0.31, 0.325, 0.07, 8, 0x39434b, 0, 0.16, 0, 0, 0.39, 0, 1, 1, 0.8), cil(0.13, 0.2, 0.12, 8, c2, 0, 0.72, 0), ...(mo === 0 ? [caja(0.38, 0.42, 0.2, 0x7b5236, 0, 0.4, 0.3), cil(0.09, 0.09, 0.46, 7, 0xd9b455, 0, 0.66, 0.3, 0, 0, Math.PI / 2)] : mo === 1 ? [caja(0.34, 0.34, 0.16, 0x3f5f68, 0, 0.44, 0.27), caja(0.36, 0.05, 0.18, 0xf1ece0, 0, 0.44, 0.27)] : [cil(0.15, 0.17, 0.5, 8, 0x4a6b4a, 0, 0.4, 0.31), caja(0.32, 0.04, 0.32, 0x7b5236, 0, 0.3, 0.3)])])));
+    this.chal = m(juntar([-0.15, 0.15].map(x => caja(0.24, 0.42, 0.6, 0xff7a35, x * 1.15, 0.42, 0)).concat(caja(0.62, 0.06, 0.62, 0xf1ece0, 0, 0.42, 0)))); this.torso.add(this.chal);
+    this.cab = new THREE.Group(); this.cab.position.y = 0.82; const cap = a.id % 4; this.cab.add(m(juntar([bola(0.165, 1, piel, 0, 0.06, -0.02, 0, 0, 0, 1, 1.12, 1), ...(cap < 2 ? [poner(pintar(plano(new THREE.SphereGeometry(0.225, 9, 7, 0, Math.PI * 2, 0, 1.9)), c), 0, 0.07, 0.035, 0.42)] : cap === 2 ? [cil(0.17, 0.18, 0.15, 9, 0x39434b, 0, 0.2, 0), cil(0.19, 0.19, 0.06, 9, 0xf1ece0, 0, 0.14, 0)] : [cil(0.14, 0.2, 0.14, 9, c, 0, 0.2, 0), cil(0.3, 0.33, 0.03, 10, c, 0, 0.13, 0.03, 0.12)]), caja(0.035, 0.035, 0.02, 0x222a2e, -0.06, 0.07, -0.175), caja(0.035, 0.035, 0.02, 0x222a2e, 0.06, 0.07, -0.175)])));
+    this.yel = m(juntar([bola(0.27, 1, 0xb98a3a, 0, 0.07, 0), cil(0.25, 0.3, 0.1, 10, 0xb98a3a, 0, -0.15, 0), cil(0.14, 0.14, 0.08, 10, 0x39434b, 0, 0.07, -0.23, Math.PI / 2), cil(0.1, 0.1, 0.09, 10, 0x9fe0dc, 0, 0.07, -0.24, Math.PI / 2)])); this.cab.add(this.yel); this.torso.add(this.cab);
+    this.hom = new THREE.Group(); this.hom.position.y = 0.6; this.torso.add(this.hom); const brazo = () => juntar([caja(0.14, 0.4, 0.15, c, 0, -0.17, 0), caja(0.12, 0.26, 0.13, c2, 0, -0.45, 0), caja(0.1, 0.11, 0.11, piel, 0, -0.62, 0)]); this.bI = m(brazo()); this.bD = m(brazo()); this.bI.position.set(-0.27, 0, 0); this.bD.position.set(0.27, 0, 0); this.hom.add(this.bI, this.bD);
+    this.arma = m(geoArma('remo')); this.arma.position.set(0.17, -0.1, -0.5); this.hom.add(this.arma); this.idA = 'remo'; this.pt = [-1, 1].map(s => { const q = m(poner(caja(0.27, 0.03, 0.44, 0x57b070), 0, -0.78, -0.26)); (s < 0 ? this.pI : this.pD).add(q); return q; });
+    this.cuerpo.add(this.pI, this.pD, this.torso); this.globo = m(a.yo ? globoYo : globo); this.globo.position.y = 5; this.raiz.add(this.globo); this.f = 0; this.k = { x: a.x, y: a.y, z: a.z }; this.gol = 0; this.pat = 0; this.vig = 0;
+  }
+  paso(dt, t, agua, lejos) {
+    const a = this.a, C = this.cuerpo, v = Math.hypot(a.vx, a.vz); if (a.fuera) { const q = t - (this.tf ??= t); if (q > 9) { this.raiz.visible = false; return; } this.globo.visible = true; const inf = clamp(q * 2.2, 0.05, 1); this.globo.scale.setScalar(inf); const s = Math.max(0, q - 0.5); this.raiz.position.set(a.x + Math.sin(s * 0.9 + a.id) * 0.5 * Math.min(1, s), a.y + s * s * 1.5 + s * 0.8, a.z); C.rotation.set(Math.sin(t * 2.2 + a.id) * 0.14, C.rotation.y, 0.1); this.pI.rotation.x = Math.sin(t * 5) * 0.5; this.pD.rotation.x = -Math.sin(t * 5) * 0.5; this.bI.rotation.set(2.7, 0, -0.25); this.bD.rotation.set(2.7, 0, 0.25); this.arma.visible = false; this.globo.position.y = 4.75; return; }
+    this.raiz.position.set(a.x, a.y, a.z); C.rotation.y = a.yaw; this.globo.visible = a.cayendo; if (a.cayendo) { this.globo.scale.setScalar(1); this.globo.position.y = 4.75; this.globo.rotation.z = Math.sin(t * 1.7 + a.id) * 0.08; C.rotation.x = 0; C.rotation.z = Math.sin(t * 1.7 + a.id) * 0.12; this.pI.rotation.x = Math.sin(t * 3 + a.id) * 0.3; this.pD.rotation.x = -Math.sin(t * 3 + a.id) * 0.3; this.bI.rotation.set(2.9, 0, -0.2); this.bD.rotation.set(2.9, 0, 0.2); this.arma.visible = false; this.chal.visible = this.yel.visible = false; this.pt.forEach(p => (p.visible = false)); return; }
+    const w = a.cur < 2 && a.ranuras[a.cur] ? a.ranuras[a.cur].id : 'remo'; if (w !== this.idA) { this.idA = w; this.arma.geometry = geoArma(w); } this.arma.visible = !a.nada && !a.usa; this.chal.visible = a.chaleco > 0; this.yel.visible = a.yelmo; this.pt.forEach(p => (p.visible = a.patas)); if (lejos) { this.pI.rotation.x = 0; }
+    this.f += v * dt * (a.agachado ? 3 : 2.15); this.gol = Math.max(0, this.gol - dt * 3.4); this.pat = Math.max(0, this.pat - dt * 9); this.vig = lerp(this.vig, a.nada ? 1 : 0, Math.min(1, dt * 6)); const adel = v > 0.2 ? (a.vx * -Math.sin(a.yaw) + a.vz * -Math.cos(a.yaw)) / v : 1, am = Math.min(1, v / 6) * 0.95, s = Math.sin(this.f), ag = a.agachado ? 1 : 0; this.ag = lerp(this.ag || 0, ag, Math.min(1, dt * 12)); const G = this.ag, S = this.vig;
+    C.rotation.x = -S * 1.15 + (a.corre ? -0.16 : 0); C.rotation.z = 0; C.position.y = -G * 0.36 + S * 0.85 + Math.abs(Math.cos(this.f)) * am * 0.06; this.torso.rotation.x = -G * 0.3; const aire = a.suelo || a.nada ? 0 : 0.5;
+    this.pI.rotation.x = s * am * (adel < -0.3 ? -0.8 : 1) * (1 - G * 0.5) + G * 0.95 + aire + S * Math.sin(t * 9) * 0.45; this.pD.rotation.x = -s * am * (adel < -0.3 ? -0.8 : 1) * (1 - G * 0.5) - G * 0.55 - aire * 0.6 - S * Math.sin(t * 9) * 0.45; this.pI.position.y = 0.82; this.cab.rotation.x = a.pitch * 0.6 + S * 0.9;
+    if (a.nada) { this.hom.rotation.set(0, 0, 0); this.bI.rotation.set(1.6 + Math.sin(t * 4) * 1.1, 0, -0.35); this.bD.rotation.set(1.6 - Math.sin(t * 4) * 1.1, 0, 0.35); return; } if (a.usa) { this.hom.rotation.set(0, 0, 0); this.bI.rotation.set(0.5, 0, 0.3); this.bD.rotation.set(2.1 + Math.sin(t * 5) * 0.1, 0, -0.45); return; }
+    this.hom.rotation.set(a.pitch + G * 0.3 + (a.corre ? -0.35 : 0) + (a.tRec > 0 ? -0.4 + Math.sin(t * 9) * 0.08 : 0), 0, 0);
+    if (w === 'remo') { const g = this.gol; this.hom.rotation.y = g > 0 ? Math.sin(g * 3.14) * 1.4 - 0.5 : -0.35; this.arma.position.set(0.22, -0.18, -0.42); this.arma.rotation.set(0.75 - g * 0.8, 0, 0); this.bD.rotation.set(1.15, 0, -0.05); this.bI.rotation.set(1.1, 0, 0.5); }
+    else { const p = this.pat * 0.09; this.hom.rotation.x += p * 0.8; this.arma.position.set(0.17, -0.06, -0.46 + p); this.arma.rotation.set(0, 0, 0); this.bD.rotation.set(1.32, 0, -0.18); this.bI.rotation.set(1.42, 0, 0.62); if (a.tRec > 0) this.bI.rotation.x = 1 + Math.sin(t * 9) * 0.35; }
+  }
+  boca(v) { this.arma.updateWorldMatrix(true, false); return this.arma.localToWorld(v.set(0, 0.06, this.idA === 'arponera' ? -1.2 : -0.75)); }
+  quitar(e) { e.remove(this.raiz); this.raiz.traverse(o => { if (o.isMesh && o !== this.arma && o !== this.globo) o.geometry.dispose(); }); }
+}
+export class Gente3D {
+  constructor(escena, P) { mat ||= new THREE.MeshLambertMaterial({ vertexColors: true }); globo ||= globoGeo(); globoYo ||= globoGeo(0xffd23e); this.escena = escena; this.l = P.gente.map(a => new Figura(a, escena)); }
+  de(a) { return this.l[a.id]; }
+  paso(dt, t, agua, cam, ocultar) { for (const f of this.l) { const a = f.a, d = Math.hypot(a.x - cam.x, a.z - cam.z); f.raiz.visible = d < 330 && a !== ocultar; if (f.raiz.visible) f.paso(dt, t, agua, d > 90); } }
+  quitar() { this.l.forEach(f => f.quitar(this.escena)); }
+}

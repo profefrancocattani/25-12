@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<title>Pleamar</title>
+<meta name="claude:search" content="Pleamar es un juego 3D de supervivencia, tipo battle royale, para jugar solo contra rivales manejados por la computadora. Se baja en globo a una isla inventada, se juntan herramientas de puerto convertidas en armas y se escapa de la marea que sube hasta tapar todo. Gana quien queda en pie al final. También se puede mirar una partida completa sin jugar. Estética de baja poligonización con casas de chapa de colores, faro y galpones.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<style>
+/*__FUENTES__*/
+/*__CSS__*/
+</style>
+</head>
+<body>
+<canvas id="lienzo" aria-label="Pleamar: escena 3D de la isla" tabindex="0"></canvas>
+<div id="borde" aria-hidden="true"></div>
+
+<div id="hud" hidden>
+  <div id="cuenta"><b id="vivos">20</b><span>quedan</span><b id="bajas">0</b><span>bajas</span></div>
+  <div id="marea"><span id="mTexto">La marea sube en</span> <b id="mReloj">0:48</b></div>
+  <canvas id="regla" width="176" height="640" aria-label="Mareógrafo: nivel del agua, próxima subida y tu altura"></canvas>
+  <button id="mini" aria-label="Abrir el mapa"><canvas id="miniC" width="400" height="400"></canvas></button>
+  <ul id="diario" aria-live="off"></ul>
+  <div id="cartel" role="status"></div>
+  <div id="mira" aria-hidden="true"><i></i><i></i><i></i><i></i><u></u></div>
+  <div id="acierto" aria-hidden="true"></div>
+  <div id="golpes" aria-hidden="true"></div>
+  <div id="lente" aria-hidden="true"></div>
+  <div id="aviso"></div>
+  <div id="uso"><span></span><i></i></div>
+  <div id="cuerpo">
+    <div id="cosas"></div>
+    <div class="barra" id="bChal"><i></i></div>
+    <div class="barra" id="bVida"><i></i><b>100</b></div>
+  </div>
+  <div id="armas"></div>
+  <div id="sigue" hidden><button data-s="-1" aria-label="Anterior">‹</button><div><small>Mirando a</small><b id="sNombre"></b><span id="sDatos"></span></div><button data-s="1" aria-label="Siguiente">›</button><button id="sSalir">Volver a la portada</button></div>
+  <div id="tacto" hidden>
+    <div id="palanca"><i></i></div>
+    <button data-t="dispara" class="g">Fuego</button><button data-t="apunta">Mira</button><button data-t="salta">Salto</button><button data-t="agacha">Abajo</button><button data-t="recarga">Carga</button><button data-t="boya">Boya</button><button data-t="mate">Curar</button><button data-t="toma" id="tToma">Tomar</button><button data-t="pausa">Pausa</button>
+  </div>
+</div>
+
+<div id="mapa" hidden><div><canvas id="mapaC" width="1200" height="1200"></canvas><p>Rayado: lo que se inunda en la próxima subida. Cruz: la cumbre, último lugar seco.</p><button id="mapaX">Cerrar mapa</button></div></div>
+
+<main id="portada">
+  <section id="pres">
+    <h1>Pleamar</h1>
+    <p id="lema">La isla se hunde de a tramos. Bajás en globo, juntás lo que encontrás y trepás. Gana quien quede en pie.</p>
+    <div class="opc" role="radiogroup" aria-label="Rivales"><span>Rivales</span><div id="oRiv"></div></div>
+    <div class="opc" role="radiogroup" aria-label="Dificultad"><span>Dificultad</span><div id="oDif"></div></div>
+    <div class="bot"><button id="jugar" class="p" disabled>Preparando la isla…</button><button id="mirar" disabled>Mirar una partida</button></div>
+    <p id="record"></p>
+    <details id="ayuda"><summary>Controles y cómo se gana</summary><div id="teclas"></div></details>
+  </section>
+  <section id="carta">
+    <canvas id="cartaC" width="1000" height="1000" tabindex="0" aria-label="Mapa de la isla. Tocá un punto para elegir dónde bajar."></canvas>
+    <p><b id="caeEn">Tocá el mapa para elegir dónde bajar</b><button id="otra">Otra isla</button></p>
+  </section>
+</main>
+
+<div id="pausa" class="panel" hidden><div>
+  <h2>Pausa</h2>
+  <button id="seguir" class="p">Seguir jugando</button>
+  <label>Sensibilidad <input id="sens" type="range" min="0.3" max="2.5" step="0.1" value="1"></label>
+  <div class="opc"><span>Calidad</span><div id="oCal"></div></div>
+  <div class="opc"><span>Sonido</span><div id="oSon"></div></div>
+  <button id="dejar">Dejar la partida</button>
+</div></div>
+
+<div id="final" class="panel" hidden><div>
+  <h2 id="fTit"></h2><p id="fSub"></p>
+  <dl id="fDat"></dl><ol id="fLis"></ol>
+  <div class="bot"><button id="fOtra" class="p">Otra partida</button><button id="fVer">Seguir mirando</button><button id="fPort">Portada</button></div>
+</div></div>
+
+<!--__TRES__-->
+<!--__JUEGO__-->
+</body>
+</html>

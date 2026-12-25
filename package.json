@@ -1,0 +1,17 @@
+{
+  "name": "pleamar",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pleamar: el último en pie en una isla que se hunde. Juego 3D en un solo archivo HTML.",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "sim": "node tools/sim.mjs 20"
+  },
+  "dependencies": {
+    "@fontsource/barlow-semi-condensed": "^5.3.1",
+    "@fontsource/big-shoulders-stencil": "^5.3.1",
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}

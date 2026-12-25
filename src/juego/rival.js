@@ -1,0 +1,107 @@
+// Cerebro de cada rival: mira, escucha, junta cosas, escapa de la marea y pelea.
+import { clamp, hyp, angDiff, yawTo, lerp } from './util.js';
+import { ARMAS } from './datos.js';
+
+// Ajustes de ritmo, elegidos con tools/sim.mjs para que la pelea final caiga con el agua cerca de la cumbre.
+export const AJ = { vista: 14, crece: 0.06, error: 0.105, dano: 0.33 };
+
+export class Mente {
+  constructor(a, P) {
+    const R = P.R; this.a = a; this.P = P; this.R = R; this.garra = R.range(0.25, 1); this.pulso = R.range(0.85, 1.25); this.tPensar = R() * 0.2; this.lado = R() < 0.5 ? -1 : 1; this.tLado = 0; this.obj = null; this.tVer = 0; this.visto = null; this.tVisto = -99; this.oido = null; this.ruta = null; this.meta = null; this.metaQue = ''; this.tRuta = 0; this.tTrab = 0; this.px = a.x; this.pz = a.z; this.rafaga = 0; this.pausa = 0; this.vetos = new Map(); this.tAgacha = 0; this.saltar = 0; this.yawM = a.yaw; this.ctl = { x: 0, z: 0 };
+  }
+  sentir(de) { if (de.fuera) return; if (!this.obj || this.P.t - this.tVisto > 0.6) { this.obj = de; this.visto = [de.x, de.y, de.z]; this.tVisto = this.P.t; this.tVer = Math.min(this.tVer, 0.1); } this.tHeal = this.P.t + 1.5; }
+  armado() { const a = this.a; return a.ranuras.some(r => r && r.n + a.balas[ARMAS[r.id].bala] > 0); }
+  mejorArma(d) { const a = this.a; let b = 2, v = -9; a.ranuras.forEach((r, i) => { if (!r) return; const w = ARMAS[r.id], n = r.n + a.balas[w.bala]; if (!n) return; const q = w.nivel - Math.abs(Math.log((d + 4) / (w.pref + 4))) * 4 - (d > w.alcance * 0.8 ? 6 : 0) - (r.n ? 0 : 1.5) + (i === a.cur ? 0.8 : 0); if (q > v) { v = q; b = i; } }); return b; }
+
+  mirar() {
+    const { a, P } = this, ojo = P.ojos(a), lej = Math.min(a.visor ? 120 : 92, AJ.vista + P.t * AJ.crece + (P.t - a.ultimoDano < 5 ? 40 : 0)); let mejor = null, mv = 1e9; const c = [];
+    for (const b of P.gente) { if (b === a || b.fuera || b.cayendo) continue; const dx = b.x - a.x, dz = b.z - a.z, d = hyp(dx, dz); if (d > lej) continue; const tiro = P.t - b.visto < 1.2; let al = lej; if (b.agachado) al *= 0.55; else if (!b.corre && Math.hypot(b.vx, b.vz) < 1) al *= 0.75; if (tiro) al = lej; if (d > al) continue; if (Math.abs(angDiff(yawTo(dx, dz), a.yaw)) > (d < 7 ? 3 : 1.15) && b !== this.obj) continue; c.push([d * (b === this.obj ? 0.7 : 1) * (b === a.agresor ? 0.7 : 1), b]); }
+    c.sort((p, q) => p[0] - q[0]); for (const [d, b] of c.slice(0, 3)) if (P.fisica.ve(a.x, ojo, a.z, b.x, b.y + (b.agachado ? 0.8 : 1.35), b.z)) { if (d < mv) { mv = d; mejor = b; } break; }
+    if (mejor) { if (mejor !== this.obj) { this.tVer = 0; this.obj = mejor; } this.visto = [mejor.x, mejor.y, mejor.z]; this.tVisto = P.t; this.veo = true; } else this.veo = false;
+    for (const r of P.ruidos) if (r.de !== a && P.t - r.t < 0.3) { const d = hyp(r.x - a.x, r.z - a.z); if (d < 45 + P.marea.fase * 18) this.oido = { x: r.x, z: r.z, t: P.t, d }; }
+  }
+  quiere(b) {
+    const a = this.a, R = a.ranuras; switch (b.k) {
+      case 'arma': { const n = ARMAS[b.id].nivel; if (!R[0] && !R[1]) return 40 + n; if (R.some(r => r && r.id === b.id)) return 0; if (!R[0] || !R[1]) return 12 + n; const m = Math.min(ARMAS[R[0].id].nivel, ARMAS[R[1].id].nivel); return n > m + 1 ? 6 + n : 0; }
+      case 'bala': { const u = R.some(r => r && ARMAS[r.id].bala === b.id); const n = a.balas[b.id]; return u ? (n < 20 ? 14 : n < 60 ? 5 : 0) : 0; }
+      case 'chaleco': return a.chaleco < b.n * 100 - 20 ? 16 : 0; case 'yelmo': return a.yelmo ? 0 : 9; case 'patas': return a.patas ? 0 : 6; case 'visor': return a.visor ? 0 : 4; case 'mate': return a.mate < 3 ? (a.vida < 60 ? 14 : 6) : 0; case 'botiquin': return a.botiquin < 2 ? 11 : 0; case 'boya': return a.boya < 2 ? 5 : 0;
+    } return 0;
+  }
+  buscarCosa() {
+    const { a, P } = this, arm = this.armado(), max = arm ? 48 : 130, L = P.marea.nivel, prox = P.marea.proximo, apuro = P.marea.falta < 14; let r = null, mv = 0;
+    for (const b of P.botin) { if (b.alto || b.ido) continue; const d = hyp(b.x - a.x, b.z - a.z); if (d > max || (this.vetos.get(b.i) || 0) > P.t) continue; const h = P.terreno.at(b.x, b.z); if (L - h > 0.9 || (apuro && h < prox)) continue; const q = this.quiere(b); if (!q) continue; const v = q / (d + 7); if (v > mv) { mv = v; r = b; } }
+    for (const c of P.cajones) if (!c.abierto && arm && P.t - c.t > 7) { const d = hyp(c.x - a.x, c.z - a.z); if (d < 75 && this.garra > 0.4 && (this.vetos.get(c.i) || 0) < P.t) { const v = 26 / (d + 7); if (v > mv) { mv = v; r = c; } } } return r;
+  }
+  ir(x, z, que, cerca = 1) {
+    const P = this.P, a = this.a; if (this.meta && this.metaQue === que && hyp(this.meta[0] - x, this.meta[1] - z) < 2.5 && this.ruta) return true;
+    if (P.cupoRutas <= 0) return false; P.cupoRutas--; this.meta = [x, z]; this.metaQue = que; this.cerca = cerca; this.ruta = P.rutas.buscar(a.x, a.z, x, z, P.marea.nivel); this.ir_ = 0; this.tRuta = P.t; this.tTrab = 0; if (!this.ruta) { this.meta = null; return false; } return true;
+  }
+  soltarRuta() { this.ruta = null; this.meta = null; }
+  andar(c, dt) {
+    const { a, P } = this; if (!this.ruta) return true; let w = this.ruta[this.ir_]; while (w && hyp(w[0] - a.x, w[1] - a.z) < (this.ir_ === this.ruta.length - 1 ? this.cerca : 0.75)) w = this.ruta[++this.ir_]; if (!w) { this.soltarRuta(); return true; }
+    const dx = w[0] - a.x, dz = w[1] - a.z, d = hyp(dx, dz) || 1; c.x = dx / d; c.z = dz / d; this.yawM = yawTo(dx, dz);
+    this.tTrab += dt; if (this.tTrab > 0.9) { const m = hyp(a.x - this.px, a.z - this.pz); this.px = a.x; this.pz = a.z; this.tTrab = 0; if (m < 0.7) { this.trabas = (this.trabas || 0) + 1; c.salta = true; if (this.trabas > 1) { this.desvio = P.t + 0.5; this.lado *= -1; } if (this.trabas > 3) { if (this.cosa) this.vetos.set(this.cosa.i, P.t + 25); this.trabas = 0; this.soltarRuta(); return true; } } else this.trabas = 0; }
+    if (this.desvio > P.t) { const s = this.lado; [c.x, c.z] = [c.x * 0.3 - c.z * s, c.z * 0.3 + c.x * s]; } return false;
+  }
+  destino() { // un punto seco, preferentemente cercano y no siempre el mismo
+    const { a, P, R } = this; let b = null, m = 1e9; for (let i = 0; i < 9; i++) { const s = R.pick(P.seco), d = hyp(s[0] - a.x, s[1] - a.z) * R.range(0.6, 1.5); if (d < m) { m = d; b = s; } } return b;
+  }
+
+  pensar(dt) {
+    const { a, P, R } = this, c = this.ctl; c.x = c.z = 0; c.salta = c.corre = c.agacha = c.dispara = c.apunta = c.recarga = c.boya = false; c.usa = null; c.ranura = null; c.mira = null; c.error = 0; c.yaw = undefined; c.pitch = 0;
+    if (a.cayendo) return c;
+    this.tPensar -= dt; const M = P.marea, h = P.terreno.at(a.x, a.z), T = this.obj && !this.obj.fuera ? this.obj : (this.obj = null);
+    if (this.tPensar <= 0) { this.tPensar = R.range(0.13, 0.22); this.mirar(); this.plan(h); }
+    const O = this.obj, d = O ? hyp(O.x - a.x, O.z - a.z) : 1e9; if (O && this.veo) this.tVer += dt; else this.tVer = Math.max(0, this.tVer - dt * 0.6); void T;
+    const enAgua = a.nada, corriendo = this.modo === 'marea' || this.modo === 'huye';
+    if (O && this.veo && !enAgua && d < 130 && (this.armado() || d < 9)) this.pelear(c, O, d, dt, corriendo);
+    else {
+      const llego = this.andar(c, dt); c.corre = this.modo !== 'curar' && (corriendo || this.modo === 'cosa' || this.modo === 'caza' || this.modo === 'ronda'); const w = P.arma(a), W = ARMAS[w.id];
+      if (!W.golpe && w.n < W.carga * 0.5 && a.balas[W.bala] > 0 && !a.tRec) c.recarga = true; else if (a.cur === 2 || (!w.n && !a.balas[W.bala])) { const i = this.mejorArma(20); if (i !== a.cur) c.ranura = i; }
+      if (this.modo === 'curar') { c.x *= 0; c.z *= 0; c.agacha = true; c.usa = a.vida < 45 && a.botiquin ? 'botiquin' : a.mate ? 'mate' : a.botiquin ? 'botiquin' : null; }
+      if (O && !this.veo && P.t - this.tVisto < 3 && this.modo !== 'marea') this.yawM = yawTo(this.visto[0] - a.x, this.visto[2] - a.z); else if (llego && this.modo === 'espera') this.yawM += Math.sin(P.t * 0.7 + a.id) * dt * 1.4;
+      if (enAgua && !this.ruta && P.cupoRutas > 0) { const s = this.destino(); this.ir(s[0], s[1], 'marea'); }
+    }
+    if (c.yaw === undefined) a.yawD = this.yawM; const g = angDiff(a.yawD ?? this.yawM, a.yaw), vel = (O && this.veo ? 7.5 : 5) * dt; c.yaw = a.yaw + clamp(g, -vel, vel); return c;
+  }
+  plan(h) {
+    const { a, P, R } = this, M = P.marea, arm = this.armado(); if (P.ganador) return;
+    // 1. La marea manda
+    const seco = h > M.proximo + 0.6; if (!seco || a.nada) {
+      if (!this.refugio || P.terreno.at(this.refugio[0], this.refugio[1]) < M.proximo + 0.4 || this.faseR !== M.fase) { this.refugio = this.destino(); this.faseR = M.fase; }
+      const D = hyp(this.refugio[0] - a.x, this.refugio[1] - a.z), margen = D / 5.5 + 10 - this.garra * 5; if (a.nada || M.subiendo || M.falta < margen || M.fase >= 5) { this.modo = 'marea'; this.cosa = null; this.ir(this.refugio[0], this.refugio[1], 'marea', 1.5); return; }
+    }
+    // 2. Curarse o escapar
+    const heridas = a.vida < 62 && (a.mate || a.botiquin); const pel = this.veo || P.t - a.ultimoDano < 1.6; if (a.usa && !this.veo) { this.modo = 'curar'; return; }
+    if (heridas && !pel) { this.modo = 'curar'; this.soltarRuta(); return; }
+    if (this.obj && this.veo && !arm && hyp(this.obj.x - a.x, this.obj.z - a.z) < 45) { const b = this.buscarCosa(); if (b && b.k === 'arma') { this.modo = 'huye'; this.cosa = b; this.ir(b.x, b.z, 'c' + b.i, 0.5); return; } if (this.obj.cur === 2 || this.garra > 0.75) { this.modo = 'caza'; this.ir(this.obj.x, this.obj.z, 'caza', 1); return; } if (this.modo !== 'huye' || !this.ruta) { const s = this.destino(); this.modo = 'huye'; this.ir(s[0], s[1], 'huye', 2); } return; }
+    if (heridas && this.veo && a.vida < 48 && this.garra < 0.8 && hyp(this.obj.x - a.x, this.obj.z - a.z) > 9) { if (this.modo !== 'huye' || !this.ruta) { let b = null, m = -1; for (let i = 0; i < 8; i++) { const q = R.pick(P.seco), d = hyp(q[0] - a.x, q[1] - a.z), away = hyp(q[0] - this.obj.x, q[1] - this.obj.z) - d; if (d < 70 && away > m) { m = away; b = q; } } if (b) { this.modo = 'huye'; this.ir(b[0], b[1], 'huye' + (P.t | 0), 2); return; } } else return; }
+    // 3. Perseguir a quien se perdió de vista
+    if (this.obj && !this.veo && arm && P.t - this.tVisto < 2 + this.garra * 6 && this.garra > 0.4) { if (hyp(this.visto[0] - a.x, this.visto[2] - a.z) < 1.6) { this.obj = null; this.soltarRuta(); } else { this.modo = 'caza'; this.ir(this.visto[0], this.visto[2], 'caza', 1.2); return; } }
+    if (this.veo && arm) { this.modo = 'pelea'; return; }
+    // 4. Juntar cosas
+    if (this.cosa && !this.cosa.ido && !this.cosa.abierto && this.ruta && this.modo === 'cosa') return; this.cosa = this.buscarCosa();
+    if (this.cosa) { this.modo = 'cosa'; if (this.ir(this.cosa.x, this.cosa.z, 'c' + this.cosa.i, 0.45) && !this.ruta.llega) { this.vetos.set(this.cosa.i, P.t + 40); this.soltarRuta(); } return; }
+    // 5. Ir hacia los tiros o hacia un lugar seco
+    if (arm && this.oido && P.t - this.oido.t < 5 && P.t > 40 && this.garra > 0.55 && P.t > (this.tOido || 0)) { this.modo = 'caza'; if (this.ir(this.oido.x, this.oido.z, 'oido', 6)) this.tOido = P.t + 6; return; }
+    if (this.ruta && (this.modo === 'ronda' || this.modo === 'caza')) return; if (this.modo === 'espera' && P.t < this.tEspera) return;
+    if (this.modo === 'ronda' && R() < 0.45 - this.garra * 0.35) { this.modo = 'espera'; this.tEspera = P.t + R.range(1.5, 5); return; } const s = this.destino(); this.modo = 'ronda'; this.ir(s[0], s[1], 'ronda', 2);
+  }
+  pelear(c, O, d, dt, corriendo) {
+    const { a, P, R } = this, yo = O.yo, D = P.modo, reac = (yo ? D.reaccion : 0.42) * this.pulso, i = this.mejorArma(d); if (i !== a.cur && !a.tRec && a.tCad <= 0.05) c.ranura = i;
+    const w = P.arma(a), W = ARMAS[w.id], dx = O.x - a.x, dz = O.z - a.z, n = d || 1, ux = dx / n, uz = dz / n; a.yawD = yawTo(dx, dz); this.yawM = a.yawD;
+    const lider = W.vel ? d / W.vel : 0, my = O.y + (O.agachado ? 0.75 : 1.18) + (W.vel ? (W.onda ? -0.5 + d * d * 0.0024 - d * 0.045 : 5 * lider * lider * 0.5) : 0); c.mira = [O.x + O.vx * lider * 0.9, my, O.z + O.vz * lider * 0.9]; c.pitch = Math.atan2(my - P.ojos(a), n);
+    // Movimiento
+    if (corriendo) { this.andar(c, dt); c.corre = d > 30; }
+    else {
+      this.tLado -= dt; if (this.tLado <= 0 || a.freno) { this.lado *= -1; this.tLado = R.range(0.5, 1.5); if (a.freno && R() < 0.3) c.salta = true; } let av = 0; const pref = W.golpe ? 0.8 : W.pref; if (d > pref * 1.35) av = 1; else if (d < pref * 0.5 && !W.golpe) av = -0.8; if (a.vida < 30 && this.garra < 0.7) av = -1; const s = this.lado * (W.golpe ? 0.25 : 0.85);
+      let x = ux * av - uz * s, z = uz * av + ux * s; const l = Math.hypot(x, z) || 1; x /= l; z /= l; const fx = a.x + x * 2, fz = a.z + z * 2, hh = P.terreno.at(fx, fz); if (P.marea.nivel - hh > 0.7 || !P.rutas.libre(fx, fz)) { this.lado *= -1; x = ux * Math.max(0, av) + uz * s; z = uz * Math.max(0, av) - ux * s; } c.x = x; c.z = z; if (P.t > this.tAgacha + 4 && d > 25 && R() < dt * 0.35) this.tAgacha = P.t; c.agacha = P.t - this.tAgacha < 1.4 && d > 18; if (W.golpe) c.corre = d > 3;
+    }
+    if (a.boya > 0 && d > 9 && d < 27 && R() < dt * 0.16) { c.boya = true; return; }
+    if (a.tRec > 0) return; if (!W.golpe && w.n <= 0) { c.recarga = true; return; }
+    // Puntería: el error baja con el tiempo mirando al mismo blanco y sube si se mueve
+    const vis = this.tVer - reac; if (vis < 0) return; const mv = Math.hypot(O.vx, O.vz) / 7.7, base = yo ? D.punteria : AJ.error; c.error = base * this.pulso * (0.55 + 1.15 * Math.exp(-vis * 0.9)) * (0.65 + mv * 0.9) * (O.agachado ? 1.15 : 1) * lerp(1.5, 0.8, clamp(d / 40, 0, 1)); c.apunta = d > 14;
+    if (Math.abs(angDiff(a.yawD, a.yaw)) > 0.2 || (d > W.alcance * 0.85 && !W.golpe)) return; if (W.golpe) { c.dispara = d < W.alcance; return; } if (W.onda && d < 5) return;
+    if (this.pausa > 0) { this.pausa -= dt; return; } if (W.auto) { c.dispara = true; this.rafaga += dt; if (this.rafaga > R.range(0.35, 0.95)) { this.rafaga = 0; this.pausa = R.range(0.18, 0.5) * (d > 35 ? 1.6 : 1); } } else { c.dispara = !a.gatillo && a.tCad <= 0; if (c.dispara) this.pausa = R.range(0.04, 0.28) + (W.cad > 1 ? 0.35 : 0); }
+  }
+}
