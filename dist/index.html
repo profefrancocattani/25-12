@@ -61,18 +61,20 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 #tacto [data-t=pausa]{width:44px;height:44px;right:calc(12px + var(--sr));top:calc(10px + var(--st));bottom:auto;border-radius:8px}#tacto #tToma{width:auto;height:44px;padding:0 12px;right:auto;border-radius:8px;left:calc(160px + var(--sl));bottom:calc(92px + var(--sb));max-width:calc(100vw - 160px - 290px*var(--b) - var(--sl) - var(--sr));overflow:hidden;text-overflow:ellipsis;display:block;background:var(--papel);color:var(--tinta);border:0;font-size:15px;white-space:nowrap}#tToma::before{display:none}
 #palanca{position:absolute;left:calc(22px + var(--sl));bottom:calc(22px + var(--pie) + var(--sb));width:120px;height:120px;border-radius:50%;border:1.5px solid rgba(255,246,230,.45);background:rgba(14,47,54,.22)}#palanca i{position:absolute;left:34px;top:34px;width:52px;height:52px;border-radius:50%;background:rgba(255,246,230,.72)}
 .tactil #estado{right:auto;left:calc(12px + var(--sl));top:calc(10px + var(--st));width:auto;display:flex;align-items:flex-start;gap:8px}.tactil #mini{width:96px;height:96px;border-width:3px;border-radius:6px;flex:none}.tactil #col{width:auto}.tactil #datos{width:max-content;border-radius:6px;padding:3px 10px}.tactil #datos>div{line-height:23px;gap:10px}.tactil #datos dt{font-size:14px}.tactil #datos dd{font-size:19px;line-height:23px}.tactil #datos #fSubi{margin:1px -10px;padding:0 10px}
-.tactil #diario{margin:6px 0 0;text-align:left;font-size:14px}.tactil #diario li{margin-left:0;max-width:min(230px,44vw)}.tactil #cartel{left:calc(50% + 98px);top:calc(10px + var(--st));font-size:21px;padding:5px 14px 6px;max-width:calc(100vw - 350px)}.tactil #cartel small{font-size:15px}.tactil #regla{display:none}.tactil #cosas{display:none}.tactil #aviso{top:38%}
+.tactil #diario{margin:6px 0 0;text-align:left;font-size:14px}.tactil #diario li{margin-left:0;max-width:min(230px,44vw)}.tactil #cartel{left:calc(50% + 98px);top:calc(10px + var(--st));font-size:21px;padding:5px 14px 6px;max-width:calc(100vw - 350px)}.tactil #cartel small{font-size:15px}.tactil #regla{display:none}.tactil #cosas{display:none}.tactil #aviso,.tactil #uso{--al:44px;top:auto;bottom:calc(50% + var(--al))}.tactil #aviso{padding:5px 10px;font-size:15px;line-height:1.25;width:max-content;max-width:200px}.tactil #uso{width:120px;margin-left:-60px;font-size:15px}.tactil #hud.en-uso #aviso{visibility:hidden}@media(max-width:700px){.tactil #aviso{max-width:124px}.tactil #diario li{max-width:calc(50vw - 190px)}}
 .tactil #cuerpo{left:calc(160px + var(--sl));right:calc(228px*var(--b) + var(--sr));bottom:calc(12px + var(--sb));width:auto;max-width:330px}.tactil #nVida{font-size:24px}.tactil .barra{height:10px}.tactil #bChal{height:5px;margin-bottom:3px}.tactil #armas{position:static;display:flex;gap:6px;margin-bottom:6px}.tactil #armas button{min-height:44px;align-items:center;padding:0 10px;font-size:14px;gap:6px;background:rgba(14,47,54,.42);border-radius:8px;overflow:hidden}.tactil #armas button span{overflow:hidden;text-overflow:ellipsis}.tactil #armas .on{background:rgba(14,47,54,.8);font-size:15px;margin:0;flex:none}.tactil #armas .on>b{font-size:24px}.tactil #armas .on>small{font-size:14px}
+html:not(.tactil) #diario{display:flex;flex-direction:column;align-items:flex-end}html:not(.tactil) #diario li{margin-left:0;background:rgba(14,47,54,.78);border-radius:4px;padding:2px 9px;text-shadow:none}
 html:not(.tactil) .de-dedo,.tactil .de-mouse{display:none}
 /* Acomodar botones */
 #acomodar{position:fixed;left:50%;top:calc(12px + var(--st));transform:translateX(-50%);z-index:7;width:max-content;max-width:calc(100vw - 24px);background:var(--papel);color:var(--tinta);border-radius:8px;padding:10px 14px}#acomodar p{margin:0 0 8px;font-weight:700;text-align:center}#acomodar div{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center}#acomodar [aria-label]{font-size:24px;line-height:1;width:48px}#acomodar button{padding:8px 12px;font-size:16px;color:var(--papel)}#acomodar .p{color:#2a0c00}#acomodar :focus-visible{outline-color:var(--tinta)}
 #hud.acomoda>:not(#tacto){display:none!important}#hud.acomoda #tacto button.no:not(#tToma){display:grid}#hud.acomoda #tacto [data-t=pausa]{display:none}#hud.acomoda #tacto button:not(#tToma),#hud.acomoda #palanca{border-style:dashed;border-width:2px;pointer-events:auto;touch-action:none;background-color:rgba(14,47,54,.7)}#hud.acomoda #tacto button.g:not(#tToma){background-color:rgba(255,90,31,.9)}
 #armas button,#mini{touch-action:none}
 @media(max-width:760px){html:not(.tactil) #cuerpo{width:calc(100vw - 300px)}html:not(.tactil) #cosas{display:block}}
-@media(max-height:560px){html:not(.tactil) #estado{width:140px}html:not(.tactil) #regla{display:none}}
+@media(max-height:560px){html:not(.tactil) #estado{width:140px}html:not(.tactil) #regla{display:none}html:not(.tactil) #datos{padding:3px 8px 5px}html:not(.tactil) #datos dt{font-size:14px}html:not(.tactil) #datos dd{font-size:19px;white-space:nowrap}html:not(.tactil) #datos #fSubi{margin:2px -8px;padding:0 8px}
+#final.lista>div{width:min(700px,100%);grid-template-columns:1fr 1fr;gap:8px 24px;padding:16px 20px;align-items:start}#final h2{font-size:40px}#final.lista #fTit,#final.lista #fSub,#final.lista #fDat,#final.lista .bot{grid-column:1}#final.lista #fLis{grid-column:2;grid-row:1/5}}
 @media(max-height:560px){#mapa>div{display:grid;grid-template-columns:auto minmax(0,230px);gap:10px 18px}#mapa canvas{grid-row:1/3;width:min(calc(100dvh - 20px),60vw)}#mapa p{align-self:end;margin:0}#mapa button{align-self:start;justify-self:start}}
 @media(max-width:900px),(max-aspect-ratio:1/1){#portada{grid-template-columns:minmax(0,1fr);align-content:start;gap:18px;background:linear-gradient(180deg,rgba(10,48,58,.72),rgba(10,48,58,.88))}#portada h1{font-size:clamp(72px,24vw,130px);margin-bottom:10px}#lema{margin-bottom:16px}#carta{width:100%;max-width:520px}}
-@media(max-width:620px){#portada .bot .p{flex:1 0 100%}#portada .bot button:not(.p){flex:1 1 auto;padding-inline:14px}.tactil #hud{--pie:84px}.tactil #tacto [data-t=recarga]{--x:78px;--y:282px}.tactil #cuerpo{left:calc(14px + var(--sl));right:calc(14px + var(--sr));max-width:none;bottom:calc(12px + var(--sb))}.tactil #palanca{left:calc(12px + var(--sl))}.tactil #tacto #tToma{left:calc(12px + var(--sl));bottom:calc(348px + var(--sb));max-width:calc(100vw - 196px)}.tactil #cartel{left:50%;top:calc(162px + var(--st));max-width:calc(100vw - 24px)}.tactil #diario li{max-width:calc(100vw - 190px)}.panel>div{padding:20px 18px}#sigue{width:calc(100vw - 20px);flex-wrap:wrap;justify-content:center}#sigue div{min-width:0;order:-1;flex:1 0 100%}html:not(.tactil) #cartel{top:auto;bottom:22%;max-width:calc(100vw - 24px)}}
+@media(max-width:620px){#portada .bot .p{flex:1 0 100%}#portada .bot button:not(.p){flex:1 1 auto;padding-inline:14px}.tactil #hud{--pie:84px}.tactil #tacto [data-t=recarga]{--x:78px;--y:282px}.tactil #tacto [data-t=boya]{--x:36px;--y:342px}.tactil #tacto [data-t=mate]{--x:96px;--y:350px}.tactil #cuerpo{left:calc(14px + var(--sl));right:calc(14px + var(--sr));max-width:none;bottom:calc(12px + var(--sb))}.tactil #palanca{left:calc(12px + var(--sl))}.tactil #tacto #tToma{left:calc(12px + var(--sl));bottom:calc(348px + var(--sb));max-width:calc(100vw - 196px)}.tactil #cartel{left:50%;top:calc(126px + var(--st));max-width:calc(100vw - 24px)}.tactil #hud.con-cartel #diario{visibility:hidden}.tactil #aviso,.tactil #uso{--al:80px}.tactil #aviso{max-width:200px}.tactil #diario li{max-width:170px}.panel>div{padding:20px 18px}#sigue{width:calc(100vw - 20px);flex-wrap:wrap;justify-content:center}#sigue div{min-width:0;order:-1;flex:1 0 100%}html:not(.tactil) #cartel{top:auto;bottom:22%;max-width:calc(100vw - 24px)}}
 @media(max-height:460px){#sigue{bottom:calc(10px + var(--sb));padding:4px 8px}#sigue small{display:none}#sigue b{font-size:24px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
@@ -4717,8 +4719,8 @@ void main() {
       this.celdas = Array.from({ length: M * M }, () => []);
       this.sello = 0;
       this.todos = [];
-      for (const c of cajas) this.sumar({ k: 0, x0: c.x0, y0: c.y0, z0: c.z0, x1: c.x1, y1: c.y1, z1: c.z1, s: 0 });
-      for (const c of cilindros) this.sumar({ k: 1, x: c.x, z: c.z, r: c.r, x0: c.x - c.r, x1: c.x + c.r, z0: c.z - c.r, z1: c.z + c.r, y0: c.y0, y1: c.y1, s: 0 });
+      for (const c of cajas) this.sumar({ k: 0, x0: c.x0, y0: c.y0, z0: c.z0, x1: c.x1, y1: c.y1, z1: c.z1, liso: c.liso, s: 0 });
+      for (const c of cilindros) this.sumar({ k: 1, x: c.x, z: c.z, r: c.r, x0: c.x - c.r, x1: c.x + c.r, z0: c.z - c.r, z1: c.z + c.r, y0: c.y0, y1: c.y1, liso: c.liso, s: 0 });
     }
     sumar(c) {
       this.todos.push(c);
@@ -4729,10 +4731,10 @@ void main() {
       const i = Math.floor((x + HALF) / G), j = Math.floor((z + HALF) / G);
       return i < 0 || j < 0 || i >= M || j >= M ? VACIA : this.celdas[i * M + j];
     }
-    // Altura del piso más alto al que se puede subir desde la altura y.
+    // Altura del piso más alto al que se puede subir desde la altura y. Lo liso (torres, cúpulas) no sirve de piso.
     apoyo(x, z, y, r = 0.26) {
       let h = this.t.at(x, z);
-      for (const c of this.celda(x, z)) if (c.y1 > h && c.y1 <= y + PASO) {
+      for (const c of this.celda(x, z)) if (!c.liso && c.y1 > h && c.y1 <= y + PASO) {
         if (c.k === 0 ? x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r : (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r) h = c.y1;
       }
       return h;
@@ -4740,7 +4742,7 @@ void main() {
     empujar(a, alto) {
       let toco = false;
       for (let v = 0; v < 2; v++) for (const c of this.celda(a.x, a.z)) {
-        if (c.y0 >= a.y + alto || c.y1 <= a.y + PASO) continue;
+        if (c.y0 >= a.y + alto - 0.45 || c.y1 <= a.y + PASO) continue;
         if (c.k === 1) {
           const dx2 = a.x - c.x, dz2 = a.z - c.z, R = c.r + RADIO, d22 = dx2 * dx2 + dz2 * dz2;
           if (d22 < R * R) {
@@ -4767,6 +4769,23 @@ void main() {
         }
       }
       return toco;
+    }
+    // Quien baja en globo sobre algo liso se corre de a poco hacia afuera.
+    esquivar(a, dt) {
+      for (const c of this.celda(a.x, a.z)) {
+        if (!c.liso || a.y > c.y1 + 6 || a.y < c.y1 - 1) continue;
+        const cx = (c.x0 + c.x1) / 2, cz = (c.z0 + c.z1) / 2, R = (c.k ? c.r : Math.hypot(c.x1 - cx, c.z1 - cz)) + RADIO + 0.1;
+        let dx = a.x - cx, dz = a.z - cz, d = Math.hypot(dx, dz);
+        if (d >= R) continue;
+        if (d < 0.05) {
+          dx = 1;
+          dz = 0;
+          d = 1;
+        }
+        const m = Math.min(R - Math.hypot(a.x - cx, a.z - cz), 9 * dt);
+        a.x += dx / d * m;
+        a.z += dz / d * m;
+      }
     }
     techo(a, alto) {
       let y = Infinity;
@@ -4957,6 +4976,7 @@ void main() {
   var cel = (v) => clamp(Math.floor(v + HALF), 0, N2 - 1);
   var Rutas = class {
     constructor(terreno, fisica) {
+      this.f = fisica;
       this.h = new Float32Array(N2 * N2);
       this.no = new Uint8Array(N2 * N2);
       this.g = new Float32Array(N2 * N2);
@@ -4992,6 +5012,17 @@ void main() {
       }
       return -1;
     }
+    // Celda de salida: la libre más cercana que se vea desde donde está, para no arrancar del otro lado de una pared.
+    origen(x, z, y) {
+      const i = cel(x), j = cel(z);
+      if (!this.no[i * N2 + j]) return i * N2 + j;
+      for (let r = 1; r < 5; r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) {
+        if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue;
+        const u = i + a, v = j + b;
+        if (u >= 0 && v >= 0 && u < N2 && v < N2 && !this.no[u * N2 + v] && this.f.ve(x, y + 1, z, u - HALF + 0.5, y + 1, v - HALF + 0.5)) return u * N2 + v;
+      }
+      return this.cerca(i, j);
+    }
     tramo(ax, az, bx, bz, agua) {
       const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.45);
       for (let i = 1; i < n; i++) {
@@ -5000,8 +5031,8 @@ void main() {
       }
       return true;
     }
-    buscar(x0, z0, x1, z1, agua, tope = 42e3) {
-      const A = this.cerca(cel(x0), cel(z0)), B = this.cerca(cel(x1), cel(z1));
+    buscar(x0, z0, x1, z1, agua, y0, tope = 42e3) {
+      const A = this.origen(x0, z0, y0), B = this.cerca(cel(x1), cel(z1));
       if (A < 0 || B < 0) return null;
       const { h, no, g, p, s, c, hf, hn } = this, st = ++this.sello, bi = B / N2 | 0, bj = B % N2;
       let n = 0, vistos = 0, best = A, bestH = 1e9;
@@ -5134,7 +5165,7 @@ void main() {
       this.arboles = [];
       this.rocas = [];
       this.matas = [];
-      this.salidas = [];
+      this.altos = [];
       const alturas = R.shuffle([46, 31, 27]);
       const cimas = LUGARES.filter((l) => l.cima).map((l, i) => ({ id: l.id, x: l.x, z: l.z, H: alturas[i], base: 72 + alturas[i] * 0.55 }));
       const obras = this.obras(), pisos = obras.filter((o) => o.piso !== false).map((o) => {
@@ -5265,7 +5296,7 @@ void main() {
     }
     cil(lx, lz, r, y0, y1, c, op2 = {}) {
       const [x, z] = this.mundo(lx, lz);
-      if (op2.solido !== false) this.cils.push({ x, z, r, y0: this.y + y0, y1: this.y + y1 });
+      if (op2.solido !== false) this.cils.push({ x, z, r, y0: this.y + y0, y1: this.y + y1, liso: op2.liso });
       if (op2.ver !== false) this.forma("cil", lx, y0, lz, { r, r2: op2.r2 ?? r, h: y1 - y0, c, n: op2.n || 10 });
     }
     forma(t, lx, y, lz, p) {
@@ -5359,7 +5390,8 @@ void main() {
       this.caja(-w / 2, w / 2, h, h + 0.2, -d / 2, d / 2, 9148314);
       const n = 12, zx = w / 2 + 0.75;
       this.escalera(w / 2 + 0.12, w / 2 + 1.4, d / 2 - 0.2, -1, n, 0);
-      void zx;
+      const zt = d / 2 - 0.2 - n * 0.42 + 0.2;
+      this.altos.push({ x: o.x, z: o.z, y: this.y + h + 0.2, pie: this.mundo(zx, d / 2 + 0.9), sube: [[zx, d / 2 + 0.2], [zx, zt], [w / 2 - 1, zt], [0, 0]].map((q) => this.mundo(...q)) });
       for (const [a, b, p, q] of [[-w / 2, w / 2, d / 2 - 0.2, d / 2], [-w / 2, w / 2, -d / 2, -d / 2 + 0.2], [-w / 2, -w / 2 + 0.2, -d / 2, d / 2], [w / 2 - 0.2, w / 2, d / 2 - n * 0.42 + 1.2, d / 2]]) this.caja(a, b, h + 0.2, h + 0.95, p, q, c);
       this.caja(-w / 2 + 0.5, -w / 2 + 1.1, 0.12, 1.9, -d / 2 + 0.6, d / 2 - 2, MADERA2);
       this.caja(-0.6, 1.6, 0.12, 1.1, -0.4, 0.3, MADERA);
@@ -5437,10 +5469,11 @@ void main() {
     }
     grua() {
       for (const [x, z] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]]) this.caja(x - 0.18, x + 0.18, 0, 8, z - 0.18, z + 0.18, 14854459);
-      this.caja(-1.8, 1.8, 8, 8.4, -1.8, 1.8, 14854459);
-      this.caja(-1.4, 1.2, 8.4, 10.6, -1.3, 1.3, 14275264);
-      this.caja(1.2, 13, 9.6, 10.2, -0.35, 0.35, 14854459);
-      this.caja(-4, -1.4, 9.2, 10.4, -0.9, 0.9, HIERRO);
+      const L = { liso: 1 };
+      this.caja(-1.8, 1.8, 8, 8.4, -1.8, 1.8, 14854459, L);
+      this.caja(-1.4, 1.2, 8.4, 10.6, -1.3, 1.3, 14275264, L);
+      for (let i = 0; i < 6; i++) this.caja(1.2 + i * 1.97, 3.17 + i * 1.97, 9.6, 10.2, -0.35, 0.35, 14854459, L);
+      this.caja(-4, -1.4, 9.2, 10.4, -0.9, 0.9, HIERRO, L);
       this.caja(11.9, 12, 4.2, 9.6, -0.05, 0.05, HIERRO, { solido: false });
       this.caja(11.4, 12.5, 3.2, 4.2, -0.5, 0.5, OXIDO);
     }
@@ -5465,7 +5498,7 @@ void main() {
       this.muro("x", -w / 2, w / 2, -d / 2, h, c, [this.ventana(-2.2), this.ventana(2.2)]);
       for (const s of [-1, 1]) this.muro("z", -d / 2, d / 2, s * w / 2, h, c, [this.ventana(-3), s < 0 ? this.puerta(0.6) : this.ventana(0), this.ventana(3.4)]);
       this.techoDosAguas(w, d, h + 0.16, 2.5, 3107686, "z");
-      this.caja(-1.3, 1.3, h, h + 4.4, d / 2 - 2.4, d / 2 + 0.2, c);
+      this.caja(-1.3, 1.3, h, h + 4.4, d / 2 - 2.4, d / 2 + 0.2, c, { liso: 1 });
       this.forma("piramide", 0, h + 4.4, d / 2 - 1.1, { r: 2.1, h: 2.4, c: 3107686 });
       for (let i = 0; i < 3; i++) for (const s of [-1, 1]) this.caja(s > 0 ? 0.95 : -3, s > 0 ? 3 : -0.95, 0.12, 0.6, 1.8 - i * 1.9, 2.2 - i * 1.9, MADERA2);
       this.caja(-1.1, 1.1, 0.12, 1.1, -d / 2 + 1.2, -d / 2 + 1.9, MADERA);
@@ -5476,7 +5509,7 @@ void main() {
     tanque() {
       for (const [x, z] of [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]]) this.caja(x - 0.14, x + 0.14, 0, 6, z - 0.14, z + 0.14, HIERRO);
       this.caja(-1.9, 1.9, 6, 6.2, -1.9, 1.9, HIERRO);
-      this.cil(0, 0, 1.9, 6.2, 9, 12174016);
+      this.cil(0, 0, 1.9, 6.2, 9, 12174016, { liso: 1 });
       this.forma("cono", 0, 9, 0, { r: 2.1, h: 0.9, c: ROJO });
       this.botin(0, 0, 1);
     }
@@ -5493,8 +5526,8 @@ void main() {
       this.cil(0, 0, 4, -2, 0.5, HORM, { n: 16 });
       const f = 4;
       for (let i = 0; i < f; i++) this.forma("cil", 0, 0.5 + i * 4, 0, { r: 2.9 - i * 0.24, r2: 2.9 - (i + 1) * 0.24, h: 4, c: i % 2 ? ROJO : BLANCO, n: 16 });
-      this.cil(0, 0, 2.8, 0.5, 16.5, 0, { ver: false });
-      this.cil(0, 0, 2.7, 16.5, 16.8, HIERRO, { n: 16 });
+      this.cil(0, 0, 2.8, 0.5, 16.5, 0, { ver: false, liso: 1 });
+      this.cil(0, 0, 2.7, 16.5, 16.8, HIERRO, { n: 16, liso: 1 });
       this.forma("farol", 0, 16.8, 0, { r: 1.3, h: 2.2, c: 16770984 });
       this.forma("cono", 0, 19, 0, { r: 1.8, h: 1.5, c: ROJO });
       this.botin(0, 5, 2);
@@ -5509,7 +5542,7 @@ void main() {
       }
       this.caja(-w / 2, w / 2, h, h + 0.2, -w / 2, w / 2, 13616302);
       this.cil(0, 0, 5.4, h + 0.2, h + 1.2, 13221801, { n: 18 });
-      this.cils.push({ x: o.x, z: o.z, r: 4, y0: this.y + h + 1.2, y1: this.y + h + 4.6 });
+      this.cils.push({ x: o.x, z: o.z, r: 4, y0: this.y + h + 1.2, y1: this.y + h + 4.6, liso: 1 });
       this.forma("cupula", 0, h + 1.2, 0, { r: 5.2, c: 10466483 });
       this.forma("telescopio", 0, h + 2.4, 0, { c: HIERRO });
       this.cil(0, 0, 0.9, 0.12, h, 7043712, { n: 8 });
@@ -5523,7 +5556,7 @@ void main() {
     }
     antena(o) {
       const H = o.chica ? 13 : 22;
-      this.cil(0, 0, 0.75, -1, H, 0, { ver: false });
+      this.cil(0, 0, 0.75, -1, H, 0, { ver: false, liso: 1 });
       this.caja(-1.1, 1.1, -1, 0.35, -1.1, 1.1, HORM);
       this.forma("mastil", 0, 0.35, 0, { h: H, c: ROJO, c2: BLANCO });
       this.botin(2.2, 1.2, 1);
@@ -5551,7 +5584,7 @@ void main() {
       this.corralera = { x: o.x, z: o.z };
     }
     molino() {
-      this.cil(0, 0, 0.6, -1, 9, 0, { ver: false });
+      this.cil(0, 0, 0.6, -1, 9, 0, { ver: false, liso: 1 });
       this.forma("mastil", 0, 0, 0, { h: 9, c: HIERRO, c2: HIERRO });
       this.forma("aspas", 0, 9, 0.5, { r: 2, c: 12174016 });
     }
@@ -5620,7 +5653,7 @@ void main() {
       this.caja(-2.2, 2.2, h, h + 0.2, -2.2, 2.2, MADERA);
       for (const [a, b, p, q] of [[-2.2, 2.2, -2.2, -2.05], [-2.2, -2.05, -2.2, 2.2], [2.05, 2.2, -2.2, 2.2], [-2.2, 0.4, 2.05, 2.2]]) this.caja(a, b, h + 0.2, h + 1.1, p, q, MADERA);
       this.forma("piramide", 0, h + 3, 0, { r: 3.6, h: 1.4, c: 7176070 });
-      this.caja(-2.3, 2.3, h + 2.9, h + 3, -2.3, 2.3, MADERA2);
+      this.caja(-2.3, 2.3, h + 2.9, h + 3, -2.3, 2.3, MADERA2, { liso: 1 });
       this.escalera(2.4, 3.7, 6.3, -1, 10, 0);
       this.caja(0.5, 3.7, 2.85, 3, 0.9, 2.1, MADERA, { ver: false, solido: false });
       this.caja(2.4, 5.2, 2.85, 3, 0.8, 2.1, MADERA);
@@ -5632,7 +5665,7 @@ void main() {
       this.botin(0, 0, 1, 0.05);
     }
     cantera() {
-      const R = this.R, T2 = this.terreno, P3 = [9275281, 10196380, 11051428, 8354438];
+      const P3 = [9275281, 10196380, 11051428, 8354438];
       this.caja(-10, 10, -2, 0.1, -8, 8, 10130068);
       for (const [x0, x1, y1, z0, z1] of [[-10, 10, 1.1, -8, -4.6], [-10, 5, 2.2, -8, -5.8], [-10, -1, 3.3, -8, -6.8], [-10, -7, 1.1, -4.6, 2], [-10, -8.4, 2.2, -4.6, -1]]) this.caja(x0, x1, 0, y1, z0, z1, P3[Math.round(y1) % 4]);
       this.caja(5, 6.6, 0, 0.55, -4.6, -3.6, P3[2]);
@@ -5645,8 +5678,6 @@ void main() {
       this.botin(6, 7, 1, 0.14);
       this.botin(-6, -7.4, 3, 3.34);
       this.loot[this.loot.length - 1].alto = true;
-      void R;
-      void T2;
     }
     salina() {
       const T2 = this.terreno, SAL = [16052198, 15392736, 15786710];
@@ -5700,8 +5731,8 @@ void main() {
     }
     eolico() {
       this.cil(0, 0, 1.5, -1, 0.4, HORM, { n: 12 });
-      this.cil(0, 0, 0.85, 0.4, 21, BLANCO, { n: 12, r2: 0.5 });
-      this.caja(-0.6, 0.6, 20.6, 22, -1.5, 1.6, 14275264);
+      this.cil(0, 0, 0.85, 0.4, 21, BLANCO, { n: 12, r2: 0.5, liso: 1 });
+      this.caja(-0.6, 0.6, 20.6, 22, -1.5, 1.6, 14275264, { liso: 1 });
       this.forma("aspas", 0, 21.3, 1.95, { r: 9, c: BLANCO, largas: true });
       this.botin(2.4, 1.6, 1);
     }
@@ -5724,7 +5755,7 @@ void main() {
       this.base(w, d, 9075288);
       for (let i = 0; i < 5; i++) {
         const y0 = 0.12 + i * h / 5, y1 = y0 + h / 5, x = w / 2 * (1 - i / 5);
-        for (const s of [-1, 1]) this.caja(Math.min(s * x, s * (x - w / 10 - 0.08)), Math.max(s * x, s * (x - w / 10 - 0.08)), y0, y1, -d / 2, d / 2, 0, { ver: false });
+        if (i < 3) for (const s of [-1, 1]) this.caja(Math.min(s * x, s * (x - 0.15)), Math.max(s * x, s * (x - 0.15)), y0, y1, -d / 2, d / 2, 0, { ver: false });
       }
       this.forma("lona", 0, 0.12, 0, { w, d, h, c: o.col });
       this.caja(-0.05, 0.05, 0.12, h + 0.15, d / 2 - 0.12, d / 2 - 0.02, MADERA2, { solido: false });
@@ -5791,8 +5822,9 @@ void main() {
       for (let i = 0; i < 520; i++) {
         const x = azar(42), z = azar(42), h = T2.at(x, z);
         if (h < 0.3 || aSenda(x, z) < 3 || ocupado(x, z, 1.6)) continue;
-        const r = R.range(0.6, 1.9) * (T2.pend(x, z) > 0.6 ? 1.35 : 1), al = r * R.range(0.9, 1.5);
-        this.rocas.push({ x, z, y: h, r, al, g: R() * 6.283, v: R.int(0, 2) });
+        const r = R.range(0.6, 1.9) * (T2.pend(x, z) > 0.6 ? 1.35 : 1), al = r * R.range(0.9, 1.5), g = R() * 6.283, v = R.int(0, 2);
+        if (ocupado(x, z, r + 1.3)) continue;
+        this.rocas.push({ x, z, y: h, r, al, g, v });
         this.cils.push({ x, z, r: r * 0.88, y0: h - 1.5, y1: h + al * 0.82 });
       }
       for (let i = 0; i < 1350; i++) {
@@ -5869,8 +5901,6 @@ void main() {
       this.metaQue = "";
       this.tRuta = 0;
       this.tTrab = 0;
-      this.px = a.x;
-      this.pz = a.z;
       this.rafaga = 0;
       this.pausa = 0;
       this.vetos = /* @__PURE__ */ new Map();
@@ -6018,7 +6048,7 @@ void main() {
       this.meta = [x, z];
       this.metaQue = que;
       this.cerca = cerca;
-      this.ruta = P3.rutas.buscar(a.x, a.z, x, z, P3.marea.nivel);
+      this.ruta = P3.rutas.buscar(a.x, a.z, x, z, P3.marea.nivel, a.y);
       this.ir_ = 0;
       this.tRuta = P3.t;
       this.tTrab = 0;
@@ -6026,6 +6056,14 @@ void main() {
         this.meta = null;
         return false;
       }
+      return true;
+    }
+    // Al refugio: si es un techo con escalera, primero al pie y después peldaño a peldaño.
+    alRefugio() {
+      const r = this.refugio, t = r[2];
+      if (!t) return this.ir(r[0], r[1], "marea", 1.5);
+      if (this.metaQue === "techo" && this.ruta) return true;
+      if (this.ir(t.pie[0], t.pie[1], "techo", 0.8) && this.ruta.llega) this.ruta.push(...t.sube);
       return true;
     }
     soltarRuta() {
@@ -6036,7 +6074,11 @@ void main() {
       const { a, P: P3 } = this;
       if (!this.ruta) return true;
       let w = this.ruta[this.ir_];
-      while (w && hyp(w[0] - a.x, w[1] - a.z) < (this.ir_ === this.ruta.length - 1 ? this.cerca : 0.75)) w = this.ruta[++this.ir_];
+      while (w) {
+        const L = hyp(w[0] - a.x, w[1] - a.z), q = this.ruta[this.ir_ + 1];
+        if (L >= (q ? 0.75 : this.cerca) || q && L > 0.3 && !P3.rutas.tramo(a.x, a.z, q[0], q[1], -99)) break;
+        w = this.ruta[++this.ir_];
+      }
       if (!w) {
         if (this.cosa && this.metaQue === "c" + this.cosa.i) this.vetos.set(this.cosa.i, P3.t + 40);
         this.soltarRuta();
@@ -6048,11 +6090,12 @@ void main() {
       this.yawM = yawTo(dx, dz);
       this.tTrab += dt;
       if (this.tTrab > 0.9) {
-        const m = hyp(a.x - this.px, a.z - this.pz);
-        this.px = a.x;
-        this.pz = a.z;
+        const m = this.rU === this.ruta && this.iU === this.ir_ ? this.dU - d : 9;
+        this.rU = this.ruta;
+        this.iU = this.ir_;
+        this.dU = d;
         this.tTrab = 0;
-        if (m < 0.7) {
+        if (m < 0.5) {
           this.trabas = (this.trabas || 0) + 1;
           c.salta = true;
           if (this.trabas > 1) {
@@ -6076,6 +6119,9 @@ void main() {
     destino() {
       const { a, P: P3, R } = this;
       let b = null, m = 1e9;
+      if (P3.marea.fase >= 5) {
+        for (const t of P3.isla.altos) if (hyp(t.x - P3.isla.cumbre.x, t.z - P3.isla.cumbre.z) < 24 && R() < 0.6) return [t.x, t.z, t];
+      }
       for (let i = 0; i < 9; i++) {
         const s = R.pick(P3.seco), d = hyp(s[0] - a.x, s[1] - a.z) * R.range(0.6, 1.5);
         if (d < m) {
@@ -6139,17 +6185,19 @@ void main() {
     plan(h) {
       const { a, P: P3, R } = this, M3 = P3.marea, arm = this.armado();
       if (P3.ganador) return;
-      const seco = h > M3.proximo + 0.6;
+      const sirve = (r) => M3.fase >= 6 || (r[2] ? r[2].y : P3.terreno.at(r[0], r[1])) >= M3.proximo + 0.4, arriba = M3.fase >= 5 && a.y > h + 2.5;
+      if (this.modo === "marea" && this.ruta && this.faseR === M3.fase && sirve(this.refugio)) return;
+      const seco = arriba || h > M3.proximo + 0.6 && P3.enSeco(a.x, a.z);
       if (!seco || a.nada) {
-        if (!this.refugio || P3.terreno.at(this.refugio[0], this.refugio[1]) < M3.proximo + 0.4 || this.faseR !== M3.fase) {
+        if (!this.refugio || this.faseR !== M3.fase || !sirve(this.refugio)) {
           this.refugio = this.destino();
           this.faseR = M3.fase;
         }
-        const D3 = hyp(this.refugio[0] - a.x, this.refugio[1] - a.z), margen = D3 / 5.5 + 10 - this.garra * 5;
+        const D3 = hyp(this.refugio[0] - a.x, this.refugio[1] - a.z) + (this.refugio[2] && a.y < this.refugio[2].y - 1 ? 12 : 0), margen = D3 / 5.5 + 10 - this.garra * 5;
         if (a.nada || (D3 > 2.5 || M3.fase < 6 && h < M3.proximo + 0.2) && (M3.subiendo || M3.falta < margen || M3.fase >= 5)) {
           this.modo = "marea";
           this.cosa = null;
-          this.ir(this.refugio[0], this.refugio[1], "marea", 1.5);
+          this.alRefugio();
           return;
         }
       }
@@ -6213,6 +6261,12 @@ void main() {
       }
       if (this.veo && arm) {
         this.modo = "pelea";
+        return;
+      }
+      if (arriba) {
+        this.modo = "espera";
+        this.tEspera = P3.t + 2;
+        this.soltarRuta();
         return;
       }
       if (this.cosa && !this.cosa.ido && !this.cosa.abierto && this.ruta && this.modo === "cosa") return;
@@ -6519,7 +6573,7 @@ void main() {
     }
     // Celdas que van a quedar secas después de la próxima subida y que conectan a pie con la cumbre.
     zonaSegura() {
-      const { terreno: T2, rutas, isla: isla2 } = this, L = this.marea.proximo + 0.8, paso2 = 4, K = HALF / paso2, v = new Uint8Array((2 * K) ** 2), c = isla2.cumbre, id = (i, j) => (i + K) * 2 * K + j + K, S2 = [], q = [];
+      const { terreno: T2, rutas, isla: isla2 } = this, L = this.marea.proximo + 0.8, paso2 = 4, K = HALF / paso2, v = new Uint8Array((2 * K) ** 2), sec = new Uint8Array(v.length), c = isla2.cumbre, id = (i, j) => (i + K) * 2 * K + j + K, S2 = [], q = [];
       const i0 = Math.round(c.x / paso2), j0 = Math.round(c.z / paso2);
       for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
         q.push([i0 + a, j0 + b]);
@@ -6528,6 +6582,7 @@ void main() {
       while (q.length) {
         const [i, j] = q.pop(), x = i * paso2, z = j * paso2;
         if (T2.at(x, z) > L) {
+          sec[id(i, j)] = 1;
           if (rutas.libre(x, z)) S2.push([x, z]);
           for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
             const u = i + a, w = j + b;
@@ -6543,6 +6598,14 @@ void main() {
       }
       if (!S2.length) S2.push([c.x, c.z]);
       this.seco = S2;
+      this.enSeco = (x, z) => {
+        const i = Math.round(x / paso2), j = Math.round(z / paso2);
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+          const u = i + a, w = j + b;
+          if (u >= -K && w >= -K && u < K && w < K && sec[id(u, w)]) return true;
+        }
+        return false;
+      };
     }
     // ---------- Paso de simulación ----------
     paso(dt, ctlYo) {
@@ -6614,6 +6677,7 @@ void main() {
         a.x = clamp(a.x + a.vx * dt, 10 - HALF, HALF - 10);
         a.z = clamp(a.z + a.vz * dt, 10 - HALF, HALF - 10);
         a.y -= (c.baja ? 11 : 6.6) * dt;
+        F.esquivar(a, dt);
         F.empujar(a, ALTO);
         const p = Math.max(F.apoyo(a.x, a.z, a.y + 0.4), agua - 1.1);
         if (a.y <= p + 0.05) {
@@ -6656,9 +6720,9 @@ void main() {
         this.ev("salta", { a });
       }
       const caia = !a.suelo;
-      a.freno = F.mover(a, dt, a.agachado ? ALTO_AG : ALTO);
+      a.freno = F.mover(a, dt, a.nada ? 0.6 : a.agachado ? ALTO_AG : ALTO);
       if (a.nada) {
-        a.y = lerp(a.y, Math.max(agua - 1.18, F.apoyo(a.x, a.z, a.y)), Math.min(1, dt * 6));
+        a.y = lerp(a.y, Math.min(Math.max(agua - 1.18, F.apoyo(a.x, a.z, a.y)), F.techo(a, ALTO) - ALTO), Math.min(1, dt * 6));
         a.vy = 0;
         a.suelo = false;
         this.danar(a, this.marea.frio * (a.patas ? 0.5 : 1) * dt, null, "frio");
@@ -7609,7 +7673,7 @@ void main() {
           o.position.set(q.x, q.y + q.al * 0.12, q.z);
           o.rotation.y = q.g;
           o.scale.set(q.r, q.al, q.r);
-        }, { lado: 150, lejos: 190 });
+        }, { lado: 150 });
       });
       const mt = juntar([bola(0.55, 0, 6122298, 0, 0.35, 0, 0, 0, 0, 1, 0.8, 1), bola(0.42, 0, 7305790, 0.45, 0.28, 0.2, 1, 0, 0, 1, 0.8, 1), bola(0.4, 0, 5201464, -0.35, 0.26, 0.3, 0, 1, 0, 1, 0.8, 1)]), fl = [];
       for (let i = 0; i < 12; i++) fl.push(bola(0.07, 0, i % 3 ? 15774761 : 5982858, Math.cos(i * 2.4) * (0.3 + i % 4 * 0.12), 0.62 + i % 3 * 0.08 - i % 4 * 0.06, Math.sin(i * 2.4) * (0.3 + i % 4 * 0.12)));
@@ -7650,7 +7714,9 @@ void main() {
       }, { lado: 50, lejos: 70, sombra: false, mat: pm2 });
       for (const m of this.pasto) m.total = m.count;
     }
-    paso(t, nivel, cam2) {
+    // Pasto y matas se dibujan cerca. El alcance crece con la altura de la cámara y con el aumento de la mira, y se achica de a poco al bajar.
+    paso(t, nivel, camara2, liviano = false) {
+      const cam2 = camara2.position, sobre2 = cam2.y - Math.max(nivel, this.isla.terreno.at(cam2.x, cam2.z)), mas = liviano ? 0 : Math.max(0, sobre2 - 6) * 8, k = Math.min(1, Math.tan(camara2.fov * Math.PI / 360) / 0.7265);
       this.u.niv.value = nivel;
       this.u.t.value = t;
       for (const m of this.gira) m.rotation.z = t * m.vel;
@@ -7658,7 +7724,7 @@ void main() {
         this.hazM.rotation.y = t * 0.55;
       }
       this.luces.material.opacity = 0.35 + 0.65 * (Math.sin(t * 2.6) > 0.2 ? 1 : 0);
-      for (const m of this.cortes) m.visible = cam2.y > 70 || hyp(m.boundingSphere.center.x - cam2.x, m.boundingSphere.center.z - cam2.z) < m.lejos;
+      for (const m of this.cortes) m.visible = hyp(m.boundingSphere.center.x - cam2.x, m.boundingSphere.center.z - cam2.z) * k < m.lejos + mas;
     }
     quitar() {
       this.escena.remove(this.g);
@@ -8592,12 +8658,13 @@ void main() {
     cartel(t, sub = "", dur = 3.2) {
       $("cartel").innerHTML = esc(t) + (sub ? `<small>${esc(sub)}</small>` : "");
       $("cartel").classList.add("v");
+      $("hud").classList.add("con-cartel");
       this.tCartel = dur;
     }
     // Lo que te pasa a vos sale en el cartel; acá van solo las noticias del resto.
     diario(P3, e) {
       if (e.a.yo || e.de?.yo) return;
-      const li = document.createElement("li"), con = ARMAS[e.id]?.nombre || ITEMS[e.id]?.nombre || "", por = { frio: "el agua helada", caida: "una caída" }[e.id] || "su propia explosión";
+      const li = document.createElement("li"), con = this.tactil ? "" : ARMAS[e.id]?.nombre || ITEMS[e.id]?.nombre || "", por = { frio: "el agua helada", caida: "una caída" }[e.id] || "su propia explosión";
       li.textContent = !e.de ? `${e.a.nombre} quedó afuera por ${por}` : `${e.de.nombre} sacó a ${e.a.nombre}${con ? " · " + con : ""}`;
       $("diario").prepend(li);
       while ($("diario").children.length > (this.tactil ? 2 : 3)) $("diario").lastChild.remove();
@@ -8616,7 +8683,8 @@ void main() {
       setTimeout(() => i.remove(), 900);
     }
     paso(dt, P3, yo2, vista) {
-      const M3 = P3.marea, juega = yo2 && !yo2.fuera, bajo = juega && !yo2.cayendo && !M3.fin && (M3.subiendo || M3.falta < 25) && yo2.y < M3.proximo + 0.4;
+      if (yo2 && (yo2.suelo || yo2.nada)) this.piso = yo2.y;
+      const M3 = P3.marea, juega = yo2 && !yo2.fuera, bajo = juega && !yo2.cayendo && !M3.fin && (M3.subiendo || M3.falta < 25) && (this.piso ?? yo2.y) < M3.proximo + 0.4;
       this.poner("vivos", P3.vivos);
       this.poner("tVivos", P3.vivos === 1 ? "Queda" : "Quedan");
       this.poner("bajas", yo2 ? yo2.bajas : 0);
@@ -8627,7 +8695,10 @@ void main() {
       this.clase("fSubi", "no", !bajo || M3.fase >= 6);
       this.poner("mAlto", Math.ceil(M3.proximo) + " m");
       this.clase("regla", "v", !!bajo);
-      if (this.tCartel > 0 && (this.tCartel -= dt) <= 0) $("cartel").classList.remove("v");
+      if (this.tCartel > 0 && (this.tCartel -= dt) <= 0) {
+        $("cartel").classList.remove("v");
+        $("hud").classList.remove("con-cartel");
+      }
       if (P3.t - this.tAgua > 0.5 || P3.t < this.tAgua) {
         this.tAgua = P3.t;
         this.mojar(P3.terreno, M3.nivel, M3.proximo);
@@ -8706,6 +8777,7 @@ void main() {
         U.lastElementChild.style.transform = `scaleX(${clamp(u[1], 0, 1)})`;
       } else if (this.v.uso !== 0) U.style.display = "none";
       this.v.uso = u ? 1 : 0;
+      this.clase("hud", "en-uso", !!u);
       this.clase("borde", "frio", yo2.nada);
       this.clase("borde", "poca", !yo2.nada && v < 35);
     }
@@ -8843,6 +8915,9 @@ void main() {
     $("golpes").innerHTML = "";
     tab.v = {};
     tab.tAgua = -9;
+    tab.piso = null;
+    sobre = null;
+    tSobre = 0;
     $("portada").hidden = $("final").hidden = $("pausa").hidden = $("mapa").hidden = true;
     $("hud").hidden = false;
     $("tacto").hidden = !TACTIL || mirar;
@@ -9059,7 +9134,7 @@ void main() {
     else $("aOpc").focus({ preventScroll: true });
   }
   function pausar(si) {
-    if (modo !== "juego" || fuera) return;
+    if (modo !== "juego" || fuera || editando) return;
     verMapa(false);
     $("pausa").hidden = !si;
     if (si) {
@@ -9099,7 +9174,7 @@ void main() {
   document.addEventListener("pointerlockerror", () => {
     sinCaptura = true;
   });
-  var activo = () => P2 && (modo === "juego" || modo === "mirar") && $("pausa").hidden && $("final").hidden;
+  var activo = () => P2 && !editando && (modo === "juego" || modo === "mirar") && $("pausa").hidden && $("final").hidden;
   function mirarPor(dx, dy) {
     const k = 23e-4 * op.sens * (cam.fov / 72) * (TACTIL && sobre ? 0.6 : 1);
     mira.yaw -= dx * k;
@@ -9152,6 +9227,10 @@ void main() {
       verMapa($("mapa").hidden);
       return;
     }
+    if (editando) {
+      if (k === "Escape") acomodar(false);
+      return;
+    }
     if (k === "Escape" && modo === "portada" && !$("pausa").hidden) {
       opciones(false);
       return;
@@ -9198,7 +9277,10 @@ void main() {
       b.style.translate = "";
       const q = op.lugar[clave(b)];
       if (!q || b.hidden) continue;
+      const no = b.classList.contains("no");
+      b.classList.remove("no");
       const r = b.getBoundingClientRect();
+      b.classList.toggle("no", no);
       b.style.translate = r.width ? `${clamp(q[0], 4 - r.left, w - 4 - r.right)}px ${clamp(q[1], 4 - r.top, h - 4 - r.bottom)}px` : `${q[0]}px ${q[1]}px`;
     }
   }
@@ -9208,6 +9290,7 @@ void main() {
       soltar();
       $("pausa").hidden = $("portada").hidden = true;
       $("hud").hidden = $("tacto").hidden = $("acomodar").hidden = false;
+      $("hud").classList.remove("mirando", "cae", "zoom");
       $("hud").classList.add("acomoda");
       acomodo();
       return;
@@ -9258,7 +9341,8 @@ void main() {
       if (!activo() || editando) return;
       e.preventDefault();
       lienzo.setPointerCapture(e.pointerId);
-      if (e.clientX < innerWidth * 0.42 && modo === "juego" && pal.id === null) {
+      const r = p.getBoundingClientRect(), cx = r.x + r.width / 2, sobreP = hyp(e.clientX - cx, e.clientY - r.y - r.height / 2) < r.width / 2 + 20, zona = cx < innerWidth / 2 ? e.clientX < innerWidth * 0.42 : e.clientX > innerWidth * 0.58;
+      if ((sobreP || zona) && modo === "juego" && pal.id === null) {
         pal.id = e.pointerId;
         pal.x0 = e.clientX;
         pal.y0 = e.clientY;
@@ -9306,7 +9390,7 @@ void main() {
       gatillos.add(id);
       boton.dispara = true;
       b.classList.add("on");
-    }, pausa: () => pausar(true), mate: () => {
+    }, mate: () => {
       golpe.usa = yo && yo.vida < 45 && yo.botiquin ? "botiquin" : yo?.mate ? "mate" : "botiquin";
     } };
     accion.apunta = accion.agacha = (b) => {
@@ -9315,31 +9399,38 @@ void main() {
       b.classList.toggle("on", boton[t]);
     };
     document.querySelectorAll("#tacto [data-t]").forEach((b) => {
-      const t = b.dataset.t;
-      let u = null;
+      const t = b.dataset.t, U = /* @__PURE__ */ new Map();
+      if (t === "pausa") {
+        b.addEventListener("touchend", (e) => {
+          e.preventDefault();
+          pausar(true);
+        }, { passive: false });
+        b.onclick = () => pausar(true);
+        return;
+      }
       b.addEventListener("pointerdown", (e) => {
         if (editando) return;
         e.preventDefault();
         e.stopPropagation();
         b.setPointerCapture(e.pointerId);
-        u = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        U.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (accion[t]) accion[t](b, e.pointerId);
         else golpe[t] = true;
       });
       b.addEventListener("pointermove", (e) => {
-        if (u && u.id === e.pointerId && t === "dispara" && !editando) {
+        const u = U.get(e.pointerId);
+        if (u && t === "dispara" && !editando) {
           mirarPor((e.clientX - u.x) * 2.3, (e.clientY - u.y) * 2.1);
           u.x = e.clientX;
           u.y = e.clientY;
         }
       });
       const f = (e) => {
-        if (!u || u.id !== e.pointerId) return;
-        u = null;
+        if (!U.delete(e.pointerId)) return;
         if (t === "dispara") {
           gatillos.delete(e.pointerId);
           boton.dispara = gatillos.size > 0;
-          b.classList.remove("on");
+          if (!U.size) b.classList.remove("on");
         }
       };
       for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(n, f);
@@ -9351,8 +9442,7 @@ void main() {
         e.preventDefault();
         e.stopPropagation();
         b.setPointerCapture(e.pointerId);
-        const q = op.lugar[clave(b)] || [0, 0], r = b.getBoundingClientRect(), v = (b.style.translate || "0px 0px").split(" ").map(parseFloat);
-        void q;
+        const r = b.getBoundingClientRect(), v = (b.style.translate || "0px 0px").split(" ").map(parseFloat);
         g = { id: e.pointerId, x: e.clientX, y: e.clientY, q: [v[0] || 0, v[1] || 0], r };
       });
       b.addEventListener("pointermove", (e) => {
@@ -9376,7 +9466,10 @@ void main() {
   function disparoSolo(c, libre, dt) {
     const w = P2.arma(yo), d = ARMAS[w.id], l = c.mira ? hyp(c.mira[0] - yo.x, c.mira[2] - yo.z) : 999, llega = d.golpe ? l < d.alcance : l < Math.min(110, d.alcance * 0.85) && !(d.onda && l < d.onda + 3);
     tSobre = sobre && libre && llega && !yo.nada && !yo.usa ? tSobre + dt : 0;
-    if (tSobre > 0.12 && !c.dispara) c.dispara = d.auto || d.golpe || !yo.gatillo;
+    if (tSobre > 0.12 && !c.dispara && !golpe.usa && yo.tRec <= 0) {
+      if (d.golpe || w.n > 0) c.dispara = d.auto || d.golpe || !yo.gatillo;
+      else if (yo.balas[d.bala] > 0) golpe.recarga = true;
+    }
   }
   function mandos() {
     const f = (tecla.KeyW || tecla.ArrowUp ? 1 : 0) - (tecla.KeyS || tecla.ArrowDown ? 1 : 0) - pal.z, s = (tecla.KeyD || tecla.ArrowRight ? 1 : 0) - (tecla.KeyA || tecla.ArrowLeft ? 1 : 0) + pal.x, c = Math.cos(mira.yaw), n = Math.sin(mira.yaw), l = Math.max(1, Math.hypot(f, s));
@@ -9401,7 +9494,7 @@ void main() {
       yaw = mira.yaw;
       pit = mira.pitch;
     }
-    const ap = !otro && a.apunta && !d.golpe, lente = ap && d.zoom;
+    const ap = !otro && !a.fuera && a.apunta && !d.golpe, lente = ap && d.zoom;
     zoom = lerp(zoom, ap ? 1 : 0, Math.min(1, dt * 14));
     if (ap) fov = lente ? a.visor ? 11 : 17 : a.visor ? 32 : 50;
     if (a.corre) fov = 77;
@@ -9464,6 +9557,11 @@ void main() {
     sobre = q0;
     return h;
   }
+  var conQue = (id) => {
+    const n = ARMAS[id]?.nombre || ITEMS[id]?.nombre;
+    return !n ? "" : ` con ${n.toLowerCase()}`;
+  };
+  var quienFue = (a) => a.sacadoPor ? `Te sacó ${a.sacadoPor.nombre}${conQue(a.ultimaCausa)}.` : { frio: "Te sacó el agua helada.", caida: "Te sacó una caída." }[a.ultimaCausa] || "Te sacó tu propia explosión.";
   var lugarDe = (a) => ({ x: a.x, y: a.y, z: a.z });
   function sucesos() {
     const f = foco();
@@ -9525,6 +9623,7 @@ void main() {
             $("uso").style.display = "none";
             $("hud").classList.remove("zoom", "cae");
             tab.aviso("");
+            tab.cartel("Quedaste afuera", quienFue(yo), 3.4);
             anotar();
           }
           if (e.a === sigue && modo === "mirar") {
@@ -9596,6 +9695,7 @@ void main() {
           for (let i = 0; i < 6; i++) efec.polvo(e.a.x, e.a.y, e.a.z);
           if (mio) {
             mira.pitch = -0.08;
+            requestAnimationFrame(acomodo);
             tab.cartel("Buscá un arma", "Entrá en las casas: hay cosas adentro.", 2.8);
           }
           break;
@@ -9634,7 +9734,7 @@ void main() {
     verMapa(false);
     const G2 = P2.ganador, gane = yo && yo.puesto === 1;
     $("fTit").textContent = gane ? "Ganaste la isla" : G2 ? `Ganó ${G2.nombre}` : `Quedaste ${yo.puesto}.º de ${P2.total}`;
-    $("fSub").textContent = gane ? P2.marea.fase >= 6 ? "Quedaste en pie cuando el agua tapó todo lo demás." : `Quedaste en pie entre ${P2.total}, con ${yo.bajas} ${yo.bajas === 1 ? "baja" : "bajas"}.` : yo && !G2 ? `${yo.sacadoPor ? yo.sacadoPor.nombre : { frio: "El agua helada", caida: "Una caída" }[yo.ultimaCausa] || "Tu propia explosión"} te sacó de la partida. Un globo te lleva a tierra firme.` : yo ? `Vos quedaste en el puesto ${yo.puesto} de ${P2.total}.` : `Quedó en pie entre ${P2.total}, con ${G2.bajas} ${G2.bajas === 1 ? "baja" : "bajas"}.`;
+    $("fSub").textContent = gane ? P2.marea.fase >= 6 ? "Quedaste en pie cuando el agua tapó todo lo demás." : `Quedaste en pie entre ${P2.total}, con ${yo.bajas} ${yo.bajas === 1 ? "baja" : "bajas"}.` : yo && !G2 ? `${quienFue(yo)} Un globo te lleva a tierra firme.` : yo ? `Quedaste en el puesto ${yo.puesto} de ${P2.total}. ${quienFue(yo)}` : `Quedó en pie entre ${P2.total}, con ${G2.bajas} ${G2.bajas === 1 ? "baja" : "bajas"}.`;
     const a = yo || G2;
     $("fDat").innerHTML = [["Bajas", a.bajas], ["Daño", Math.round(a.danoHecho)], ["En pie", reloj(a.fuera ? a.tFuera : P2.t)]].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
     const li = document.createDocumentFragment();
@@ -9650,6 +9750,7 @@ void main() {
     });
     $("fLis").replaceChildren(li);
     $("fVer").hidden = !!G2;
+    $("final").classList.toggle("lista", !!G2);
     $("final").hidden = false;
     $("sigue").hidden = true;
     $("final").firstElementChild.focus({ preventScroll: true });
@@ -9694,7 +9795,7 @@ void main() {
   }
   function paso(dt) {
     tSeg += dt;
-    if (!P2 || !$("pausa").hidden) return;
+    if (!P2 || editando || !$("pausa").hidden) return;
     if (modo === "juego" && !fuera && !capturado && sinCaptura && !TACTIL && !Q2.has("prueba") && $("mapa").hidden) {
       const u = curX / innerWidth;
       if (u < 0.08 || u > 0.92) mira.yaw -= Math.sign(u - 0.5) * 2.2 * op.sens * dt;
@@ -9734,10 +9835,10 @@ void main() {
         const si = !!(cerca && yo.ranuras[0] && yo.ranuras[1]);
         tab.clase("tToma", "no", !si);
         if (si) tab.poner("tToma", `Cambiar por ${ARMAS[cerca.id].nombre}`);
-        if (boton.apunta && ARMAS[P2.arma(yo).id].golpe) {
-          boton.apunta = false;
-          document.querySelector("#tacto [data-t=apunta]").classList.remove("on");
-        }
+      }
+      if (boton.apunta && (TACTIL || op.alterna) && ARMAS[P2.arma(yo).id].golpe) {
+        boton.apunta = false;
+        document.querySelector("#tacto [data-t=apunta]").classList.remove("on");
       }
       const w = P2.arma(yo), d = ARMAS[w.id], e = Math.round(5 + (d.disp || 0.01) * (yo.apunta ? 0.45 : 1) * (1 + Math.hypot(yo.vx, yo.vz) / 8 + yo.calor * 0.5) * 420);
       if (tab.v.e !== e) {
@@ -9795,7 +9896,7 @@ void main() {
       mar.u.den.value = cielo.niebla.density;
     }
     mar.nivel(niv + Math.sin(tSeg * 0.8) * 0.04, cam.position);
-    isla3d.paso(tSeg, niv, cam.position);
+    isla3d.paso(tSeg, niv, cam, !P2 && op.calidad !== "alta");
     if (P2) {
       const q = $("hud").classList.contains("zoom") || cam.dist < 0.9 && modo === "juego" && !yo.fuera && !yo.cayendo ? yo : null;
       gente.paso(dt, tSeg, niv, cam.position, q);

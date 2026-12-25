@@ -63,10 +63,12 @@ export class Partida {
   soltar(k, id, n, x, y, z, l) { const b = { i: ++this.ids, k, id, n, x, y, z, alto: !!(l && l.alto), nuevo: this.t }; this.botin.push(b); return b; }
   // Celdas que van a quedar secas después de la próxima subida y que conectan a pie con la cumbre.
   zonaSegura() {
-    const { terreno: T, rutas, isla } = this, L = this.marea.proximo + 0.8, paso = 4, K = HALF / paso, v = new Uint8Array((2 * K) ** 2), c = isla.cumbre, id = (i, j) => (i + K) * 2 * K + j + K, S = [], q = [];
+    const { terreno: T, rutas, isla } = this, L = this.marea.proximo + 0.8, paso = 4, K = HALF / paso, v = new Uint8Array((2 * K) ** 2), sec = new Uint8Array(v.length), c = isla.cumbre, id = (i, j) => (i + K) * 2 * K + j + K, S = [], q = [];
     const i0 = Math.round(c.x / paso), j0 = Math.round(c.z / paso); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { q.push([i0 + a, j0 + b]); v[id(i0 + a, j0 + b)] = 1; }
-    while (q.length) { const [i, j] = q.pop(), x = i * paso, z = j * paso; if (T.at(x, z) > L) { if (rutas.libre(x, z)) S.push([x, z]); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = i + a, w = j + b; if (u < -K || w < -K || u >= K || w >= K || v[id(u, w)]) continue; v[id(u, w)] = 1; q.push([u, w]); } } }
+    while (q.length) { const [i, j] = q.pop(), x = i * paso, z = j * paso; if (T.at(x, z) > L) { sec[id(i, j)] = 1; if (rutas.libre(x, z)) S.push([x, z]); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = i + a, w = j + b; if (u < -K || w < -K || u >= K || w >= K || v[id(u, w)]) continue; v[id(u, w)] = 1; q.push([u, w]); } } }
     if (S.length < 3) for (let a = 0; a < 16; a++) { const r = 2 + (a % 4) * 2.6, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; if (rutas.libre(x, z)) S.push([x, z]); } if (!S.length) S.push([c.x, c.z]); this.seco = S;
+    // ¿Este punto va a quedar unido a la cumbre? Un cerro aparte no sirve: al final hay que cruzar nadando.
+    this.enSeco = (x, z) => { const i = Math.round(x / paso), j = Math.round(z / paso); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const u = i + a, w = j + b; if (u >= -K && w >= -K && u < K && w < K && sec[id(u, w)]) return true; } return false; };
   }
 
   // ---------- Paso de simulación ----------
@@ -91,7 +93,7 @@ export class Partida {
   mover(a, c, dt) {
     const F = this.fisica, agua = this.marea.nivel;
     if (a.cayendo) {
-      a.yaw = c.yaw ?? a.yaw; a.pitch = c.pitch ?? 0; const v = 7.5; a.vx = lerp(a.vx, c.x * v, Math.min(1, dt * 3)); a.vz = lerp(a.vz, c.z * v, Math.min(1, dt * 3)); a.x = clamp(a.x + a.vx * dt, 10 - HALF, HALF - 10); a.z = clamp(a.z + a.vz * dt, 10 - HALF, HALF - 10); a.y -= (c.baja ? 11 : 6.6) * dt; F.empujar(a, ALTO);
+      a.yaw = c.yaw ?? a.yaw; a.pitch = c.pitch ?? 0; const v = 7.5; a.vx = lerp(a.vx, c.x * v, Math.min(1, dt * 3)); a.vz = lerp(a.vz, c.z * v, Math.min(1, dt * 3)); a.x = clamp(a.x + a.vx * dt, 10 - HALF, HALF - 10); a.z = clamp(a.z + a.vz * dt, 10 - HALF, HALF - 10); a.y -= (c.baja ? 11 : 6.6) * dt; F.esquivar(a, dt); F.empujar(a, ALTO);
       const p = Math.max(F.apoyo(a.x, a.z, a.y + 0.4), agua - 1.1); if (a.y <= p + 0.05) { a.y = p; a.cayendo = false; a.vy = 0; this.ev('aterriza', { a }); } return;
     }
     a.tCad = Math.max(0, a.tCad - dt); a.brio = Math.max(0, a.brio - dt); a.calor = Math.max(0, a.calor - dt * (a.agachado ? 4.5 : 3.2)); a.tBoya = Math.max(0, a.tBoya - dt);
@@ -101,8 +103,8 @@ export class Partida {
     let v = a.nada ? (a.patas ? 6 : 3.3) : a.usa ? 2.6 : a.agachado ? 2.5 : a.apunta ? 3.4 : a.corre ? 7.7 : 5.1; if (!a.nada && hondo > 0.5) v *= 0.72; if (a.brio > 0) v *= 1.14; if (m > 1) v /= m;
     const k = Math.min(1, dt * (a.suelo ? 12 : a.nada ? 5 : 2.5)); a.vx = lerp(a.vx, c.x * v, k); a.vz = lerp(a.vz, c.z * v, k);
     if (c.salta && a.suelo && !a.nada) { a.vy = 5.9; a.suelo = false; this.ev('salta', { a }); }
-    const caia = !a.suelo; a.freno = F.mover(a, dt, a.agachado ? ALTO_AG : ALTO);
-    if (a.nada) { a.y = lerp(a.y, Math.max(agua - 1.18, F.apoyo(a.x, a.z, a.y)), Math.min(1, dt * 6)); a.vy = 0; a.suelo = false; this.danar(a, this.marea.frio * (a.patas ? 0.5 : 1) * dt, null, 'frio'); if (a.fuera) return; }
+    const caia = !a.suelo; a.freno = F.mover(a, dt, a.nada ? 0.6 : a.agachado ? ALTO_AG : ALTO); // nadando el cuerpo va acostado y pasa por las puertas
+    if (a.nada) { a.y = lerp(a.y, Math.min(Math.max(agua - 1.18, F.apoyo(a.x, a.z, a.y)), F.techo(a, ALTO) - ALTO), Math.min(1, dt * 6)); a.vy = 0; a.suelo = false; this.danar(a, this.marea.frio * (a.patas ? 0.5 : 1) * dt, null, 'frio'); if (a.fuera) return; }
     else if (caia && a.suelo) { if (a.golpe > 5) this.ev('cae', { a, v: a.golpe }); if (a.golpe > 12.5) { this.danar(a, (a.golpe - 12.5) * 9, null, 'caida'); if (a.fuera) return; } }
     const dist = Math.hypot(a.vx, a.vz) * dt; a.paso += dist; if (a.suelo && !a.agachado && a.paso > (a.corre ? 2.3 : 1.75)) { a.paso = 0; this.ev('pisa', { a, agua: hondo > 0.1 }); }
     if (a.nada) { if (a.paso > 1.6) { a.paso = 0; this.ev('pisa', { a, agua: true }); } a.gatillo = !!c.dispara; return; }

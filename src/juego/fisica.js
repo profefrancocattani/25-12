@@ -7,18 +7,18 @@ export const PASO = 0.52, RADIO = 0.4;
 export class Fisica {
   constructor(terreno, cajas, cilindros) {
     this.t = terreno; this.celdas = Array.from({ length: M * M }, () => []); this.sello = 0; this.todos = [];
-    for (const c of cajas) this.sumar({ k: 0, x0: c.x0, y0: c.y0, z0: c.z0, x1: c.x1, y1: c.y1, z1: c.z1, s: 0 });
-    for (const c of cilindros) this.sumar({ k: 1, x: c.x, z: c.z, r: c.r, x0: c.x - c.r, x1: c.x + c.r, z0: c.z - c.r, z1: c.z + c.r, y0: c.y0, y1: c.y1, s: 0 });
+    for (const c of cajas) this.sumar({ k: 0, x0: c.x0, y0: c.y0, z0: c.z0, x1: c.x1, y1: c.y1, z1: c.z1, liso: c.liso, s: 0 });
+    for (const c of cilindros) this.sumar({ k: 1, x: c.x, z: c.z, r: c.r, x0: c.x - c.r, x1: c.x + c.r, z0: c.z - c.r, z1: c.z + c.r, y0: c.y0, y1: c.y1, liso: c.liso, s: 0 });
   }
   sumar(c) {
     this.todos.push(c); const q = v => clamp(Math.floor((v + HALF) / G), 0, M - 1);
     for (let i = q(c.x0 - 0.6); i <= q(c.x1 + 0.6); i++) for (let j = q(c.z0 - 0.6); j <= q(c.z1 + 0.6); j++) this.celdas[i * M + j].push(c);
   }
   celda(x, z) { const i = Math.floor((x + HALF) / G), j = Math.floor((z + HALF) / G); return i < 0 || j < 0 || i >= M || j >= M ? VACIA : this.celdas[i * M + j]; }
-  // Altura del piso más alto al que se puede subir desde la altura y.
+  // Altura del piso más alto al que se puede subir desde la altura y. Lo liso (torres, cúpulas) no sirve de piso.
   apoyo(x, z, y, r = 0.26) {
     let h = this.t.at(x, z);
-    for (const c of this.celda(x, z)) if (c.y1 > h && c.y1 <= y + PASO) {
+    for (const c of this.celda(x, z)) if (!c.liso && c.y1 > h && c.y1 <= y + PASO) {
       if (c.k === 0 ? (x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r) : ((x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r)) h = c.y1;
     }
     return h;
@@ -26,7 +26,7 @@ export class Fisica {
   empujar(a, alto) {
     let toco = false;
     for (let v = 0; v < 2; v++) for (const c of this.celda(a.x, a.z)) {
-      if (c.y0 >= a.y + alto || c.y1 <= a.y + PASO) continue;
+      if (c.y0 >= a.y + alto - 0.45 || c.y1 <= a.y + PASO) continue; // lo que roza la cabeza es techo, no pared
       if (c.k === 1) { const dx = a.x - c.x, dz = a.z - c.z, R = c.r + RADIO, d2 = dx * dx + dz * dz; if (d2 < R * R) { const d = Math.sqrt(d2) || 1e-3; a.x = c.x + dx / d * R; a.z = c.z + dz / d * R; toco = true; } continue; }
       const px = clamp(a.x, c.x0, c.x1), pz = clamp(a.z, c.z0, c.z1), dx = a.x - px, dz = a.z - pz, d2 = dx * dx + dz * dz;
       if (d2 >= RADIO * RADIO) continue; toco = true;
@@ -34,6 +34,13 @@ export class Fisica {
       else { const l = a.x - c.x0, r = c.x1 - a.x, n = a.z - c.z0, f = c.z1 - a.z, m = Math.min(l, r, n, f); if (m === l) a.x = c.x0 - RADIO; else if (m === r) a.x = c.x1 + RADIO; else if (m === n) a.z = c.z0 - RADIO; else a.z = c.z1 + RADIO; }
     }
     return toco;
+  }
+  // Quien baja en globo sobre algo liso se corre de a poco hacia afuera.
+  esquivar(a, dt) {
+    for (const c of this.celda(a.x, a.z)) {
+      if (!c.liso || a.y > c.y1 + 6 || a.y < c.y1 - 1) continue; const cx = (c.x0 + c.x1) / 2, cz = (c.z0 + c.z1) / 2, R = (c.k ? c.r : Math.hypot(c.x1 - cx, c.z1 - cz)) + RADIO + 0.1; let dx = a.x - cx, dz = a.z - cz, d = Math.hypot(dx, dz); if (d >= R) continue;
+      if (d < 0.05) { dx = 1; dz = 0; d = 1; } const m = Math.min(R - Math.hypot(a.x - cx, a.z - cz), 9 * dt); a.x += dx / d * m; a.z += dz / d * m;
+    }
   }
   techo(a, alto) { let y = Infinity; for (const c of this.celda(a.x, a.z)) if (c.k === 0 && c.y0 >= a.y + alto - 0.35 && c.y0 < y && a.x > c.x0 - 0.2 && a.x < c.x1 + 0.2 && a.z > c.z0 - 0.2 && a.z < c.z1 + 0.2) y = c.y0; return y; }
   // Mueve un personaje según su velocidad. Devuelve true si algo lo frenó.

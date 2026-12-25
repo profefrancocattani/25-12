@@ -11,17 +11,27 @@ Abrí `dist/index.html` en un navegador. Es un archivo único y anda sin interne
 | Tecla | Acción |
 | --- | --- |
 | W A S D y mouse | moverte y mirar |
-| Clic / clic derecho | disparar / apuntar |
+| Clic o Q / clic derecho | disparar / apuntar |
 | Shift, Espacio, C | correr, saltar, agacharte |
 | E, R, 1 2 3 | cambiar arma, recargar, elegir arma |
 | 4, 5, G | mate, botiquín, boya bomba |
 | M, Esc | mapa, pausa |
 
-En el celular aparecen una palanca y botones. También se puede mirar una partida entera sin jugar.
+También se puede mirar una partida entera sin jugar.
+
+En el celular hay una palanca a la izquierda y los botones alrededor del pulgar derecho. El naranja dispara; si lo arrastrás sin soltarlo, también apunta. Recargar, curarse y la boya bomba aparecen cuando sirven. Tocar el arma que tenés en la mano la recarga.
+
+En **Opciones** (portada o pausa) se puede:
+
+- pasar el disparo a automático: tira solo cuando la mira queda sobre un rival;
+- sumar un segundo botón de disparo a la izquierda;
+- arrastrar cada botón a otro lugar y cambiarle el tamaño, con posiciones aparte para el teléfono acostado y parado;
+- hacer que el clic derecho alterne la mira, sin mantenerlo apretado.
 
 ## La isla
 
-- Nueve lugares: Puerto Cholga, Las Chapas, El Faro, El Observatorio, Las Antenas, La Esquila, Bosque Bandera, El Varado y La Boyería.
+- El mundo mide 600 m de lado, con quince lugares: Puerto Cholga, Las Chapas, El Faro, El Observatorio, Las Antenas, La Esquila, Bosque Bandera, El Varado, La Boyería, La Cantera, La Salina, El Astillero, Los Molinos, El Secadero y Campamento Viejo.
+- Se juega contra 9, 19, 29 o 39 rivales. Una partida dura unos cinco minutos.
 - La marea sube siete veces. El puerto y el barco tienen lo mejor y se inundan primero.
 - Cada subida trae un cajón con humo naranja.
 - La cumbre, último lugar seco, puede cambiar de una isla a otra.
@@ -39,6 +49,8 @@ En el celular aparecen una palanca y botones. También se puede mirar una partid
 npm install
 npm run build                          # genera dist/index.html
 node tools/sim.mjs 20 19 marejada      # 20 partidas sin pantalla contra 19 rivales
+node tools/isla.mjs 6                  # trazado: obras encimadas, accesos, cosas mal apoyadas
+node tools/medir.mjs alta              # carga y costo de dibujo (usa Playwright)
 node tools/controles.mjs               # teclado, mouse, paneles y táctil (usa Playwright)
 node tools/tomas.mjs carpeta 1280 720  # capturas de control (usa Playwright)
 ```
