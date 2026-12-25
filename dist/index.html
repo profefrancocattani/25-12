@@ -26,13 +26,13 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 #carta canvas{display:block;width:100%;aspect-ratio:1;border:10px solid var(--papel);border-radius:4px;cursor:crosshair;box-shadow:0 18px 40px rgba(6,32,40,.35);background:#1b6f78}#carta p{margin:0;padding:0 10px 8px;background:var(--papel);color:var(--tinta);display:flex;justify-content:space-between;align-items:center;gap:12px;border-radius:0 0 4px 4px;margin-top:-4px}#carta button{background:var(--tinta);color:var(--papel);flex:none}
 
 #hud{position:fixed;inset:0;pointer-events:none;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px rgba(4,26,32,.75)}#hud button{pointer-events:auto}
-#cuenta{position:absolute;left:calc(20px + var(--sl));top:calc(14px + var(--st));display:flex;align-items:baseline;gap:7px}#cuenta b{font:800 46px/1 var(--t)}#cuenta b:nth-of-type(2){margin-left:12px}
+#cuenta{background:rgba(14,47,54,.8);padding:2px 12px;border-radius:4px;position:absolute;left:calc(20px + var(--sl));top:calc(14px + var(--st));display:flex;align-items:baseline;gap:7px}#cuenta b{font:800 46px/1 var(--t)}#cuenta b:nth-of-type(2){margin-left:12px}
 #marea{position:absolute;left:50%;top:calc(14px + var(--st));transform:translateX(-50%);background:var(--tinta);padding:6px 18px;border-radius:4px;font-size:18px;text-shadow:none;white-space:nowrap}#marea b{font:800 26px/1 var(--t);color:var(--amar);display:inline-block;min-width:2.1em;text-align:right;vertical-align:-2px}#marea.sube{background:var(--boya);color:#2a0c00}#marea.sube b{color:#2a0c00}
 #regla{position:absolute;left:calc(20px + var(--sl));top:50%;transform:translateY(-46%);width:88px;height:min(320px,46vh)}
 #mini{position:absolute;right:calc(18px + var(--sr));top:calc(14px + var(--st));width:196px;height:196px;padding:0;border:5px solid var(--papel);border-radius:4px;overflow:hidden;background:#1b6f78}#mini canvas{width:100%;height:100%;display:block}
 #diario{position:absolute;right:calc(18px + var(--sr));top:calc(222px + var(--st));margin:0;padding:0;list-style:none;text-align:right;font-size:16px}#diario li{margin-bottom:3px;padding:2px 9px;background:rgba(14,47,54,.78);border-radius:3px;width:max-content;max-width:290px;margin-left:auto;text-shadow:none}#diario li.yo{background:var(--papel);color:var(--tinta)}
-#cartel{position:absolute;left:50%;top:22%;transform:translate(-50%,0);text-align:center;font:800 clamp(30px,4.4vw,56px)/1.02 var(--t);width:min(90vw,860px);opacity:0;transition:opacity .3s}#cartel.v{opacity:1}#cartel small{display:block;font:500 19px/1.35 'Barlow Semi Condensed',sans-serif;margin-top:6px}
-#mira{position:absolute;left:50%;top:50%;--e:10px}#mira i{position:absolute;background:var(--papel);box-shadow:0 0 0 1px rgba(5,30,36,.55);width:2px;height:9px;left:-1px}#mira i:nth-child(1){top:calc(-9px - var(--e))}#mira i:nth-child(2){top:var(--e)}#mira i:nth-child(3),#mira i:nth-child(4){width:9px;height:2px;top:-1px}#mira i:nth-child(3){left:calc(-9px - var(--e))}#mira i:nth-child(4){left:var(--e)}#mira u{position:absolute;width:4px;height:4px;left:-2px;top:-2px;border-radius:50%;background:var(--papel);box-shadow:0 0 0 1px rgba(5,30,36,.5)}#mira.tapa u{background:var(--rojo)}
+#cartel{position:absolute;left:50%;top:22%;transform:translate(-50%,0);text-align:center;font:800 clamp(30px,4.4vw,56px)/1.02 var(--t);width:min(90vw,860px);opacity:0;transition:opacity .3s}#cartel.v{opacity:1}#cartel small{width:fit-content;max-width:100%;margin:6px auto 0;background:rgba(14,47,54,.8);padding:3px 12px;border-radius:4px;text-shadow:none;display:block;font:500 19px/1.35 'Barlow Semi Condensed',sans-serif}
+#mira{position:absolute;left:50%;top:50%;--e:10px}#mira i{position:absolute;background:var(--papel);box-shadow:0 0 0 1px rgba(5,30,36,.55);width:2px;height:9px;left:-1px}#mira i:nth-child(1){top:calc(-9px - var(--e))}#mira i:nth-child(2){top:var(--e)}#mira i:nth-child(3),#mira i:nth-child(4){width:9px;height:2px;top:-1px}#mira i:nth-child(3){left:calc(-9px - var(--e))}#mira i:nth-child(4){left:var(--e)}#mira u{position:absolute;width:4px;height:4px;left:-2px;top:-2px;border-radius:50%;background:var(--papel);box-shadow:0 0 0 1px rgba(5,30,36,.5)}#mira.tapa u{background:var(--rojo)}#mira.trabada i{opacity:.35}#mira.trabada u{width:14px;height:14px;left:-7px;top:-7px;border-radius:0;box-shadow:none;background:linear-gradient(45deg,transparent 43%,var(--papel) 43% 57%,transparent 57%),linear-gradient(-45deg,transparent 43%,var(--papel) 43% 57%,transparent 57%)}
 #acierto{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px;opacity:0;background:linear-gradient(45deg,transparent 47%,var(--papel) 47% 53%,transparent 53%),linear-gradient(-45deg,transparent 47%,var(--papel) 47% 53%,transparent 53%);-webkit-mask:radial-gradient(circle,transparent 6px,#000 7px);mask:radial-gradient(circle,transparent 6px,#000 7px)}#acierto.v{animation:ac .22s}#acierto.c{filter:sepia(1) saturate(9) hue-rotate(-12deg)}#acierto.m{animation-duration:.5s;filter:sepia(1) saturate(12) hue-rotate(-40deg)}@keyframes ac{0%{opacity:1;transform:scale(1.35)}100%{opacity:0;transform:scale(.9)}}
 #golpes i{position:absolute;left:50%;top:50%;width:0;height:0}#golpes i::before{content:'';position:absolute;width:110px;height:16px;left:-55px;top:-172px;border-radius:50% 50% 0 0/100% 100% 0 0;background:var(--rojo);animation:go .9s forwards}@keyframes go{0%{opacity:.95}100%{opacity:0}}
 #lente{position:absolute;inset:0;display:none;background:radial-gradient(circle at 50% 50%,transparent 0 min(38vh,38vw),#06191d min(38.4vh,38.4vw))}#lente::before,#lente::after{content:'';position:absolute;background:rgba(6,25,29,.85)}#lente::before{left:50%;top:12vh;bottom:12vh;width:1.5px}#lente::after{top:50%;left:calc(50% - 38vh);width:76vh;height:1.5px}#hud.zoom #lente{display:block}#hud.zoom #mira{display:none}
@@ -41,20 +41,23 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 #cuerpo{position:absolute;left:50%;bottom:calc(20px + var(--sb));transform:translateX(-50%);width:min(400px,44vw)}.barra{position:relative;height:28px;background:rgba(14,47,54,.8);border-radius:4px;overflow:hidden}.barra i{position:absolute;inset:0;background:var(--papel);transform-origin:0 0;transition:transform .12s}.barra b{position:absolute;left:10px;top:0;font:800 22px/28px var(--t);color:var(--tinta);text-shadow:none}#bVida.poca i{background:var(--boya)}#bChal{height:9px;margin-bottom:4px}#bChal i{background:#6ec6e8}
 #cosas{display:flex;gap:6px;margin-bottom:7px;flex-wrap:wrap}#cosas span{background:rgba(14,47,54,.8);padding:3px 10px;border-radius:4px;font-size:15px;text-shadow:none}#cosas b{color:var(--amar)}#cosas .no{opacity:.5}
 #armas{position:absolute;right:calc(20px + var(--sr));bottom:calc(20px + var(--sb));display:grid;gap:5px;justify-items:end}#armas button{display:grid;grid-template-columns:22px 104px auto;align-items:center;gap:8px;width:250px;min-height:44px;padding:5px 12px;background:rgba(14,47,54,.7);text-align:left;text-shadow:none;font-weight:500}#armas button>i{font-style:normal;opacity:.7}#armas button>span{text-align:right;white-space:nowrap}#armas button>span b{font:800 26px/1 var(--t)}#armas .on{background:var(--papel);color:var(--tinta);font-weight:700}#armas .va{opacity:.6}#armas .seca b{color:var(--boya)}
-#sigue{position:absolute;left:50%;bottom:calc(24px + var(--sb));transform:translateX(-50%);display:flex;align-items:center;gap:8px;text-shadow:none;background:var(--tinta);padding:8px;border-radius:4px}#sigue div{padding:0 12px;min-width:200px;text-align:center}#sigue small,#sigue span{display:block;font-size:15px}#sigue b{font:800 30px/1 var(--t)}#sigue button{font-size:17px}#sigue [data-s]{font-size:28px;line-height:1}
+#sigue{position:absolute;left:50%;bottom:calc(24px + var(--sb));transform:translateX(-50%);display:flex;align-items:center;gap:8px;text-shadow:none;background:var(--tinta);padding:8px;border-radius:4px}#sigue div{padding:0 12px;min-width:200px;text-align:center}#sigue small,#sigue span{display:block;font-size:15px}#sigue b{font:800 30px/1 var(--t)}#sigue button{font-size:17px;white-space:nowrap}#sigue{width:max-content;max-width:calc(100vw - 20px)}#sigue [data-s]{font-size:28px;line-height:1}
 #hud.mirando #cuerpo,#hud.mirando #armas,#hud.mirando #mira,#hud.mirando #tacto,#hud.mirando #regla,#hud.mirando #cuenta b:nth-of-type(2),#hud.mirando #cuenta span:nth-of-type(2){display:none}#hud.cae #mira,#hud.cae #armas{opacity:0}
 
-#mapa{position:fixed;inset:0;display:grid;place-items:center;background:rgba(10,48,58,.82);z-index:5}#mapa canvas{display:block;width:min(78vh,92vw);aspect-ratio:1;border:10px solid var(--papel);border-radius:4px}#mapa p{margin:10px 0;max-width:min(78vh,92vw)}
-.panel{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;background:rgba(10,48,58,.72);z-index:6;padding:16px}.panel>div{width:min(560px,100%);background:var(--papel);color:var(--tinta);border-radius:6px;padding:28px 30px;display:grid;gap:14px}.panel button:not(.p){color:var(--papel);background:var(--tinta)}.panel .opc{margin:0}.panel .opc button{background:rgba(14,47,54,.12);color:var(--tinta)}.panel .opc button[aria-checked=true]{background:var(--tinta);color:var(--papel)}.panel label{display:flex;gap:14px;align-items:center;font-weight:700}input[type=range]{flex:1;accent-color:var(--boya);height:44px}
+#mapa{overflow:auto;padding:10px;position:fixed;inset:0;display:grid;place-items:center;background:rgba(10,48,58,.82);z-index:5}#mapa canvas{display:block;width:min(78vh,92vw);aspect-ratio:1;border:10px solid var(--papel);border-radius:4px}#mapa p{margin:10px 0;max-width:min(78vh,92vw)}
+.panel{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;background:rgba(10,48,58,.72);z-index:6;padding:16px}.panel :focus-visible,#carta button:focus-visible{outline-color:var(--tinta)}.panel>div:focus{outline:0}.panel>div{width:min(560px,100%);background:var(--papel);color:var(--tinta);border-radius:6px;padding:28px 30px;display:grid;gap:14px}.panel button:not(.p){color:var(--papel);background:var(--tinta)}.panel .opc{margin:0}.panel .opc button{background:rgba(14,47,54,.12);color:var(--tinta)}.panel .opc button[aria-checked=true]{background:var(--tinta);color:var(--papel)}.panel label{display:flex;gap:14px;align-items:center;font-weight:700}input[type=range]{flex:1;accent-color:var(--boya);height:44px}
 #final{background:linear-gradient(90deg,rgba(10,48,58,.75),rgba(10,48,58,.1) 75%);justify-items:start;padding-left:max(16px,5vw)}#final h2{font-size:clamp(44px,6vw,72px);line-height:.92}#final p{margin:0;font-size:19px}#fDat{display:flex;gap:26px;margin:0;flex-wrap:wrap}#fDat div{display:grid}#fDat dt{order:2;font-size:15px}#fDat dd{margin:0;font:800 40px/1 var(--t)}#fLis{margin:0;padding:0;list-style:none;border-top:2px solid var(--tinta)}#fLis li{display:grid;grid-template-columns:2.6em 1fr auto;padding:5px 4px;border-bottom:1px solid rgba(14,47,54,.2)}#fLis li.yo{background:var(--amar)}#final .bot{margin:4px 0 0}
 
 #tacto button{position:absolute;width:62px;height:62px;min-height:0;border-radius:50%;padding:0;font-size:14px;background:rgba(14,47,54,.62);border:2px solid rgba(255,246,230,.7);text-shadow:none;touch-action:none}#tacto .on{background:var(--papel);color:var(--tinta)}#tacto .g{width:92px;height:92px;font-size:18px;background:rgba(255,90,31,.88);color:#2a0c00}
 #tacto [data-t=dispara]{right:calc(26px + var(--sr));bottom:calc(74px + var(--sb))}#tacto [data-t=apunta]{right:calc(128px + var(--sr));bottom:calc(66px + var(--sb))}#tacto [data-t=salta]{right:calc(124px + var(--sr));bottom:calc(138px + var(--sb))}#tacto [data-t=agacha]{right:calc(58px + var(--sr));bottom:calc(176px + var(--sb))}#tacto [data-t=recarga]{right:calc(198px + var(--sr));bottom:calc(92px + var(--sb))}#tacto [data-t=boya]{left:calc(186px + var(--sl));bottom:calc(24px + var(--sb))}#tacto [data-t=mate]{left:calc(186px + var(--sl));bottom:calc(96px + var(--sb))}#tacto [data-t=toma]{left:50%;margin-left:-44px;width:88px;top:56%;border-radius:6px;height:48px}#tacto [data-t=pausa]{left:calc(18px + var(--sl));top:calc(70px + var(--st));width:58px;height:44px;border-radius:6px}
 #palanca{position:absolute;left:calc(30px + var(--sl));bottom:calc(30px + var(--sb));width:132px;height:132px;border-radius:50%;border:2px solid rgba(255,246,230,.55);background:rgba(14,47,54,.3)}#palanca i{position:absolute;left:39px;top:39px;width:54px;height:54px;border-radius:50%;background:rgba(255,246,230,.8)}
 .tactil #cuerpo{bottom:calc(10px + var(--sb));width:min(260px,34vw)}.tactil #cosas span{font-size:13px;padding:2px 7px}.tactil .barra{height:20px}.tactil .barra b{font-size:17px;line-height:20px}.tactil #bChal{height:7px}.tactil #armas{bottom:calc(10px + var(--sb));right:calc(16px + var(--sr));display:flex;gap:4px}.tactil #armas button{width:auto;grid-template-columns:auto auto;font-size:14px;padding:4px 10px}.tactil #armas button>i{display:none}.tactil #armas button>span b{font-size:19px}.tactil #mini{width:128px;height:128px}.tactil #diario{top:calc(150px + var(--st));font-size:14px}.tactil #regla{height:min(200px,34vh);width:55px;top:calc(122px + var(--st));transform:none}.tactil #cuenta b{font-size:34px}.tactil #marea{font-size:15px;padding:5px 12px}.tactil #marea b{font-size:21px}
+.tactil #cuerpo{left:calc(256px + var(--sl));bottom:calc(62px + var(--sb));transform:none;width:min(210px,calc(100vw - 522px - var(--sl) - var(--sr)))}.tactil #cosas span:nth-child(n+4){display:none}.tactil #aviso{top:36%}.tactil #tacto [data-t=toma]{left:auto;margin:0;top:auto;right:calc(150px + var(--sr));bottom:calc(205px + var(--sb))}.tactil #mini{width:min(128px,calc(100dvh - 254px - var(--sb)));height:min(128px,calc(100dvh - 254px - var(--sb)))}#armas button,#mini{touch-action:none}
+@media(max-width:940px){html:not(.tactil) #cuerpo{left:calc(20px + var(--sl));transform:none;width:min(400px,calc(100vw - 310px))}}
+@media(max-height:560px){#mapa>div{display:grid;grid-template-columns:auto minmax(0,230px);gap:10px 18px}#mapa canvas{grid-row:1/3;width:min(calc(100dvh - 20px),60vw)}#mapa p{align-self:end;margin:0}#mapa button{align-self:start;justify-self:start}}
 @media(max-width:900px),(max-aspect-ratio:1/1){#portada{grid-template-columns:minmax(0,1fr);align-content:start;gap:18px;background:linear-gradient(180deg,rgba(10,48,58,.72),rgba(10,48,58,.88))}#portada h1{font-size:clamp(72px,24vw,130px);margin-bottom:10px}#lema{margin-bottom:16px}#carta{width:100%;max-width:520px}}
-@media(max-width:620px){#marea{top:calc(56px + var(--st));}#cuenta{left:calc(12px + var(--sl))}#mini{right:calc(10px + var(--sr))}.tactil #cuerpo{bottom:calc(196px + var(--sb));width:52vw;left:calc(14px + var(--sl));transform:none}.tactil #tacto [data-t=recarga]{right:calc(22px + var(--sr));bottom:calc(250px + var(--sb))}.tactil #tacto [data-t=boya]{left:calc(14px + var(--sl));bottom:calc(276px + var(--sb))}.tactil #tacto [data-t=mate]{left:calc(84px + var(--sl));bottom:calc(276px + var(--sb))}.tactil #marea{left:calc(12px + var(--sl));transform:none}.tactil #regla{top:calc(152px + var(--st))}.tactil #tacto [data-t=pausa]{top:calc(100px + var(--st));left:calc(12px + var(--sl))}.panel>div{padding:20px 18px}#sigue{width:calc(100vw - 20px);flex-wrap:wrap;justify-content:center}#sigue div{min-width:0;flex:1}}
-@media(max-height:460px){.tactil #regla{display:none}#cartel{top:16%}}
+@media(max-width:620px){#marea{top:calc(56px + var(--st));}#cuenta{left:calc(12px + var(--sl))}#mini{right:calc(10px + var(--sr))}.tactil #cuerpo{left:calc(14px + var(--sl));width:46vw;bottom:calc(214px + var(--sb))}.tactil #tacto [data-t=recarga]{right:calc(22px + var(--sr));bottom:calc(250px + var(--sb))}.tactil #marea{left:calc(12px + var(--sl));transform:none}.tactil #regla{top:calc(152px + var(--st))}.tactil #tacto [data-t=pausa]{top:calc(100px + var(--st));left:calc(12px + var(--sl))}.panel>div{padding:20px 18px}#sigue{width:calc(100vw - 20px);flex-wrap:wrap;justify-content:center}#sigue div{min-width:0;order:-1;flex:1 0 100%}.tactil #palanca{bottom:calc(72px + var(--sb))}.tactil #regla{height:min(200px,26vh)}.tactil #tacto [data-t=boya]{left:auto;right:calc(22px + var(--sr));bottom:calc(322px + var(--sb))}.tactil #tacto [data-t=mate]{left:auto;right:calc(92px + var(--sr));bottom:calc(262px + var(--sb))}.tactil #tacto [data-t=toma]{left:calc(84px + var(--sl));right:auto;bottom:calc(312px + var(--sb))}}
+@media(max-height:460px){.tactil #regla{display:none}#cartel{top:16%}#sigue{bottom:calc(10px + var(--sb));padding:4px 8px}#sigue small{display:none}#sigue b{font-size:24px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 </style>
@@ -64,7 +67,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 <div id="borde" aria-hidden="true"></div>
 
 <div id="hud" hidden>
-  <div id="cuenta"><b id="vivos">20</b><span>quedan</span><b id="bajas">0</b><span>bajas</span></div>
+  <div id="cuenta"><b id="vivos">20</b><span id="tVivos">quedan</span><b id="bajas">0</b><span id="tBajas">bajas</span></div>
   <div id="marea"><span id="mTexto">La marea sube en</span> <b id="mReloj">0:48</b></div>
   <canvas id="regla" width="176" height="640" aria-label="Mareógrafo: nivel del agua, próxima subida y tu altura"></canvas>
   <button id="mini" aria-label="Abrir el mapa"><canvas id="miniC" width="400" height="400"></canvas></button>
@@ -111,12 +114,12 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <h2>Pausa</h2>
   <button id="seguir" class="p">Seguir jugando</button>
   <label>Sensibilidad <input id="sens" type="range" min="0.3" max="2.5" step="0.1" value="1"></label>
-  <div class="opc"><span>Calidad</span><div id="oCal"></div></div>
-  <div class="opc"><span>Sonido</span><div id="oSon"></div></div>
+  <div class="opc" role="radiogroup" aria-label="Calidad"><span>Calidad</span><div id="oCal"></div></div>
+  <div class="opc" role="radiogroup" aria-label="Sonido"><span>Sonido</span><div id="oSon"></div></div>
   <button id="dejar">Dejar la partida</button>
 </div></div>
 
-<div id="final" class="panel" hidden><div>
+<div id="final" class="panel" hidden><div tabindex="-1" role="dialog" aria-labelledby="fTit">
   <h2 id="fTit"></h2><p id="fSub"></p>
   <dl id="fDat"></dl><ol id="fLis"></ol>
   <div class="bot"><button id="fOtra" class="p">Otra partida</button><button id="fVer">Seguir mirando</button><button id="fPort">Portada</button></div>
@@ -4749,7 +4752,7 @@ void main() {
         a.x = clamp(a.x + a.vx * h, -HALF + 3, HALF - 3);
         a.z = clamp(a.z + a.vz * h, -HALF + 3, HALF - 3);
         if (this.empujar(a, alto)) toco = true;
-        if (a.suelo) {
+        if (!a.nada) {
           const h1 = this.t.at(a.x, a.z), h0 = this.t.at(x0, z0), dd = Math.hypot(a.x - x0, a.z - z0);
           if (dd > 1e-4 && h1 > a.y - 0.2 && (h1 - h0) / dd > 1.35) {
             a.x = x0;
@@ -4771,6 +4774,14 @@ void main() {
         const y1 = a.y + a.vy * dt;
         if (a.vy > 0 && y1 + alto > this.techo(a, alto)) a.vy = 0;
         else a.y = y1;
+        const g = this.t.at(a.x, a.z);
+        if (a.y < g) {
+          a.golpe = Math.max(0, -a.vy);
+          a.y = g;
+          a.vy = 0;
+          a.suelo = true;
+          return toco;
+        }
         const q = this.apoyo(a.x, a.z, Math.max(a.y, y1) + 0.02);
         if (a.y < q && a.vy <= 0) {
           a.golpe = -a.vy;
@@ -5151,10 +5162,10 @@ void main() {
       add("boyas", 56, 50, 0, { piso: false });
       add("barraca", 47, 42, 1, { w: 9, d: 5, nivel: 2 });
       add("barraca", 66, 58, 1, { w: 8, d: 5, nivel: 2 });
-      add("mangrullo", -58, 8, 0, { w: 5, d: 5 });
-      add("mangrullo", 62, -8, 2, { w: 5, d: 5 });
-      add("mangrullo", 34, 82, 1, { w: 5, d: 5 });
-      add("mangrullo", -20, -72, 3, { w: 5, d: 5 });
+      add("mangrullo", -58, 8, 0, { w: 5, d: 5, fall: 12 });
+      add("mangrullo", 62, -8, 2, { w: 5, d: 5, fall: 12 });
+      add("mangrullo", 34, 82, 1, { w: 5, d: 5, fall: 12 });
+      add("mangrullo", -20, -72, 3, { w: 5, d: 5, fall: 12 });
       add("casa", -62, 44, 0, { w: 8, d: 6, col: 14854459, techo: 5920096 });
       add("casa", 74, 8, 1, { w: 8, d: 6, col: 3116938, techo: 7224114 });
       add("casa", -34, -42, 2, { w: 8, d: 6, col: 11886714, techo: 4153192 });
@@ -5495,8 +5506,8 @@ void main() {
       this.forma("proa", 13.5, -0.4, 0, { c: c2, h: y1 + 1.2 });
       this.caja(-14, 5.6, cu, cu + 0.18, -4, 4, MADERA);
       this.caja(7.6, 10, cu, cu + 0.18, -4, 4, MADERA);
-      this.caja(5.6, 7.6, cu, cu + 0.18, -4, 0.2, MADERA);
-      this.escalera(5.7, 7.5, 4 - 0.2, -1, 9, 0.12);
+      this.caja(5.6, 7.6, cu, cu + 0.18, -4, -0.7, MADERA);
+      this.escalera(5.7, 7.5, 2.9, -1, 9, 0.12);
       this.y += cu + 0.18;
       this.muro("x", -13, -7, 2.8, 2.7, BLANCO, [this.ventana(-10, 2.4)]);
       this.muro("x", -13, -7, -2.8, 2.7, BLANCO, [this.ventana(-10, 2.4)]);
@@ -5546,14 +5557,14 @@ void main() {
       this.caja(0.5, 3.7, 2.85, 3, 0.9, 2.1, MADERA, { ver: false, solido: false });
       this.caja(2.4, 5.2, 2.85, 3, 0.8, 2.1, MADERA);
       this.escalera(3.85, 5.2, 2.1, 1, 10, 3);
-      this.caja(0.5, 5.2, h, h + 0.2, 5.1, 6.4, MADERA);
+      this.caja(0.5, 3.85, h, h + 0.2, 5.1, 6.4, MADERA);
       this.caja(0.5, 1.9, h, h + 0.2, 2.2, 5.1, MADERA);
       this.botin(0, 0, 3, h + 0.24);
       this.loot[this.loot.length - 1].alto = true;
       this.botin(0, 0, 1, 0.05);
     }
     pircas() {
-      const T2 = this.terreno, R = this.R, { x, z } = this.o;
+      const T2 = this.terreno, R = this.R;
       for (let k = 0; k < 4; k++) {
         const a = (k - 1.5) * 9 + R.range(-2, 2), b = R.range(-6, 6), n = R.int(3, 5);
         for (let i = 0; i < n; i++) {
@@ -5562,11 +5573,10 @@ void main() {
           this.caja(lx - 0.6, lx + 0.6, 0, 1.2 + R() * 0.18, b - 0.35, b + 0.35, [9275281, 10196380, 8354438][i % 3], { piedra: 1 });
         }
       }
-      void x;
-      void z;
-      this.y = T2.at(this.o.x, this.o.z);
-      this.botin(0, 2, 1);
-      this.botin(-8, -3, 1);
+      for (const [a, b] of [[0, 2], [-8, -3]]) {
+        this.y = T2.at(...this.mundo(a, b));
+        this.botin(a, b, 1);
+      }
     }
     // ---------- Vegetación y piedras ----------
     naturaleza() {
@@ -5638,7 +5648,7 @@ void main() {
     mate: { nombre: "Termo con mate", max: 5, tarda: 1.8, cura: 30, desc: "Recupera 30 de vida y apura el paso unos segundos." },
     botiquin: { nombre: "Botiquín", max: 2, tarda: 4.2, cura: 100, desc: "Recupera toda la vida." },
     chaleco: { nombre: "Chaleco de corcho", desc: "Absorbe buena parte del daño hasta que se gasta." },
-    yelmo: { nombre: "Yelmo de buzo", desc: "Frena el primer golpe fuerte a la cabeza." },
+    yelmo: { nombre: "Yelmo de buzo", desc: "Amortigua el primer golpe a la cabeza." },
     patas: { nombre: "Patas de rana", desc: "Nadás casi al doble y el frío pega la mitad." },
     visor: { nombre: "Largavistas", desc: "Más aumento al apuntar con cualquier arma." },
     boya: { nombre: "Boya bomba", max: 4, desc: "Se tira, rebota y revienta a los dos segundos." }
@@ -5772,6 +5782,7 @@ void main() {
         case "bala": {
           const u = R.some((r) => r && ARMAS[r.id].bala === b.id);
           const n = a.balas[b.id];
+          if (n >= BALAS[b.id].max) return 0;
           return u ? n < 20 ? 14 : n < 60 ? 5 : 0 : 0;
         }
         case "chaleco":
@@ -5848,6 +5859,7 @@ void main() {
       let w = this.ruta[this.ir_];
       while (w && hyp(w[0] - a.x, w[1] - a.z) < (this.ir_ === this.ruta.length - 1 ? this.cerca : 0.75)) w = this.ruta[++this.ir_];
       if (!w) {
+        if (this.cosa && this.metaQue === "c" + this.cosa.i) this.vetos.set(this.cosa.i, P3.t + 40);
         this.soltarRuta();
         return true;
       }
@@ -5955,7 +5967,7 @@ void main() {
           this.faseR = M3.fase;
         }
         const D3 = hyp(this.refugio[0] - a.x, this.refugio[1] - a.z), margen = D3 / 5.5 + 10 - this.garra * 5;
-        if (a.nada || M3.subiendo || M3.falta < margen || M3.fase >= 5) {
+        if (a.nada || (D3 > 2.5 || M3.fase < 6 && h < M3.proximo + 0.2) && (M3.subiendo || M3.falta < margen || M3.fase >= 5)) {
           this.modo = "marea";
           this.cosa = null;
           this.ir(this.refugio[0], this.refugio[1], "marea", 1.5);
@@ -6238,7 +6250,7 @@ void main() {
         for (const l of obras) {
           if (out.length >= n) break;
           const a = R() * 6.28, x = l.x + Math.cos(a) * 9, z = l.z + Math.sin(a) * 9;
-          if (this.terreno.at(x, z) < 0.6 || !this.rutas.libre(x, z)) continue;
+          if (this.terreno.at(x, z) < 0.6 || !this.rutas.libre(x, z) || this.fisica.apoyo(x, z, 999) > this.terreno.at(x, z) + 0.6) continue;
           if (out.every((p) => hyp(p[0] - x, p[1] - z) > sep)) out.push([x, z]);
         }
         sep *= 0.8;
@@ -6448,7 +6460,7 @@ void main() {
       a.yaw = c.yaw ?? a.yaw;
       a.pitch = clamp(c.pitch ?? a.pitch, -1.35, 1.35);
       a.agachado = !!c.agacha && !a.nada && a.suelo;
-      const w = this.arma(a), d = ARMAS[w.id];
+      let w = this.arma(a), d = ARMAS[w.id];
       a.apunta = !!c.apunta && !a.nada && !a.usa;
       const m = Math.hypot(c.x, c.z);
       a.corre = !!c.corre && m > 0.3 && !a.agachado && !a.apunta && !c.dispara && !a.usa && !a.nada;
@@ -6514,6 +6526,8 @@ void main() {
         a.tRec = 0;
         a.nRaf = 0;
         a.tCad = Math.max(a.tCad, 0.28);
+        w = this.arma(a);
+        d = ARMAS[w.id];
         this.ev("cambia", { a });
       }
       if (a.tRec > 0) {
@@ -6600,9 +6614,9 @@ void main() {
       a.visto = this.t;
       const tiros = d.tiros || 1, trazos = [];
       if (d.vel) {
-        const s = () => (R() - 0.5) * 2 * sp;
+        const s0 = Math.min(0.5, Math.max(0, this.fisica.rayo(a.x, oy, a.z, dx, dy, dz, 0.6) - 0.1)), s = () => (R() - 0.5) * 2 * sp;
         const ux = dx + s(), uy = dy + s(), uz = dz + s(), l = Math.hypot(ux, uy, uz);
-        this.vuelo.push({ i: ++this.ids, k: w.id, de: a, x: a.x + dx * 0.5, y: oy + dy * 0.5, z: a.z + dz * 0.5, vx: ux / l * d.vel, vy: uy / l * d.vel + (d.onda ? 2.2 : 0), vz: uz / l * d.vel, t: 4 });
+        this.vuelo.push({ i: ++this.ids, k: w.id, de: a, x: a.x + dx * s0, y: oy + dy * s0, z: a.z + dz * s0, vx: ux / l * d.vel, vy: uy / l * d.vel + (d.onda ? 2.2 : 0), vz: uz / l * d.vel, t: 4 });
       } else for (let i = 0; i < tiros; i++) {
         const g = Math.sqrt(R()) * sp, q = R() * 6.283, h = hyp(dx, dz) || 1e-3, rx = -dz / h, rz = dx / h, ux = dx + rx * Math.cos(q) * g - dx * dy / h * Math.sin(q) * g, uy = dy + h * Math.sin(q) * g, uz = dz + rz * Math.cos(q) * g - dz * dy / h * Math.sin(q) * g, l = Math.hypot(ux, uy, uz);
         trazos.push(this.bala(a, w.id, d, a.x, oy, a.z, ux / l, uy / l, uz / l));
@@ -6666,17 +6680,19 @@ void main() {
       a.ultimoDano = this.t;
       if (de && de !== a) {
         a.agresor = de;
+        a.tAgresor = this.t;
         de.danoHecho += Math.min(n, a.vida + n);
         if (a.mente) a.mente.sentir(de);
       }
       if (id !== "frio") this.ev("dano", { a, de, n, cabeza, p, id });
       else a.enFrio = this.t;
-      if (a.vida <= 0) this.sacar(a, de || (this.t - a.ultimoDano < 5 && a.agresor && !a.agresor.fuera && id === "caida" ? a.agresor : null), id);
+      if (a.vida <= 0) this.sacar(a, de || (this.t - (a.tAgresor ?? -99) < 5 && a.agresor && !a.agresor.fuera && id === "caida" ? a.agresor : null), id);
     }
     sacar(a, de, id) {
       a.puesto = this.vivos;
       a.fuera = true;
       a.ultimaCausa = id;
+      a.sacadoPor = de && de !== a ? de : null;
       a.vida = 0;
       a.tFuera = this.t;
       if (de && de !== a) de.bajas++;
@@ -6811,7 +6827,7 @@ void main() {
           else if (a.mente) {
             const [p, q2] = a.ranuras, v2 = (r) => ARMAS[r.id].nivel + (a.balas[ARMAS[r.id].bala] + r.n > 0 ? 0 : -5);
             s = v2(p) <= v2(q2) ? 0 : 1;
-            if (v2(a.ranuras[s]) >= ARMAS[b.id].nivel) return false;
+            if (v2(a.ranuras[s]) >= v2(b)) return false;
           } else return false;
         }
         const v = a.ranuras[s];
@@ -6832,9 +6848,8 @@ void main() {
         if (q2 <= 0) return false;
         a.balas[b.id] += q2;
         b.n -= q2;
-        if (b.n <= 0) return ok("bala");
         this.ev("toma", { a, b: { ...b, n: q2 }, q: "bala" });
-        return false;
+        return b.ido = b.n <= 0;
       }
       if (b.k === "chaleco") {
         const v = b.n * 100;
@@ -7125,15 +7140,20 @@ void main() {
       this.suelo(aniso);
       this.edificios();
       this.formas();
-      this.verde(calidad2);
+      this.verde();
+      this.densidad(calidad2);
     }
-    mojar(mat2) {
+    mojar(mat2, copa = false) {
       mat2.onBeforeCompile = (s) => {
         s.uniforms.uNiv = this.u.niv;
         s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying float vAl;").replace("#include <project_vertex>", "#include <project_vertex>\n{ vec4 q = vec4(transformed,1.);\n#ifdef USE_INSTANCING\n q = instanceMatrix*q;\n#endif\n vAl = (modelMatrix*q).y; }");
         s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vAl; uniform float uNiv;").replace("#include <color_fragment>", "#include <color_fragment>\n float moj = smoothstep(uNiv+.75, uNiv+.1, vAl); diffuseColor.rgb *= 1.-moj*.42; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.05,.2,.22), smoothstep(uNiv, uNiv-7., vAl)*.7);");
+        if (copa) {
+          s.vertexShader = s.vertexShader.replace("varying float vAl;", "varying float vAl; varying float vCo; varying vec3 vPw;").replace("vAl = (modelMatrix*q).y;", "vPw = (modelMatrix*q).xyz; vAl = vPw.y; vCo = position.y;");
+          s.fragmentShader = s.fragmentShader.replace("varying float vAl;", "varying float vAl; varying float vCo; varying vec3 vPw;").replace("#include <color_fragment>", "#include <color_fragment>\n if (vCo > 2.9) { float dc = smoothstep(1.8, 4.2, distance(vPw, cameraPosition)); if (dc < fract(52.9829189*fract(dot(floor(gl_FragCoord.xy), vec2(.06711056,.00583715))))) discard; }");
+        }
       };
-      mat2.customProgramCacheKey = () => "mojado";
+      mat2.customProgramCacheKey = () => copa ? "copa" : "mojado";
       return mat2;
     }
     suelo(aniso) {
@@ -7331,8 +7351,13 @@ void main() {
       this.g.add(m);
       return m;
     }
-    verde(calidad2) {
-      const { arboles, rocas, matas, terreno: T2 } = this.isla, R = makeRng(77);
+    // Pasto según la calidad: se arma siempre completo y se dibuja la parte que toca.
+    densidad(calidad2) {
+      const k = { alta: 1, media: 0.47, baja: 0.15 }[calidad2] ?? 0.47;
+      for (const m of this.pasto) m.count = Math.round(m.total * k);
+    }
+    verde() {
+      const { arboles, rocas, matas, terreno: T2 } = this.isla, R = makeRng(77), copa = this.mojar(new THREE3.MeshLambertMaterial({ vertexColors: true, flatShading: true }), true);
       const V3 = [0, 1, 2].map((v) => {
         const P3 = [], r = makeRng(v * 31 + 5), inc = 0.26 + v * 0.08;
         for (let i = 0; i < 4; i++) P3.push(cil(0.2 - i * 0.035, 0.26 - i * 0.035, 1.35, 6, 7031866, i * i * inc * 0.3 + 0.05, 0.55 + i * 1.15, 0, 0, 0, -inc * i * 0.42));
@@ -7347,7 +7372,7 @@ void main() {
         o.position.set(a.x, a.y - 0.15, a.z);
         o.rotation.y = a.g;
         o.scale.setScalar(a.s);
-      }));
+      }, true, copa));
       [0, 1, 2].forEach((v) => {
         const r = makeRng(v + 90), g = pintar(deformar(new THREE3.IcosahedronGeometry(1, 1), (p) => {
           const k = 0.8 + noise2(p.x * 1.7 + v * 5 + 9, p.z * 1.7 + p.y * 2.1 + 9) * 0.42;
@@ -7372,7 +7397,7 @@ void main() {
       this.instancias(mt, matas.filter((q) => !q.flor), pm);
       this.instancias(juntar([mt.clone(), ...fl]), matas.filter((q) => q.flor), pm);
       const pisos = this.isla.pisosMapa, techado = (x, z) => pisos.some((o) => x > o.x0 - 0.4 && x < o.x1 + 0.4 && z > o.z0 - 0.4 && z < o.z1 + 0.4);
-      const n = { alta: 15e3, media: 7e3, baja: 2200 }[calidad2] || 7e3, L = [];
+      const n = 15e3, L = [];
       for (let i = 0; i < n * 3 && L.length < n; i++) {
         const x = R.range(-172, 172), z = R.range(-172, 172), h = T2.at(x, z);
         if (h < 1.9 || T2.pend(x, z) > 0.8 || noise2(x * 0.06 + 2, z * 0.06) < 0.36 || this.isla.aSenda(x, z) < 2 || techado(x, z)) continue;
@@ -7404,6 +7429,7 @@ void main() {
           o.scale.setScalar(q.s);
           im.setColorAt(i, cc.setHSL(0.11 + q.c * 0.045, 0.5, 0.62 + q.c * 0.2));
         }, false, pm2);
+        m.total = Z.length;
         this.pasto.push(m);
       }
     }
@@ -7576,6 +7602,7 @@ void main() {
       };
       this.raiz = new THREE5.Group();
       this.cuerpo = new THREE5.Group();
+      this.cuerpo.rotation.order = "YXZ";
       this.raiz.add(this.cuerpo);
       escena2.add(this.raiz);
       const pierna = () => juntar([caja(0.19, 0.42, 0.22, pan, 0, -0.2, 0), caja(0.21, 0.4, 0.25, 2898495, 0, -0.6, 0), caja(0.21, 0.13, 0.38, 2898495, 0, -0.74, -0.06), caja(0.23, 0.06, 0.27, c, 0, -0.42, 0)]);
@@ -7747,8 +7774,9 @@ void main() {
     paso(dt, t, agua, cam2, ocultar) {
       for (const f of this.l) {
         const a = f.a, d = Math.hypot(a.x - cam2.x, a.z - cam2.z);
-        f.raiz.visible = d < 330 && a !== ocultar;
-        if (f.raiz.visible) f.paso(dt, t, agua, d > 90);
+        f.raiz.visible = d < 330;
+        if (d < 330) f.paso(dt, t, agua, d > 90);
+        if (a === ocultar) f.raiz.visible = false;
       }
     }
     quitar() {
@@ -7790,6 +7818,11 @@ void main() {
       this.clav = [];
       this.onda = [];
       this.oG = new THREE6.SphereGeometry(1, 18, 12);
+      this.oM = new THREE6.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+      const oS = new THREE6.Mesh(this.oG, this.oM);
+      oS.frustumCulled = false;
+      oS.scale.setScalar(1e-4);
+      this.g.add(oS);
     }
     part(x, y, z, vx, vy, vz, r, g, b, a, s, vida, op2 = {}) {
       if (this.p.length >= MAX) this.p.shift();
@@ -7831,7 +7864,10 @@ void main() {
         this.part(e.x, e.y, e.z, Math.cos(a) * Math.cos(b) * v, Math.sin(b) * v, Math.sin(a) * Math.cos(b) * v, ...c, 0.9, 0.45, 0.8, { gr: 9, fr: 1.5 });
       }
       for (let i = 0; i < 12; i++) this.part(e.x, e.y + 0.4, e.z, (Math.random() - 0.5) * 3, 1 + Math.random() * 1.5, (Math.random() - 0.5) * 3, agua ? 0.9 : 0.62, agua ? 1 : 0.58, agua ? 1 : 0.55, 0.5, 1.1, 1.5, { cre: 1.9, fr: 1 });
-      const m = new THREE6.Mesh(this.oG, new THREE6.MeshBasicMaterial({ color: agua ? 10481898 : 16761466, transparent: true, opacity: 0.55, depthWrite: false }));
+      const mt = this.oM.clone();
+      mt.color.set(agua ? 10481898 : 16761466);
+      mt.opacity = 0.55;
+      const m = new THREE6.Mesh(this.oG, mt);
       m.position.set(e.x, e.y, e.z);
       this.g.add(m);
       this.onda.push({ m, t: 0, r: e.r });
@@ -7967,7 +8003,12 @@ void main() {
       this.escena.remove(this.g);
       this.pts.geometry.dispose();
       this.pts.material.dispose();
+      this.trz.geometry.dispose();
+      this.trz.material.dispose();
       this.trz.dispose();
+      this.onda.forEach((q) => q.m.material.dispose());
+      this.oG.dispose();
+      this.oM.dispose();
       for (const k in this.geo) this.geo[k].dispose();
       this.mat.dispose();
     }
@@ -8213,7 +8254,7 @@ void main() {
     }
     // Dibuja el mapa centrado en (cx, cz) con un ancho en metros dado.
     mapa(cv, lienzo2, isla2, { cx = 0, cz = 0, ancho = HALF * 2, nombres = false, cumbre = true } = {}) {
-      const g = cv.getContext("2d"), W2 = cv.width, e = W2 / ancho, X = (x) => (x - cx) * e + W2 / 2, Z = (z) => (z - cz) * e + W2 / 2;
+      const g = cv.getContext("2d"), W2 = cv.width, px = Math.max(W2 * 0.027, 13 * W2 / (cv.clientWidth || W2)), e = W2 / ancho, X = (x) => (x - cx) * e + W2 / 2, Z = (z) => (z - cz) * e + W2 / 2;
       g.fillStyle = "#135e6b";
       g.fillRect(0, 0, W2, W2);
       g.imageSmoothingEnabled = true;
@@ -8229,7 +8270,7 @@ void main() {
         g.fillRect(X(o.x0), Z(o.z0), (o.x1 - o.x0) * e, (o.z1 - o.z0) * e);
       }
       if (cumbre) {
-        const x = X(isla2.cumbre.x), y = Z(isla2.cumbre.z), r = nombres ? 13 : 9;
+        const x = X(isla2.cumbre.x), y = Z(isla2.cumbre.z), r = nombres ? px * 0.4 : 9;
         g.lineWidth = nombres ? 7 : 5;
         g.strokeStyle = "#0e2f36";
         for (let i = 0; i < 2; i++) {
@@ -8245,10 +8286,10 @@ void main() {
       }
       if (nombres) {
         g.textAlign = "center";
-        g.font = `700 ${Math.round(W2 * 0.027)}px "Barlow Semi Condensed",sans-serif`;
+        g.font = `700 ${Math.round(px)}px "Barlow Semi Condensed",sans-serif`;
         g.lineJoin = "round";
         for (const l of isla2.lugares) {
-          const dy = l.id === isla2.cumbre.id ? 34 : l.id === "chapas" ? 44 : 8;
+          const dy = px * (l.id === isla2.cumbre.id ? 1.25 : l.id === "chapas" ? 1.4 : 0.25);
           g.lineWidth = W2 * 7e-3;
           g.strokeStyle = "rgba(14,47,54,.85)";
           g.strokeText(l.nombre, X(l.x), Z(l.z) + dy);
@@ -8285,10 +8326,11 @@ void main() {
         const y2 = Y(m), c = Math.floor(m / 5) % 2;
         g.fillStyle = c ? "#d63a26" : "#0e2f36";
         if (m % 5 === 0) {
-          g.fillRect(x0, y2 - 2.5, 30, 5);
-          g.font = '800 25px "Big Shoulders Stencil",sans-serif';
+          g.fillRect(x0, y2 - 2.5, this.tactil ? 18 : 30, 5);
+          if (this.tactil && m % 10) continue;
+          g.font = `800 ${this.tactil ? 42 : 25}px "Big Shoulders Stencil",sans-serif`;
           g.textAlign = "right";
-          g.fillText(m, x0 + w - 4, y2 + 9);
+          g.fillText(m, x0 + w - 4, y2 + (this.tactil ? 15 : 9));
         } else g.fillRect(x0, y2 - 1.5, 14, 3);
       }
       g.fillStyle = "rgba(38,150,150,.8)";
@@ -8314,11 +8356,12 @@ void main() {
       g.stroke();
       g.fillStyle = alt < prox ? "#ff5a1f" : "#ffd23e";
       g.fill();
-      g.font = '800 34px "Big Shoulders Stencil",sans-serif';
+      g.font = `800 ${this.tactil ? 46 : 34}px "Big Shoulders Stencil",sans-serif`;
       g.textAlign = "left";
       g.strokeStyle = "#0e2f36";
-      g.strokeText(Math.max(0, Math.round(alt)) + " m", x0 + w + 34, y + 12);
-      g.fillText(Math.max(0, Math.round(alt)) + " m", x0 + w + 34, y + 12);
+      const tx = Math.max(0, Math.round(alt)) + (this.tactil ? "" : " m");
+      g.strokeText(tx, x0 + w + 34, y + 14);
+      g.fillText(tx, x0 + w + 34, y + 14);
     }
     cartel(t, sub = "", dur = 3.2) {
       $("cartel").innerHTML = esc(t) + (sub ? `<small>${esc(sub)}</small>` : "");
@@ -8326,10 +8369,8 @@ void main() {
       this.tCartel = dur;
     }
     diario(P3, e) {
-      const li = document.createElement("li"), n = (a) => a.yo ? "Vos" : a.nombre, por = { frio: "el agua helada", caida: "una caída" }[e.id];
-      li.textContent = e.de ? `${n(e.de)} ${e.de.yo ? "sacaste" : "sacó"} a ${e.a.yo ? "vos" : e.a.nombre} · ${ARMAS[e.id]?.nombre || ITEMS[e.id]?.nombre || ""}` : `${n(e.a)} ${e.a.yo ? "quedaste" : "quedó"} afuera por ${por || "su propia boya"}`;
-      if (e.de?.yo && !e.a.yo) li.textContent = `Sacaste a ${e.a.nombre} · ${ARMAS[e.id]?.nombre || ITEMS[e.id]?.nombre || ""}`;
-      if (e.a.yo && e.de) li.textContent = `${e.de.nombre} te sacó · ${ARMAS[e.id]?.nombre || ITEMS[e.id]?.nombre || ""}`;
+      const li = document.createElement("li"), con = e.id === "caida" ? "una caída" : ARMAS[e.id]?.nombre || ITEMS[e.id]?.nombre || "", por = { frio: "el agua helada", caida: "una caída" }[e.id] || (e.a.yo ? "tu propia explosión" : "su propia explosión");
+      li.textContent = !e.de ? `${e.a.yo ? "Vos quedaste" : e.a.nombre + " quedó"} afuera por ${por}` : e.a.yo ? `${e.de.nombre} te sacó · ${con}` : e.de.yo ? `Sacaste a ${e.a.nombre} · ${con}` : `${e.de.nombre} sacó a ${e.a.nombre} · ${con}`;
       if (e.a.yo || e.de?.yo) li.className = "yo";
       $("diario").prepend(li);
       while ($("diario").children.length > 5) $("diario").lastChild.remove();
@@ -8351,6 +8392,8 @@ void main() {
       const M3 = P3.marea;
       this.poner("vivos", P3.vivos);
       this.poner("bajas", yo2 ? yo2.bajas : 0);
+      this.poner("tVivos", P3.vivos === 1 ? "queda" : "quedan");
+      this.poner("tBajas", yo2?.bajas === 1 ? "baja" : "bajas");
       this.poner("mTexto", M3.fin ? "La isla quedó bajo el agua" : M3.subiendo ? M3.fase >= 6 ? "Última subida" : "El agua está subiendo" : "La marea sube en");
       this.poner("mReloj", M3.fin ? "" : reloj(M3.falta));
       this.clase("marea", "sube", M3.subiendo);
@@ -8441,7 +8484,7 @@ void main() {
       return d;
     }
   };
-  var TACTIL = Q2.has("tactil") || matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches;
+  var TACTIL = Q2.has("tactil") || matchMedia("(pointer: coarse)").matches;
   var CAL = { alta: { n: "Alta", px: 2, som: 2048 }, media: { n: "Media", px: 1.25, som: 1024 }, baja: { n: "Baja", px: 0.85, som: 0 } };
   var op = { rivales: 19, dificultad: "marejada", calidad: TACTIL ? "media" : "alta", sonido: true, sens: 1, ...lee("opciones", {}) };
   if (CAL[Q2.get("q")]) op.calidad = Q2.get("q");
@@ -8502,6 +8545,7 @@ void main() {
     rend.shadowMap.enabled = s > 0;
     cielo.sol.castShadow = s > 0;
     if (s) cielo.alcance(s > 1500 ? 62 : 48, s);
+    isla3d?.densidad(op.calidad);
     escena.traverse((o) => {
       if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.needsUpdate = true);
     });
@@ -8544,9 +8588,9 @@ void main() {
     tSigue = 0;
     mira.yaw = yo ? yo.yaw : 0;
     mira.pitch = -0.35;
-    for (const k in tecla) tecla[k] = false;
-    boton.dispara = boton.apunta = false;
-    boton.agacha = false;
+    soltar();
+    for (const k in golpe) delete golpe[k];
+    tab.toma = null;
     $("diario").innerHTML = "";
     $("golpes").innerHTML = "";
     tab.v = {};
@@ -8559,6 +8603,11 @@ void main() {
       capturar();
       tab.cartel("Elegí dónde caer", TACTIL ? "Movete con la palanca. Agachate para bajar más rápido." : "W A S D para moverte en el aire. C para bajar más rápido.", 4.2);
     } else tab.cartel("Mirás la partida", "Quedan todos. Falta uno que gane.", 3);
+  }
+  function soltar() {
+    for (const k in tecla) tecla[k] = false;
+    boton.dispara = boton.apunta = boton.agacha = false;
+    document.querySelectorAll("#tacto .on").forEach((b) => b.classList.remove("on"));
   }
   function mirando(si) {
     $("hud").classList.toggle("mirando", si);
@@ -8651,7 +8700,7 @@ void main() {
     const r = lee("record", { j: 0, g: 0, m: 0 });
     $("record").textContent = r.j ? `Jugaste ${r.j} · Ganaste ${r.g}${r.m ? ` · Mejor puesto: ${r.m}.º` : ""}` : "";
   }
-  $("teclas").innerHTML = (TACTIL ? [["Palanca", "caminar; a fondo, correr"], ["Lado derecho", "mirar"], ["Fuego", "disparar; arrastrá para apuntar"], ["Curar", "mate o botiquín"]] : [["W A S D", "moverte"], ["Mouse", "mirar"], ["Clic", "disparar"], ["Clic derecho", "apuntar"], ["Shift", "correr"], ["Espacio", "saltar"], ["C", "agacharte"], ["E", "tomar o cambiar arma"], ["R", "recargar"], ["1 2 3", "elegir arma"], ["4 y 5", "mate y botiquín"], ["G", "tirar una boya bomba"], ["M", "mapa"], ["Esc", "pausa"]]).map(([a, b]) => `<p><b>${a}</b>${b}</p>`).join("") + '<p class="todo">El agua sube siete veces. El puerto y el barco tienen lo mejor y se inundan primero. La cruz del mapa marca la cumbre de esta isla, que cambia en cada partida. En el agua profunda perdés vida por el frío. Cada subida trae un cajón con humo naranja.</p>';
+  $("teclas").innerHTML = (TACTIL ? [["Palanca", "caminar; a fondo, correr"], ["Lado derecho", "mirar"], ["Fuego", "disparar; arrastrá para apuntar"], ["Curar", "mate o botiquín"]] : [["W A S D", "moverte"], ["Mouse", "mirar"], ["Clic", "disparar"], ["Clic derecho", "apuntar"], ["Shift", "correr"], ["Espacio", "saltar"], ["C", "agacharte"], ["E", "tomar o cambiar arma"], ["R", "recargar"], ["1 2 3", "elegir arma"], ["4 y 5", "mate y botiquín"], ["G", "tirar una boya bomba"], ["M", "mapa"], ["Esc", "pausa"]]).map(([a, b]) => `<p><b>${a}</b>${b}</p>`).join("") + '<p class="todo">El agua sube siete veces. El puerto y el barco tienen lo mejor y se inundan primero. La cruz del mapa marca la cumbre, que puede cambiar de una isla a otra. En el agua profunda perdés vida por el frío. Cada subida trae un cajón con humo naranja.</p>';
   $("jugar").onclick = () => empezar(false);
   $("mirar").onclick = () => empezar(true);
   $("otra").onclick = () => {
@@ -8681,7 +8730,7 @@ void main() {
   $("fVer").onclick = () => {
     $("final").hidden = true;
     modo = "mirar";
-    sigue = yo?.agresor && !yo.agresor.fuera ? yo.agresor : P2.gente.find((a) => !a.fuera);
+    sigue = yo?.sacadoPor && !yo.sacadoPor.fuera ? yo.sacadoPor : P2.gente.find((a) => !a.fuera);
     mirando(true);
   };
   $("sigue").addEventListener("click", (e) => {
@@ -8706,8 +8755,10 @@ void main() {
   }
   function verMapa(si) {
     if (!P2) return;
+    const estaba = !$("mapa").hidden;
     $("mapa").hidden = !si;
     if (si) dibujarMapa();
+    else if (estaba) lienzo.focus({ preventScroll: true });
   }
   function dibujarMapa() {
     const { g, X, Z } = tab.mapa($("mapaC"), isla3d.lienzo, isla, { nombres: true });
@@ -8728,31 +8779,40 @@ void main() {
   }
   function pausar(si) {
     if (modo !== "juego" || fuera) return;
+    verMapa(false);
     $("pausa").hidden = !si;
     if (si) {
       document.exitPointerLock?.();
-      for (const k in tecla) tecla[k] = false;
-      boton.dispara = boton.apunta = false;
+      soltar();
+      $("seguir").focus({ preventScroll: true });
     } else capturar();
   }
   var sinCaptura = TACTIL;
   var capturado = false;
-  function capturar() {
-    if (sinCaptura || Q2.has("prueba")) return;
-    try {
-      const r = lienzo.requestPointerLock?.();
-      r?.catch?.(() => {
-        sinCaptura = true;
-      });
-    } catch {
-      sinCaptura = true;
-    }
+  var reintento = 0;
+  var curX = innerWidth / 2;
+  function capturar(otra = false) {
     lienzo.focus({ preventScroll: true });
+    if (TACTIL || Q2.has("prueba")) return;
+    clearTimeout(reintento);
+    const falla = () => {
+      sinCaptura = true;
+      if (!otra) reintento = setTimeout(() => {
+        if (!capturado && modo === "juego" && !fuera && activo()) capturar(true);
+      }, 1300);
+    };
+    try {
+      if (!lienzo.requestPointerLock) return falla();
+      lienzo.requestPointerLock()?.catch?.(falla);
+    } catch {
+      falla();
+    }
   }
   document.addEventListener("pointerlockchange", () => {
     const antes2 = capturado;
     capturado = document.pointerLockElement === lienzo;
-    if (antes2 && !capturado && modo === "juego" && !fuera && $("mapa").hidden) pausar(true);
+    if (capturado) sinCaptura = false;
+    else if (antes2 && modo === "juego" && !fuera) pausar(true);
   });
   document.addEventListener("pointerlockerror", () => {
     sinCaptura = true;
@@ -8763,6 +8823,12 @@ void main() {
     mira.yaw -= dx * k;
     mira.pitch = clamp(mira.pitch - dy * k, -1.3, 1.25);
   }
+  addEventListener("mousemove", (e) => {
+    curX = e.clientX;
+  });
+  document.documentElement.addEventListener("mouseleave", (e) => {
+    curX = e.clientX;
+  });
   lienzo.addEventListener("mousemove", (e) => {
     if (!activo() || TACTIL) return;
     if (capturado || sinCaptura && modo === "juego" || e.buttons) mirarPor(e.movementX, e.movementY);
@@ -8770,9 +8836,10 @@ void main() {
   lienzo.addEventListener("mousedown", (e) => {
     if (!activo() || TACTIL) return;
     if (modo === "mirar") return;
-    if (!capturado && !sinCaptura && !Q2.has("prueba")) {
+    if (!capturado && !Q2.has("prueba")) {
+      const libre = sinCaptura;
       capturar();
-      return;
+      if (!libre) return;
     }
     if (e.button === 0) boton.dispara = true;
     if (e.button === 2) boton.apunta = true;
@@ -8796,20 +8863,19 @@ void main() {
     golpe.ranura = c;
   }, { passive: false });
   addEventListener("keydown", (e) => {
-    const k = e.code;
-    if (k === "Tab" && P2) e.preventDefault();
-    if (e.repeat || e.target.matches?.("input")) return;
-    if (P2 && (k === "KeyM" || k === "Tab")) {
+    const k = e.code, jugando = activo() && modo === "juego";
+    if (jugando && (k === "Tab" || /^(Arrow|Space)/.test(k) && $("mapa").hidden)) e.preventDefault();
+    if (e.repeat || e.target.matches?.("input") && k !== "Escape") return;
+    if (activo() && (k === "KeyM" || k === "Tab" && jugando)) {
       verMapa($("mapa").hidden);
       return;
     }
     if (k === "Escape" || k === "KeyP") {
-      if (!$("mapa").hidden) verMapa(false);
-      else if (modo === "juego" && !capturado) pausar($("pausa").hidden);
+      if (P2 && !$("mapa").hidden) verMapa(false);
+      else if (modo === "juego" && (k === "KeyP" || !capturado && (sinCaptura || $("pausa").hidden))) pausar($("pausa").hidden);
       return;
     }
-    if (!activo()) return;
-    if (/^(Arrow|Space)/.test(k)) e.preventDefault();
+    if (!activo() || !$("mapa").hidden) return;
     if (modo === "mirar") {
       if (k === "ArrowRight" || k === "KeyD") cambiarFoco(1);
       if (k === "ArrowLeft" || k === "KeyA") cambiarFoco(-1);
@@ -8829,14 +8895,23 @@ void main() {
     tecla[e.code] = false;
   });
   addEventListener("blur", () => {
-    for (const k in tecla) tecla[k] = false;
-    boton.dispara = boton.apunta = false;
+    soltar();
     if (modo === "juego" && !Q2.has("prueba")) pausar(true);
   });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && modo === "juego") pausar(true);
   });
-  if (TACTIL || Q2.has("tactil")) {
+  if (TACTIL) {
+    const toque = (id, f) => $(id).addEventListener("touchstart", (e) => {
+      if (f(e) !== false) e.preventDefault();
+    }, { passive: false });
+    toque("mini", () => verMapa(true));
+    toque("mapa", (e) => e.target === $("mapaC") ? false : verMapa(false));
+    toque("armas", (e) => {
+      const b = e.target.closest("[data-r]");
+      if (!b) return false;
+      golpe.ranura = +b.dataset.r;
+    });
     const dedos = /* @__PURE__ */ new Map();
     lienzo.addEventListener("pointerdown", (e) => {
       if (!activo()) return;
@@ -8964,15 +9039,17 @@ void main() {
       cam.position.set(a.x + D2.x * 0.3, P2.ojos(a) + 0.06, a.z + D2.z * 0.3);
     } else {
       const F = P2.fisica, rx = Math.cos(yaw), rz = -Math.sin(yaw);
-      let l = F.rayo(ulCam.x, ulCam.y, ulCam.z, rx, 0, rz, lado + 0.25) - 0.25;
-      l = Math.max(0, Math.min(l, lado));
+      hueco = (s2) => clamp(F.rayo(ulCam.x, ulCam.y, ulCam.z, rx * s2, 0, rz * s2, lado + 0.25) - 0.25, 0, lado), dR = hueco(1), dL = hueco(-1);
+      if (cam.izq ? dR >= lado * 0.95 : dR < 0.35 && dL > dR + 0.2) cam.izq = !cam.izq;
+      cam.l = lerp(cam.l ?? dR, cam.izq ? -dL : dR, Math.min(1, dt * 10));
+      const l = clamp(cam.l, -dL, dR);
       W.set(ulCam.x + rx * l, ulCam.y, ulCam.z + rz * l);
       let b = F.rayo(W.x, W.y, W.z, -D2.x, -D2.y, -D2.z, dist + 0.25) - 0.25;
       b = clamp(b, 0.25, dist);
       cam.dist = !(b >= cam.dist) ? b : lerp(cam.dist, b, Math.min(1, dt * 7));
       cam.position.copy(W).addScaledVector(D2, -cam.dist);
       cam.position.y = Math.max(cam.position.y, P2.terreno.at(cam.position.x, cam.position.z) + 0.25);
-      if (Math.abs(cam.position.y - P2.marea.nivel) < 0.16) cam.position.y = P2.marea.nivel + 0.16;
+      cam.position.y = Math.max(cam.position.y, P2.marea.nivel + 0.16);
     }
     sacude = Math.max(0, sacude - dt * 2.4);
     const s = sacude * sacude * 0.05;
@@ -9050,11 +9127,15 @@ void main() {
           efec.salpica(e.a.x, e.a.y + 0.5, e.a.z, 0.5);
           if (yo && e.de === yo) {
             son.hacer("baja", null, true);
-            tab.cartel(`Sacaste a ${e.a.nombre}`, `Quedan ${P2.vivos}`, 1.8);
+            tab.cartel(`Sacaste a ${e.a.nombre}`, P2.vivos === 1 ? "Queda 1" : `Quedan ${P2.vivos}`, 1.8);
           }
           if (e.a === yo) {
             fuera = 1e-3;
             son.hacer("pierde", null, true);
+            soltar();
+            $("hud").classList.add("mirando");
+            $("borde").className = "";
+            $("uso").style.display = "none";
             $("hud").classList.remove("zoom", "cae");
             tab.aviso("");
             anotar();
@@ -9106,7 +9187,7 @@ void main() {
           if (e.a === yo) {
             son.hacer("toma", null, true);
             const b = e.b;
-            tab.toma = { t: 1.6, h: b.k === "arma" ? ARMAS[b.id].nombre : b.k === "bala" ? `${BALAS[b.id].nombre} +${b.n || ""}` : ITEMS[b.k].nombre };
+            tab.toma = { t: 1.6, h: b.k === "arma" ? ARMAS[b.id].nombre : b.k === "bala" ? `${BALAS[b.id].nombre} +${b.n}` : ITEMS[b.k].nombre };
           }
           break;
         case "pisa":
@@ -9147,7 +9228,7 @@ void main() {
           son.hacer("rebota", e);
           break;
         case "yelmo":
-          if (e.a === yo) tab.toma = { t: 2, h: "El yelmo paró el golpe" };
+          if (e.a === yo) tab.toma = { t: 2, h: "El yelmo amortiguó el golpe" };
           break;
       }
     }
@@ -9163,9 +9244,10 @@ void main() {
   function mostrarFinal() {
     finMostrado = true;
     document.exitPointerLock?.();
+    verMapa(false);
     const G2 = P2.ganador, gane = yo && yo.puesto === 1;
     $("fTit").textContent = gane ? "Ganaste la isla" : G2 ? `Ganó ${G2.nombre}` : `Quedaste ${yo.puesto}.º de ${P2.total}`;
-    $("fSub").textContent = gane ? "Quedaste en pie cuando el agua tapó todo lo demás." : yo && !G2 ? yo.agresor && yo.ultimaCausa !== "frio" ? `${yo.agresor.nombre} te sacó de la partida. Un globo te lleva a tierra firme.` : "El agua helada te sacó de la partida. Un globo te lleva a tierra firme." : yo ? `Vos quedaste en el puesto ${yo.puesto} de ${P2.total}.` : `Quedó en pie entre ${P2.total}, con ${G2.bajas} ${G2.bajas === 1 ? "baja" : "bajas"}.`;
+    $("fSub").textContent = gane ? P2.marea.fase >= 6 ? "Quedaste en pie cuando el agua tapó todo lo demás." : `Quedaste en pie entre ${P2.total}, con ${yo.bajas} ${yo.bajas === 1 ? "baja" : "bajas"}.` : yo && !G2 ? `${yo.sacadoPor ? yo.sacadoPor.nombre : { frio: "El agua helada", caida: "Una caída" }[yo.ultimaCausa] || "Tu propia explosión"} te sacó de la partida. Un globo te lleva a tierra firme.` : yo ? `Vos quedaste en el puesto ${yo.puesto} de ${P2.total}.` : `Quedó en pie entre ${P2.total}, con ${G2.bajas} ${G2.bajas === 1 ? "baja" : "bajas"}.`;
     const a = yo || G2;
     $("fDat").innerHTML = [["Bajas", a.bajas], ["Daño", Math.round(a.danoHecho)], ["En pie", reloj(a.fuera ? a.tFuera : P2.t)]].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
     const li = document.createDocumentFragment();
@@ -9183,12 +9265,12 @@ void main() {
     $("fVer").hidden = !!G2;
     $("final").hidden = false;
     $("sigue").hidden = true;
-    $("fOtra").focus({ preventScroll: true });
+    $("final").firstElementChild.focus({ preventScroll: true });
   }
   var antes = 0;
   var listo = false;
   var cuadros = 0;
-  var ad = { a: 0, n: 0, b: 0, s: 0 };
+  var ad = { a: 0, n: 0, b: 0, s: 0, t: 0, f0: 0, e0: 1, fijo: 0, sube: 0, esp: 30 };
   function adaptar(dt) {
     if (Q2.has("prueba")) return;
     ad.a += dt;
@@ -9196,14 +9278,28 @@ void main() {
     if (ad.a < 2) return;
     const f = ad.n / ad.a;
     ad.a = ad.n = 0;
+    ad.t += 2;
+    if (ad.f0) {
+      const g = f / ad.f0;
+      ad.f0 = 0;
+      if (g < 1.08 && f >= 27) {
+        esc2 = ad.e0;
+        ad.fijo = ad.t + 120;
+        tamano();
+        return;
+      }
+    }
     ad.b = f < 34 ? ad.b + 1 : 0;
-    ad.s = f > 57 ? ad.s + 1 : 0;
-    if (ad.b >= 2 && esc2 > 0.5) {
+    ad.s = f > 48 ? ad.s + 1 : 0;
+    if (ad.b >= 2 && esc2 > 0.5 && ad.t > ad.fijo) {
       ad.b = 0;
+      ad.f0 = f;
+      ad.e0 = esc2;
       esc2 = Math.max(0.5, esc2 - 0.14);
-      ad.tope = esc2;
+      ad.esp = Math.min(960, ad.esp * 2);
+      ad.sube = ad.t + ad.esp;
       tamano();
-    } else if (ad.s >= 5 && esc2 < (ad.tope ? ad.tope : 1)) {
+    } else if (ad.s >= 5 && esc2 < 1 && ad.t >= ad.sube) {
       ad.s = 0;
       esc2 = Math.min(1, esc2 + 0.08);
       tamano();
@@ -9211,14 +9307,18 @@ void main() {
   }
   function paso(dt) {
     tSeg += dt;
-    if (!P2) return;
-    const quieto = !$("pausa").hidden;
-    if (quieto) return;
+    if (!P2 || !$("pausa").hidden) return;
+    if (modo === "juego" && !fuera && !capturado && sinCaptura && !TACTIL && !Q2.has("prueba") && $("mapa").hidden) {
+      const u = curX / innerWidth;
+      if (u < 0.08 || u > 0.92) mira.yaw -= Math.sign(u - 0.5) * 2.2 * op.sens * dt;
+    }
     if (yo && !yo.fuera && modo === "juego") {
       const c = mandos();
       $("hud").classList.toggle("cae", yo.cayendo);
       const h = yo.cayendo ? null : apuntar(c);
-      tab.clase("mira", "tapa", !!h);
+      const libre = !c.mira || P2.fisica.ve(yo.x, P2.ojos(yo), yo.z, ...c.mira);
+      tab.clase("mira", "tapa", !!h && libre);
+      tab.clase("mira", "trabada", !libre);
       Object.assign(c, { ranura: golpe.ranura ?? null, usa: golpe.usa, boya: golpe.boya, recarga: golpe.recarga, salta: golpe.salta });
       if (golpe.usa && !yo[golpe.usa]) tab.toma = { t: 1.4, h: golpe.usa === "mate" ? "No tenés mate" : "No tenés botiquín" };
       else if (golpe.usa && yo.vida >= 100) tab.toma = { t: 1.4, h: "Ya tenés la vida completa" };

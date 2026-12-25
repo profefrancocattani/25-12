@@ -42,7 +42,7 @@ export class Fisica {
     for (let i = 0; i < n; i++) {
       const x0 = a.x, z0 = a.z; a.x = clamp(a.x + a.vx * h, -HALF + 3, HALF - 3); a.z = clamp(a.z + a.vz * h, -HALF + 3, HALF - 3);
       if (this.empujar(a, alto)) toco = true;
-      if (a.suelo) { const h1 = this.t.at(a.x, a.z), h0 = this.t.at(x0, z0), dd = Math.hypot(a.x - x0, a.z - z0); if (dd > 1e-4 && h1 > a.y - 0.2 && (h1 - h0) / dd > 1.35) { a.x = x0; a.z = z0; toco = true; } }
+      if (!a.nada) { const h1 = this.t.at(a.x, a.z), h0 = this.t.at(x0, z0), dd = Math.hypot(a.x - x0, a.z - z0); if (dd > 1e-4 && h1 > a.y - 0.2 && (h1 - h0) / dd > 1.35) { a.x = x0; a.z = z0; toco = true; } }
     }
     if (a.nada) return toco;
     const ap = this.apoyo(a.x, a.z, a.y);
@@ -50,6 +50,7 @@ export class Fisica {
     else {
       a.suelo = false; a.vy -= 15 * dt; const y1 = a.y + a.vy * dt;
       if (a.vy > 0 && y1 + alto > this.techo(a, alto)) a.vy = 0; else a.y = y1;
+      const g = this.t.at(a.x, a.z); if (a.y < g) { a.golpe = Math.max(0, -a.vy); a.y = g; a.vy = 0; a.suelo = true; return toco; } // saltar cuesta arriba no hunde
       const q = this.apoyo(a.x, a.z, Math.max(a.y, y1) + 0.02); if (a.y < q && a.vy <= 0) { a.golpe = -a.vy; a.y = q; a.vy = 0; a.suelo = true; }
     }
     return toco;

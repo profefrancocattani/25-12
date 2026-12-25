@@ -42,7 +42,7 @@ export class Partida {
   sitios(n, caida) {
     const R = this.R, out = []; if (caida) out.push([caida.x, caida.z]);
     const obras = R.shuffle(this.isla.loot.filter(l => l.lugar)); let sep = 34;
-    while (out.length < n && sep > 2) { for (const l of obras) { if (out.length >= n) break; const a = R() * 6.28, x = l.x + Math.cos(a) * 9, z = l.z + Math.sin(a) * 9; if (this.terreno.at(x, z) < 0.6 || !this.rutas.libre(x, z)) continue; if (out.every(p => hyp(p[0] - x, p[1] - z) > sep)) out.push([x, z]); } sep *= 0.8; }
+    while (out.length < n && sep > 2) { for (const l of obras) { if (out.length >= n) break; const a = R() * 6.28, x = l.x + Math.cos(a) * 9, z = l.z + Math.sin(a) * 9; if (this.terreno.at(x, z) < 0.6 || !this.rutas.libre(x, z) || this.fisica.apoyo(x, z, 999) > this.terreno.at(x, z) + 0.6) continue; if (out.every(p => hyp(p[0] - x, p[1] - z) > sep)) out.push([x, z]); } sep *= 0.8; }
     while (out.length < n) out.push([R.range(-40, 40), R.range(-40, 40)]); return out;
   }
   nuevo(nombre, [x, z], yo) {
@@ -96,7 +96,7 @@ export class Partida {
     }
     a.tCad = Math.max(0, a.tCad - dt); a.brio = Math.max(0, a.brio - dt); a.calor = Math.max(0, a.calor - dt * (a.agachado ? 4.5 : 3.2)); a.tBoya = Math.max(0, a.tBoya - dt);
     const piso = F.apoyo(a.x, a.z, a.y), hondo = agua - piso; const nadaba = a.nada; a.nada = hondo > 1.28 && a.y < agua - 1.0; if (a.nada && !nadaba) { this.ev('chapuzon', { a }); a.usa = null; a.tRec = 0; }
-    a.yaw = c.yaw ?? a.yaw; a.pitch = clamp(c.pitch ?? a.pitch, -1.35, 1.35); a.agachado = !!c.agacha && !a.nada && a.suelo; const w = this.arma(a), d = ARMAS[w.id];
+    a.yaw = c.yaw ?? a.yaw; a.pitch = clamp(c.pitch ?? a.pitch, -1.35, 1.35); a.agachado = !!c.agacha && !a.nada && a.suelo; let w = this.arma(a), d = ARMAS[w.id];
     a.apunta = !!c.apunta && !a.nada && !a.usa; const m = Math.hypot(c.x, c.z); a.corre = !!c.corre && m > 0.3 && !a.agachado && !a.apunta && !c.dispara && !a.usa && !a.nada;
     let v = a.nada ? (a.patas ? 6 : 3.3) : a.usa ? 2.6 : a.agachado ? 2.5 : a.apunta ? 3.4 : a.corre ? 7.7 : 5.1; if (!a.nada && hondo > 0.5) v *= 0.72; if (a.brio > 0) v *= 1.14; if (m > 1) v /= m;
     const k = Math.min(1, dt * (a.suelo ? 12 : a.nada ? 5 : 2.5)); a.vx = lerp(a.vx, c.x * v, k); a.vz = lerp(a.vz, c.z * v, k);
@@ -110,7 +110,7 @@ export class Partida {
     if (c.usa && !a.usa && a[c.usa] > 0 && a.vida < 100 && !c.dispara) { a.usa = { k: c.usa, t: 0, d: ITEMS[c.usa].tarda }; a.tRec = 0; this.ev('usa', { a, k: c.usa }); }
     if (a.usa) { if (c.dispara && !a.gatillo) a.usa = null; else if ((a.usa.t += dt) >= a.usa.d) { const it = ITEMS[a.usa.k]; a[a.usa.k]--; a.vida = Math.min(100, a.vida + it.cura); if (a.usa.k === 'mate') a.brio = 8; this.ev('cura', { a, k: a.usa.k }); a.usa = null; } }
     // Cambiar de arma y recargar
-    if (c.ranura != null && c.ranura !== a.cur && (c.ranura === 2 || a.ranuras[c.ranura])) { a.cur = c.ranura; a.tRec = 0; a.nRaf = 0; a.tCad = Math.max(a.tCad, 0.28); this.ev('cambia', { a }); }
+    if (c.ranura != null && c.ranura !== a.cur && (c.ranura === 2 || a.ranuras[c.ranura])) { a.cur = c.ranura; a.tRec = 0; a.nRaf = 0; a.tCad = Math.max(a.tCad, 0.28); w = this.arma(a); d = ARMAS[w.id]; this.ev('cambia', { a }); }
     if (a.tRec > 0) { a.tRec -= dt; if (a.tRec <= 0 && w.id !== 'remo') { const q = Math.min(d.carga - w.n, a.balas[d.bala]); w.n += q; a.balas[d.bala] -= q; a.tRec = 0; } }
     else if ((c.recarga || (c.dispara && w.n <= 0)) && !d.golpe && w.n < d.carga && a.balas[d.bala] > 0 && !a.usa) { a.tRec = d.recarga; a.nRaf = 0; this.ev('recarga', { a }); }
     // Disparar
@@ -132,7 +132,7 @@ export class Partida {
     const L = Math.hypot(dx, dy, dz) || 1; dx /= L; dy /= L; dz /= L;
     const mov = Math.hypot(a.vx, a.vz) / 7.7, sp = d.disp * (a.apunta ? 0.45 : 1) * (a.agachado ? 0.75 : 1) * (1 + mov * 0.9 + (a.suelo ? 0 : 1.2) + a.calor * 0.5) + (c.error || 0); a.calor = Math.min(2.4, a.calor + (d.auto ? 0.22 : 0.5));
     this.ruidos.push({ x: a.x, z: a.z, de: a, t: this.t }); a.visto = this.t; const tiros = d.tiros || 1, trazos = [];
-    if (d.vel) { const s = () => (R() - 0.5) * 2 * sp; const ux = dx + s(), uy = dy + s(), uz = dz + s(), l = Math.hypot(ux, uy, uz); this.vuelo.push({ i: ++this.ids, k: w.id, de: a, x: a.x + dx * 0.5, y: oy + dy * 0.5, z: a.z + dz * 0.5, vx: ux / l * d.vel, vy: uy / l * d.vel + (d.onda ? 2.2 : 0), vz: uz / l * d.vel, t: 4 }); }
+    if (d.vel) { const s0 = Math.min(0.5, Math.max(0, this.fisica.rayo(a.x, oy, a.z, dx, dy, dz, 0.6) - 0.1)), s = () => (R() - 0.5) * 2 * sp; const ux = dx + s(), uy = dy + s(), uz = dz + s(), l = Math.hypot(ux, uy, uz); this.vuelo.push({ i: ++this.ids, k: w.id, de: a, x: a.x + dx * s0, y: oy + dy * s0, z: a.z + dz * s0, vx: ux / l * d.vel, vy: uy / l * d.vel + (d.onda ? 2.2 : 0), vz: uz / l * d.vel, t: 4 }); }
     else for (let i = 0; i < tiros; i++) {
       const g = Math.sqrt(R()) * sp, q = R() * 6.283, h = hyp(dx, dz) || 1e-3, rx = -dz / h, rz = dx / h, ux = dx + rx * Math.cos(q) * g - dx * dy / h * Math.sin(q) * g, uy = dy + h * Math.sin(q) * g, uz = dz + rz * Math.cos(q) * g - dz * dy / h * Math.sin(q) * g, l = Math.hypot(ux, uy, uz);
       trazos.push(this.bala(a, w.id, d, a.x, oy, a.z, ux / l, uy / l, uz / l));
@@ -158,11 +158,11 @@ export class Partida {
     if (a.fuera || this.ganador || n <= 0) return; if (de && de.mente) n *= a.yo ? this.modo.dano : AJ.dano;
     if (cabeza && a.yelmo) { n *= 0.45; a.yelmo = false; this.ev('yelmo', { a, de }); }
     if (id !== 'frio' && id !== 'caida' && a.chaleco > 0) { const q = Math.min(a.chaleco, n * 0.6); a.chaleco -= q; n -= q; if (a.chaleco <= 0) this.ev('chalecoRoto', { a }); }
-    a.vida -= n; a.ultimoDano = this.t; if (de && de !== a) { a.agresor = de; de.danoHecho += Math.min(n, a.vida + n); if (a.mente) a.mente.sentir(de); } if (id !== 'frio') this.ev('dano', { a, de, n, cabeza, p, id }); else a.enFrio = this.t;
-    if (a.vida <= 0) this.sacar(a, de || (this.t - a.ultimoDano < 5 && a.agresor && !a.agresor.fuera && id === 'caida' ? a.agresor : null), id);
+    a.vida -= n; a.ultimoDano = this.t; if (de && de !== a) { a.agresor = de; a.tAgresor = this.t; de.danoHecho += Math.min(n, a.vida + n); if (a.mente) a.mente.sentir(de); } if (id !== 'frio') this.ev('dano', { a, de, n, cabeza, p, id }); else a.enFrio = this.t;
+    if (a.vida <= 0) this.sacar(a, de || (this.t - (a.tAgresor ?? -99) < 5 && a.agresor && !a.agresor.fuera && id === 'caida' ? a.agresor : null), id);
   }
   sacar(a, de, id) {
-    a.puesto = this.vivos; a.fuera = true; a.ultimaCausa = id; a.vida = 0; a.tFuera = this.t; if (de && de !== a) de.bajas++; this.ev('sale', { a, de: de === a ? null : de, id, puesto: a.puesto });
+    a.puesto = this.vivos; a.fuera = true; a.ultimaCausa = id; a.sacadoPor = de && de !== a ? de : null; a.vida = 0; a.tFuera = this.t; if (de && de !== a) de.bajas++; this.ev('sale', { a, de: de === a ? null : de, id, puesto: a.puesto });
     let i = 0; const put = (k, j, n) => { const g = i++ * 1.3 + a.id, r = 0.7 + (i % 3) * 0.35, x = a.x + Math.cos(g) * r, z = a.z + Math.sin(g) * r; this.soltar(k, j, n, x, this.fisica.apoyo(x, z, a.y + 0.3), z); };
     for (const w of a.ranuras) if (w) put('arma', w.id, w.n); for (const b in a.balas) if (a.balas[b] > 0) put('bala', b, Math.ceil(a.balas[b] * 0.7)); for (const k of ['mate', 'botiquin', 'boya']) if (a[k] > 0) put(k, null, a[k]); if (a.chaleco > 15) put('chaleco', null, a.chaleco / 100); if (a.yelmo) put('yelmo', null, 1); if (a.patas) put('patas', null, 1); if (a.visor) put('visor', null, 1);
     if (this.vivos === 1 && !this.ganador) { this.ganador = this.gente.find(b => !b.fuera); this.ganador.puesto = 1; this.ev('gana', { a: this.ganador }); }
@@ -194,10 +194,10 @@ export class Partida {
     const ok = q => { b.ido = true; this.ev('toma', { a, b, q }); return true; };
     if (b.k === 'arma') {
       const i = a.ranuras.findIndex(r => r && r.id === b.id); if (i >= 0 && !pedido) { const bl = ARMAS[b.id].bala; if (b.n > 0 && a.balas[bl] < BALAS[bl].max) { a.balas[bl] = Math.min(BALAS[bl].max, a.balas[bl] + b.n); b.n = 0; } return a.mente ? ok('arma') : false; }
-      let s = a.ranuras.indexOf(null); if (s < 0) { if (pedido) s = a.cur < 2 ? a.cur : 0; else if (a.mente) { const [p, q] = a.ranuras, v = r => ARMAS[r.id].nivel + (a.balas[ARMAS[r.id].bala] + r.n > 0 ? 0 : -5); s = v(p) <= v(q) ? 0 : 1; if (v(a.ranuras[s]) >= ARMAS[b.id].nivel) return false; } else return false; }
+      let s = a.ranuras.indexOf(null); if (s < 0) { if (pedido) s = a.cur < 2 ? a.cur : 0; else if (a.mente) { const [p, q] = a.ranuras, v = r => ARMAS[r.id].nivel + (a.balas[ARMAS[r.id].bala] + r.n > 0 ? 0 : -5); s = v(p) <= v(q) ? 0 : 1; if (v(a.ranuras[s]) >= v(b)) return false; } else return false; }
       const v = a.ranuras[s]; if (v) { const n = this.soltar('arma', v.id, v.n, a.x, this.fisica.apoyo(a.x, a.z, a.y), a.z); n.de = a; } a.ranuras[s] = { id: b.id, n: b.n }; if (a.cur === 2 || s === a.cur) { a.cur = s; a.tRec = 0; a.nRaf = 0; } return ok('arma');
     }
-    if (b.k === 'bala') { const m = BALAS[b.id].max, q = Math.min(b.n, m - a.balas[b.id]); if (q <= 0) return false; a.balas[b.id] += q; b.n -= q; if (b.n <= 0) return ok('bala'); this.ev('toma', { a, b: { ...b, n: q }, q: 'bala' }); return false; }
+    if (b.k === 'bala') { const m = BALAS[b.id].max, q = Math.min(b.n, m - a.balas[b.id]); if (q <= 0) return false; a.balas[b.id] += q; b.n -= q; this.ev('toma', { a, b: { ...b, n: q }, q: 'bala' }); return (b.ido = b.n <= 0); }
     if (b.k === 'chaleco') { const v = b.n * 100; if (a.chaleco >= v - 5) return false; a.chaleco = v; return ok('chaleco'); }
     if (b.k === 'yelmo' || b.k === 'patas' || b.k === 'visor') { if (a[b.k]) return false; a[b.k] = true; return ok(b.k); }
     const m = ITEMS[b.k].max, q = Math.min(b.n, m - a[b.k]); if (q <= 0) return false; a[b.k] += q; b.n -= q; if (b.n <= 0) return ok(b.k); return false;

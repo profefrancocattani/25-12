@@ -14,7 +14,7 @@ export const ITEMS = {
   mate: { nombre: 'Termo con mate', max: 5, tarda: 1.8, cura: 30, desc: 'Recupera 30 de vida y apura el paso unos segundos.' },
   botiquin: { nombre: 'Botiquín', max: 2, tarda: 4.2, cura: 100, desc: 'Recupera toda la vida.' },
   chaleco: { nombre: 'Chaleco de corcho', desc: 'Absorbe buena parte del daño hasta que se gasta.' },
-  yelmo: { nombre: 'Yelmo de buzo', desc: 'Frena el primer golpe fuerte a la cabeza.' },
+  yelmo: { nombre: 'Yelmo de buzo', desc: 'Amortigua el primer golpe a la cabeza.' },
   patas: { nombre: 'Patas de rana', desc: 'Nadás casi al doble y el frío pega la mitad.' },
   visor: { nombre: 'Largavistas', desc: 'Más aumento al apuntar con cualquier arma.' },
   boya: { nombre: 'Boya bomba', max: 4, desc: 'Se tira, rebota y revienta a los dos segundos.' },

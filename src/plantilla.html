@@ -15,7 +15,7 @@
 <div id="borde" aria-hidden="true"></div>
 
 <div id="hud" hidden>
-  <div id="cuenta"><b id="vivos">20</b><span>quedan</span><b id="bajas">0</b><span>bajas</span></div>
+  <div id="cuenta"><b id="vivos">20</b><span id="tVivos">quedan</span><b id="bajas">0</b><span id="tBajas">bajas</span></div>
   <div id="marea"><span id="mTexto">La marea sube en</span> <b id="mReloj">0:48</b></div>
   <canvas id="regla" width="176" height="640" aria-label="Mareógrafo: nivel del agua, próxima subida y tu altura"></canvas>
   <button id="mini" aria-label="Abrir el mapa"><canvas id="miniC" width="400" height="400"></canvas></button>
@@ -62,12 +62,12 @@
   <h2>Pausa</h2>
   <button id="seguir" class="p">Seguir jugando</button>
   <label>Sensibilidad <input id="sens" type="range" min="0.3" max="2.5" step="0.1" value="1"></label>
-  <div class="opc"><span>Calidad</span><div id="oCal"></div></div>
-  <div class="opc"><span>Sonido</span><div id="oSon"></div></div>
+  <div class="opc" role="radiogroup" aria-label="Calidad"><span>Calidad</span><div id="oCal"></div></div>
+  <div class="opc" role="radiogroup" aria-label="Sonido"><span>Sonido</span><div id="oSon"></div></div>
   <button id="dejar">Dejar la partida</button>
 </div></div>
 
-<div id="final" class="panel" hidden><div>
+<div id="final" class="panel" hidden><div tabindex="-1" role="dialog" aria-labelledby="fTit">
   <h2 id="fTit"></h2><p id="fSub"></p>
   <dl id="fDat"></dl><ol id="fLis"></ol>
   <div class="bot"><button id="fOtra" class="p">Otra partida</button><button id="fVer">Seguir mirando</button><button id="fPort">Portada</button></div>

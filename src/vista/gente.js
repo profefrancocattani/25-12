@@ -10,7 +10,7 @@ let mat, globo, globoYo;
 
 class Figura {
   constructor(a, escena) {
-    this.a = a; const c = colorDe(a), c2 = new THREE.Color(c).multiplyScalar(0.76), piel = PIEL[(a.id * 7 + 2) % 5], pan = PANT[a.id % 4], m = g => { const q = new THREE.Mesh(g, mat); q.castShadow = true; return q; }; this.raiz = new THREE.Group(); this.cuerpo = new THREE.Group(); this.raiz.add(this.cuerpo); escena.add(this.raiz);
+    this.a = a; const c = colorDe(a), c2 = new THREE.Color(c).multiplyScalar(0.76), piel = PIEL[(a.id * 7 + 2) % 5], pan = PANT[a.id % 4], m = g => { const q = new THREE.Mesh(g, mat); q.castShadow = true; return q; }; this.raiz = new THREE.Group(); this.cuerpo = new THREE.Group(); this.cuerpo.rotation.order = 'YXZ'; this.raiz.add(this.cuerpo); escena.add(this.raiz);
     const pierna = () => juntar([caja(0.19, 0.42, 0.22, pan, 0, -0.2, 0), caja(0.21, 0.4, 0.25, 0x2c3a3f, 0, -0.6, 0), caja(0.21, 0.13, 0.38, 0x2c3a3f, 0, -0.74, -0.06), caja(0.23, 0.06, 0.27, c, 0, -0.42, 0)]); this.pI = m(pierna()); this.pD = m(pierna()); this.pI.position.set(-0.13, 0.82, 0); this.pD.position.set(0.13, 0.82, 0);
     this.torso = new THREE.Group(); this.torso.position.y = 0.8; const mo = a.id % 3; this.torso.add(m(juntar([cil(0.2, 0.36, 0.78, 8, c, 0, 0.32, 0, 0, 0.39, 0, 1, 1, 0.78), caja(0.03, 0.66, 0.02, 0xf1ece0, 0, 0.32, -0.245, 0.17), cil(0.31, 0.325, 0.07, 8, 0x39434b, 0, 0.16, 0, 0, 0.39, 0, 1, 1, 0.8), cil(0.13, 0.2, 0.12, 8, c2, 0, 0.72, 0), ...(mo === 0 ? [caja(0.38, 0.42, 0.2, 0x7b5236, 0, 0.4, 0.3), cil(0.09, 0.09, 0.46, 7, 0xd9b455, 0, 0.66, 0.3, 0, 0, Math.PI / 2)] : mo === 1 ? [caja(0.34, 0.34, 0.16, 0x3f5f68, 0, 0.44, 0.27), caja(0.36, 0.05, 0.18, 0xf1ece0, 0, 0.44, 0.27)] : [cil(0.15, 0.17, 0.5, 8, 0x4a6b4a, 0, 0.4, 0.31), caja(0.32, 0.04, 0.32, 0x7b5236, 0, 0.3, 0.3)])])));
     this.chal = m(juntar([-0.15, 0.15].map(x => caja(0.24, 0.42, 0.6, 0xff7a35, x * 1.15, 0.42, 0)).concat(caja(0.62, 0.06, 0.62, 0xf1ece0, 0, 0.42, 0)))); this.torso.add(this.chal);
@@ -38,6 +38,6 @@ class Figura {
 export class Gente3D {
   constructor(escena, P) { mat ||= new THREE.MeshLambertMaterial({ vertexColors: true }); globo ||= globoGeo(); globoYo ||= globoGeo(0xffd23e); this.escena = escena; this.l = P.gente.map(a => new Figura(a, escena)); }
   de(a) { return this.l[a.id]; }
-  paso(dt, t, agua, cam, ocultar) { for (const f of this.l) { const a = f.a, d = Math.hypot(a.x - cam.x, a.z - cam.z); f.raiz.visible = d < 330 && a !== ocultar; if (f.raiz.visible) f.paso(dt, t, agua, d > 90); } }
+  paso(dt, t, agua, cam, ocultar) { for (const f of this.l) { const a = f.a, d = Math.hypot(a.x - cam.x, a.z - cam.z); f.raiz.visible = d < 330; if (d < 330) f.paso(dt, t, agua, d > 90); if (a === ocultar) f.raiz.visible = false; } }
   quitar() { this.l.forEach(f => f.quitar(this.escena)); }
 }

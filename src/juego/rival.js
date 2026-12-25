@@ -1,6 +1,6 @@
 // Cerebro de cada rival: mira, escucha, junta cosas, escapa de la marea y pelea.
 import { clamp, hyp, angDiff, yawTo, lerp } from './util.js';
-import { ARMAS } from './datos.js';
+import { ARMAS, BALAS } from './datos.js';
 
 // Ajustes de ritmo, elegidos con tools/sim.mjs para que la pelea final caiga con el agua cerca de la cumbre.
 export const AJ = { vista: 14, crece: 0.06, error: 0.105, dano: 0.33 };
@@ -23,7 +23,7 @@ export class Mente {
   quiere(b) {
     const a = this.a, R = a.ranuras; switch (b.k) {
       case 'arma': { const n = ARMAS[b.id].nivel; if (!R[0] && !R[1]) return 40 + n; if (R.some(r => r && r.id === b.id)) return 0; if (!R[0] || !R[1]) return 12 + n; const m = Math.min(ARMAS[R[0].id].nivel, ARMAS[R[1].id].nivel); return n > m + 1 ? 6 + n : 0; }
-      case 'bala': { const u = R.some(r => r && ARMAS[r.id].bala === b.id); const n = a.balas[b.id]; return u ? (n < 20 ? 14 : n < 60 ? 5 : 0) : 0; }
+      case 'bala': { const u = R.some(r => r && ARMAS[r.id].bala === b.id); const n = a.balas[b.id]; if (n >= BALAS[b.id].max) return 0; return u ? (n < 20 ? 14 : n < 60 ? 5 : 0) : 0; }
       case 'chaleco': return a.chaleco < b.n * 100 - 20 ? 16 : 0; case 'yelmo': return a.yelmo ? 0 : 9; case 'patas': return a.patas ? 0 : 6; case 'visor': return a.visor ? 0 : 4; case 'mate': return a.mate < 3 ? (a.vida < 60 ? 14 : 6) : 0; case 'botiquin': return a.botiquin < 2 ? 11 : 0; case 'boya': return a.boya < 2 ? 5 : 0;
     } return 0;
   }
@@ -38,7 +38,7 @@ export class Mente {
   }
   soltarRuta() { this.ruta = null; this.meta = null; }
   andar(c, dt) {
-    const { a, P } = this; if (!this.ruta) return true; let w = this.ruta[this.ir_]; while (w && hyp(w[0] - a.x, w[1] - a.z) < (this.ir_ === this.ruta.length - 1 ? this.cerca : 0.75)) w = this.ruta[++this.ir_]; if (!w) { this.soltarRuta(); return true; }
+    const { a, P } = this; if (!this.ruta) return true; let w = this.ruta[this.ir_]; while (w && hyp(w[0] - a.x, w[1] - a.z) < (this.ir_ === this.ruta.length - 1 ? this.cerca : 0.75)) w = this.ruta[++this.ir_]; if (!w) { if (this.cosa && this.metaQue === 'c' + this.cosa.i) this.vetos.set(this.cosa.i, P.t + 40); this.soltarRuta(); return true; } // llegó: si no lo pudo tomar, busca otra cosa
     const dx = w[0] - a.x, dz = w[1] - a.z, d = hyp(dx, dz) || 1; c.x = dx / d; c.z = dz / d; this.yawM = yawTo(dx, dz);
     this.tTrab += dt; if (this.tTrab > 0.9) { const m = hyp(a.x - this.px, a.z - this.pz); this.px = a.x; this.pz = a.z; this.tTrab = 0; if (m < 0.7) { this.trabas = (this.trabas || 0) + 1; c.salta = true; if (this.trabas > 1) { this.desvio = P.t + 0.5; this.lado *= -1; } if (this.trabas > 3) { if (this.cosa) this.vetos.set(this.cosa.i, P.t + 25); this.trabas = 0; this.soltarRuta(); return true; } } else this.trabas = 0; }
     if (this.desvio > P.t) { const s = this.lado; [c.x, c.z] = [c.x * 0.3 - c.z * s, c.z * 0.3 + c.x * s]; } return false;
@@ -69,7 +69,7 @@ export class Mente {
     // 1. La marea manda
     const seco = h > M.proximo + 0.6; if (!seco || a.nada) {
       if (!this.refugio || P.terreno.at(this.refugio[0], this.refugio[1]) < M.proximo + 0.4 || this.faseR !== M.fase) { this.refugio = this.destino(); this.faseR = M.fase; }
-      const D = hyp(this.refugio[0] - a.x, this.refugio[1] - a.z), margen = D / 5.5 + 10 - this.garra * 5; if (a.nada || M.subiendo || M.falta < margen || M.fase >= 5) { this.modo = 'marea'; this.cosa = null; this.ir(this.refugio[0], this.refugio[1], 'marea', 1.5); return; }
+      const D = hyp(this.refugio[0] - a.x, this.refugio[1] - a.z), margen = D / 5.5 + 10 - this.garra * 5; if (a.nada || ((D > 2.5 || (M.fase < 6 && h < M.proximo + 0.2)) && (M.subiendo || M.falta < margen || M.fase >= 5))) { this.modo = 'marea'; this.cosa = null; this.ir(this.refugio[0], this.refugio[1], 'marea', 1.5); return; }
     }
     // 2. Curarse o escapar
     const heridas = a.vida < 62 && (a.mate || a.botiquin); const pel = this.veo || P.t - a.ultimoDano < 1.6; if (a.usa && !this.veo) { this.modo = 'curar'; return; }
