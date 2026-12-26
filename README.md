@@ -63,10 +63,22 @@ Los autos y las motos se ahogan en el agua honda. Con el casco en cero se prende
 - Hay lengas en otoño, lupinos, gaviotas, pingüinos en las playas y, cada tanto, la cola de una ballena mar adentro.
 - La cumbre, último lugar seco, puede cambiar de una isla a otra.
 
+## Sonido
+
+Todo se genera por código, sin grabaciones: el juego sigue siendo un solo archivo y anda sin internet.
+
+- **Disparos:** cada arma tiene su receta: estallido, cuerpo, mecanismo y rebote en el suelo. Cada una guarda tres variantes para que una ráfaga no suene a copia.
+- **Distancia:** cerca se oye el golpe seco; lejos llega un retumbo grave, más tarde y sin agudos. Una pared en el medio lo apaga.
+- **Eco:** cambia si estás a campo abierto, entre árboles, entre casas, bajo techo o en La Cantera.
+- **Avisos útiles:** las balas que te pasan cerca chasquean antes de que llegue el estampido, los últimos tiros del cargador suenan más metálicos y los pasos ajenos cambian según el piso.
+- **Materiales:** los impactos y los pasos distinguen tierra, arena, pasto, madera, chapa, piedra y agua.
+- **Volumen:** Apagado, Bajo o Alto, en Opciones.
+
 ## Archivos
 
 - `src/juego/`: la partida (relieve, choques, rutas, rivales, marea). No depende de los gráficos.
-- `src/vista/`: dibujo con Three.js, sonido e interfaz.
+- `src/sonido/`: recetas de cada sonido, en JavaScript puro. Generan la onda muestra por muestra y se pueden medir sin navegador.
+- `src/vista/`: dibujo con Three.js, mezcla de sonido e interfaz.
 - `src/main.js`: cámara, controles y bucle.
 - `tools/`: armado y pruebas.
 
@@ -81,7 +93,8 @@ node tools/cuerpo.mjs                  # el cuerpo contra los edificios: nadar, 
 node tools/vehiculos.mjs               # vehículos: manejo, choques, agua, daño, final de partida
 node tools/medir.mjs alta              # carga y costo de dibujo (usa Playwright)
 node tools/controles.mjs               # teclado, mouse, paneles y táctil (usa Playwright)
-node tools/sonidos.mjs                 # volumen y duración de los sonidos de armas e ítems (usa Playwright)
+node tools/sonidos.mjs [carpeta]       # mide cada sonido, las ráfagas y la mezcla más cargada; con carpeta, los guarda en .wav (usa Playwright)
+node tools/oido.mjs                    # partidas con el audio andando: qué suena, lugares, pausa y silencio (usa Playwright)
 node tools/tomas.mjs carpeta 1280 720  # capturas de control (usa Playwright)
 ```
 

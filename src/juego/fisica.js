@@ -7,14 +7,16 @@ export const PASO = 0.52, RADIO = 0.4;
 export class Fisica {
   constructor(terreno, cajas, cilindros) {
     this.t = terreno; this.celdas = Array.from({ length: M * M }, () => []); this.sello = 0; this.todos = [];
-    for (const c of cajas) this.sumar({ k: 0, x0: c.x0, y0: c.y0, z0: c.z0, x1: c.x1, y1: c.y1, z1: c.z1, liso: c.liso, s: 0 });
-    for (const c of cilindros) this.sumar({ k: 1, x: c.x, z: c.z, r: c.r, x0: c.x - c.r, x1: c.x + c.r, z0: c.z - c.r, z1: c.z + c.r, y0: c.y0, y1: c.y1, liso: c.liso, s: 0 });
+    for (const c of cajas) this.sumar({ k: 0, x0: c.x0, y0: c.y0, z0: c.z0, x1: c.x1, y1: c.y1, z1: c.z1, liso: c.liso, m: c.m, s: 0 });
+    for (const c of cilindros) this.sumar({ k: 1, x: c.x, z: c.z, r: c.r, x0: c.x - c.r, x1: c.x + c.r, z0: c.z - c.r, z1: c.z + c.r, y0: c.y0, y1: c.y1, liso: c.liso, m: c.m, s: 0 });
   }
   sumar(c) {
     this.todos.push(c); const q = v => clamp(Math.floor((v + HALF) / G), 0, M - 1);
     for (let i = q(c.x0 - 0.6); i <= q(c.x1 + 0.6); i++) for (let j = q(c.z0 - 0.6); j <= q(c.z1 + 0.6); j++) this.celdas[i * M + j].push(c);
   }
   celda(x, z) { const i = Math.floor((x + HALF) / G), j = Math.floor((z + HALF) / G); return i < 0 || j < 0 || i >= M || j >= M ? VACIA : this.celdas[i * M + j]; }
+  // De qué es lo que hay en un punto (madera, chapa o piedra). null si no hay nada sólido ahí. No cambia la partida: lo usa el sonido.
+  materia(x, y, z, e = 0.12) { for (const c of this.celda(x, z)) if (y > c.y0 - e && y < c.y1 + e && (c.k === 0 ? x > c.x0 - e && x < c.x1 + e && z > c.z0 - e && z < c.z1 + e : (x - c.x) ** 2 + (z - c.z) ** 2 < (c.r + e) ** 2)) return c.m || 'madera'; return null; }
   // Altura del piso más alto al que se puede subir desde la altura y. Lo liso (torres, cúpulas) no sirve de piso.
   apoyo(x, z, y, r = 0.26) {
     let h = this.t.at(x, z);

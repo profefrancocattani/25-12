@@ -74,6 +74,7 @@ export class Partida {
 
   // ---------- Paso de simulación ----------
   paso(dt, ctlYo) {
+    if (!(dt > 0)) return; // con la imagen congelada no pasa el tiempo
     this.t += dt; this.cupoRutas = 2;
     this.marea.paso(dt, q => { this.zonaSegura(); this.ev('marea', { q, fase: this.marea.fase }); if (q === 'sube') this.cajon(); });
     for (const a of this.gente) { if (a.fuera) continue; const c = a.yo ? ctlYo || QUIETO : this.ganador ? QUIETO : a.mente.pensar(dt); if (a.en) this.manejar(a, c, dt); else this.mover(a, c, dt); }

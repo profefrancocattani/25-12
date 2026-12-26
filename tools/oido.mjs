@@ -1,0 +1,18 @@
+// Corre partidas en el navegador con el audio prendido y revisa que cada suceso suene, sin errores ni voces de más. node tools/oido.mjs [semilla]
+import { createRequire } from 'node:module'; const pw = createRequire(import.meta.url)('playwright'), sem = process.argv[2] || 5; let mal = 0; const ok = (n, v, x = '') => { if (!v) mal++; console.log(v ? 'ok  ' : 'MAL ', n, x); };
+const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }), p = await (await b.newContext({ viewport: { width: 480, height: 270 } })).newPage(); p.on('pageerror', e => { mal++; console.log('ERROR', e.message); }); p.on('console', m => { if (m.type() === 'error') { mal++; console.log('ERROR', m.text()); } });
+await p.goto(new URL('../dist/index.html', import.meta.url).href + `?prueba&semilla=${sem}&q=baja`); await p.waitForFunction(() => window.__sim?.listo, null, { timeout: 50000 });
+const R = await p.evaluate(async () => {
+  const S = __sim, s = S.son, espera = ms => new Promise(r => setTimeout(r, ms)), sale = {}; s.arrancar(); S.caida = { x: 11, z: 14 }; S.empezar(false); S.pausar(true); await espera(160); sale.pausa = s.ctx.state; S.pausar(false); await espera(160); sale.sigue = s.ctx.state; while (s.fila.length) s.cruda(s.fila.shift());
+  const L0 = s.lugar.bind(s), H0 = s.hacer.bind(s); sale.raro = []; s.hacer = (q, p, m) => { if (p && ![p.x, p.z].every(Number.isFinite)) sale.raro.push([q, p.x, p.y, p.z]); if (![s.oido.x, s.oido.y, s.oido.z, s.oido.yaw].every(Number.isFinite)) sale.raro.push(['oido', q, JSON.stringify(s.oido)]); try { return H0(q, p, m); } catch (e) { sale.raro.push([q, e.message, JSON.stringify(p), JSON.stringify(L0(p || s.oido, 60, 5))]); } };
+  const n = {}, voz = s.voz.bind(s); let max = 0; s.voz = (k, o) => { const r = voz(k, o); if (r) { const q = k.split(':')[0]; n[q] = (n[q] || 0) + 1; max = Math.max(max, s.voces.length); } return r; };
+  // Una partida entera: los rivales pelean y vos vas pasando de lugar en lugar
+  const P = S.P, y = S.yo, L = P.isla.lugares, lug = {}; for (let i = 0; i < L.length; i++) { const l = L[i]; y.vida = 100; y.cayendo = false; y.en = null; y.x = l.x + 3; y.z = l.z + 3; y.y = P.fisica.apoyo(y.x, y.z, 80); lug[l.id] = S.rincon(y); }
+  for (let t = 0; t < 26 && !P.ganador; t++) { const v = P.gente.filter(a => !a.fuera && !a.yo); if (!v.length) break; const r = v[t % v.length]; y.vida = 100; y.x = r.x + 6; y.z = r.z + 4; y.y = P.fisica.apoyo(y.x, y.z, 80); for (let i = 0; i < 150; i++) S.P.paso(0.02, null); S.sucesos?.(); S.congela(0.04); await espera(30); }
+  s.tiro('ak47', y, true, { n: 20, duro: true }); // un tiro propio: con vaina y eco
+  sale.lug = lug; sale.n = n; sale.max = max; sale.estado = s.ctx.state; sale.quedan = P.gente.filter(a => !a.fuera).length;
+  // Pausa, vuelta y portada
+  s.recarga('m249'); s.lluvia(1); sale.antes = Object.keys(s.rec).length; S.portada(); await espera(300); sale.portada = { voces: s.voces.length, rec: Object.keys(s.rec).length }; return sale;
+});
+console.log(JSON.stringify(R)); ok('el audio corre', R.estado === 'running', R.estado); ok('tope de voces', R.max <= 28, R.max); for (const q of ['tiro', 'lejos', 'cola', 'impacto', 'paso', 'vaina']) ok('suena ' + q, R.n[q] > 0, R.n[q]); ok('pausa', R.pausa === 'suspended', R.pausa); ok('vuelve', R.sigue === 'running', R.sigue); ok('la portada queda en silencio', R.antes === 1 && !R.portada.rec, JSON.stringify(R.portada)); ok('hay lugares distintos', new Set(Object.values(R.lug)).size >= 4, JSON.stringify(R.lug));
+await b.close(); console.log(mal ? `${mal} fallas` : 'todo bien'); process.exit(mal ? 1 : 0);

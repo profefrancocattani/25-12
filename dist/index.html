@@ -4668,11 +4668,11 @@ void main() {
         }
         return h;
       };
-      const piso = pisos.map((p) => ({ ...p, y: Math.max(conLlanos(p.x, p.z), p.min ?? 0.9) }));
+      const piso2 = pisos.map((p) => ({ ...p, y: Math.max(conLlanos(p.x, p.z), p.min ?? 0.9) }));
       for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
         const x = i * CELL - HALF, z = j * CELL - HALF;
         let h = conLlanos(x, z), k = 0, y = 0;
-        for (const p of piso) {
+        for (const p of piso2) {
           const dx = Math.max(0, Math.abs(x - p.x) - p.hw - CELL * 1.1), dz = Math.max(0, Math.abs(z - p.z) - p.hd - CELL * 1.1), w = 1 - smooth(0, p.fall ?? 5, hyp(dx, dz));
           if (w > k) {
             k = w;
@@ -4723,8 +4723,8 @@ void main() {
       this.celdas = Array.from({ length: M * M }, () => []);
       this.sello = 0;
       this.todos = [];
-      for (const c of cajas) this.sumar({ k: 0, x0: c.x0, y0: c.y0, z0: c.z0, x1: c.x1, y1: c.y1, z1: c.z1, liso: c.liso, s: 0 });
-      for (const c of cilindros) this.sumar({ k: 1, x: c.x, z: c.z, r: c.r, x0: c.x - c.r, x1: c.x + c.r, z0: c.z - c.r, z1: c.z + c.r, y0: c.y0, y1: c.y1, liso: c.liso, s: 0 });
+      for (const c of cajas) this.sumar({ k: 0, x0: c.x0, y0: c.y0, z0: c.z0, x1: c.x1, y1: c.y1, z1: c.z1, liso: c.liso, m: c.m, s: 0 });
+      for (const c of cilindros) this.sumar({ k: 1, x: c.x, z: c.z, r: c.r, x0: c.x - c.r, x1: c.x + c.r, z0: c.z - c.r, z1: c.z + c.r, y0: c.y0, y1: c.y1, liso: c.liso, m: c.m, s: 0 });
     }
     sumar(c) {
       this.todos.push(c);
@@ -4734,6 +4734,11 @@ void main() {
     celda(x, z) {
       const i = Math.floor((x + HALF) / G), j = Math.floor((z + HALF) / G);
       return i < 0 || j < 0 || i >= M || j >= M ? VACIA : this.celdas[i * M + j];
+    }
+    // De qué es lo que hay en un punto (madera, chapa o piedra). null si no hay nada sólido ahí. No cambia la partida: lo usa el sonido.
+    materia(x, y, z, e = 0.12) {
+      for (const c of this.celda(x, z)) if (y > c.y0 - e && y < c.y1 + e && (c.k === 0 ? x > c.x0 - e && x < c.x1 + e && z > c.z0 - e && z < c.z1 + e : (x - c.x) ** 2 + (z - c.z) ** 2 < (c.r + e) ** 2)) return c.m || "madera";
+      return null;
     }
     // Altura del piso más alto al que se puede subir desde la altura y. Lo liso (torres, cúpulas) no sirve de piso.
     apoyo(x, z, y, r = 0.26) {
@@ -5206,6 +5211,9 @@ void main() {
     { id: "secadero", nombre: "El Secadero", x: -188, z: -38, r: 22, h: 2.6 },
     { id: "campamento", nombre: "Campamento Viejo", x: 106, z: -152, r: 19, h: 4 }
   ];
+  var DE_PIEDRA = /* @__PURE__ */ new Set([12170408, 13221801, 13616302, 9275281, 10196380, 11051428, 8354438, 10130068, 9067080, 12101776, 9148314]);
+  var DE_CHAPA = /* @__PURE__ */ new Set([5529706, 10242606, 12174016, 7043712, 7176070, 14854459, 13580843, 9383719, 4153192, 7224114, 3107686, 5920096]);
+  var materia = (c) => c.piedra !== void 0 ? "piedra" : c.fardo ? "pasto" : c.cajon || c.grada || c.muro === 2 ? "madera" : c.chapa || c.muro === 1 || DE_CHAPA.has(c.c) ? "chapa" : DE_PIEDRA.has(c.c) ? "piedra" : "madera";
   var SENDAS = [["chapas", "boyas"], ["boyas", "puerto"], ["chapas", "faro"], ["chapas", "cantera"], ["cantera", "observatorio"], ["chapas", "esquila"], ["chapas", "antenas"], ["chapas", "bosque"], ["bosque", "varado"], ["faro", "campamento"], ["campamento", "bosque"], ["esquila", "secadero"], ["secadero", "observatorio"], ["esquila", "astillero"], ["astillero", "antenas"], ["antenas", "molinos"], ["molinos", "puerto"], ["puerto", "salina"], ["salina", "faro"], ["cantera", "secadero"], ["observatorio", "varado"]];
   var CHAPA = [13124911, 3116938, 14854459, 5210024, 14275264, 8034904, 11886714];
   var TECHO = [9383719, 4153192, 7224114, 3107686, 5920096];
@@ -5251,6 +5259,7 @@ void main() {
       }
       this.naturaleza();
       this.senales();
+      for (const c of this.cajas) c.m = materia(c);
       this.fisica = new Fisica(this.terreno, this.cajas.filter((c) => c.solido !== false), this.cils);
       const M3 = 0.12;
       this.estorbos = new Fisica(this.terreno, this.adorno.map((c) => ({ x0: c.x0 - M3, x1: c.x1 + M3, y0: c.y0 - M3, y1: c.y1 + M3, z0: c.z0 - M3, z1: c.z1 + M3 })), []);
@@ -5382,7 +5391,7 @@ void main() {
     // azar fijo por edificio
     cil(lx, lz, r, y0, y1, c, op2 = {}) {
       const [x, z] = this.mundo(lx, lz);
-      if (op2.solido !== false) this.cils.push({ x, z, r, y0: this.y + y0, y1: this.y + y1, liso: op2.liso });
+      if (op2.solido !== false) this.cils.push({ x, z, r, y0: this.y + y0, y1: this.y + y1, liso: op2.liso, m: materia({ c: c || HIERRO }) });
       if (op2.ver !== false) this.forma("cil", lx, y0, lz, { r, r2: op2.r2 ?? r, h: y1 - y0, c, n: op2.n || 10 });
     }
     forma(t, lx, y, lz, p) {
@@ -5690,7 +5699,7 @@ void main() {
       }
       this.caja(-w / 2, w / 2, h, h + 0.2, -w / 2, w / 2, 13616302);
       this.cil(0, 0, 5.4, h + 0.2, h + 1.2, 13221801, { n: 18 });
-      this.cils.push({ x: o.x, z: o.z, r: 4, y0: this.y + h + 1.2, y1: this.y + h + 4.6, liso: 1 });
+      this.cils.push({ x: o.x, z: o.z, r: 4, y0: this.y + h + 1.2, y1: this.y + h + 4.6, liso: 1, m: "chapa" });
       this.forma("cupula", 0, h + 1.2, 0, { r: 5.2, c: 10466483 });
       this.forma("telescopio", 0, h + 2.4, 0, { c: HIERRO });
       this.cil(0, 0, 0.9, 0.12, h, 7043712, { n: 8 });
@@ -5981,7 +5990,7 @@ void main() {
     }
     // ---------- Vegetación y piedras ----------
     naturaleza() {
-      const R = this.R, T2 = this.terreno, BO = LUGARES.find((l) => l.id === "bosque"), azar = (m) => R.range(m - HALF, HALF - m), sendas = SENDAS.map(([a, b]) => [LUGARES.find((l) => l.id === a), LUGARES.find((l) => l.id === b)]);
+      const R = this.R, T2 = this.terreno, BO = LUGARES.find((l) => l.id === "bosque"), azar2 = (m) => R.range(m - HALF, HALF - m), sendas = SENDAS.map(([a, b]) => [LUGARES.find((l) => l.id === a), LUGARES.find((l) => l.id === b)]);
       const aSenda = (x, z) => {
         let m = 99;
         for (const [a, b] of sendas) {
@@ -6007,24 +6016,24 @@ void main() {
         arbol(BO.x + Math.cos(a) * r, BO.z + 4 + Math.sin(a) * r);
       }
       for (let i = 0; i < 960; i++) {
-        const x = azar(50), z = azar(50);
+        const x = azar2(50), z = azar2(50);
         if (noise2(x * 0.03 + 3, z * 0.03 + 8) > 0.54 && aSenda(x, z) > 5) arbol(x, z);
       }
       for (let i = 0; i < 520; i++) {
-        const x = azar(42), z = azar(42), h = T2.at(x, z);
+        const x = azar2(42), z = azar2(42), h = T2.at(x, z);
         if (h < 0.3 || aSenda(x, z) < 3 || ocupado(x, z, 1.6)) continue;
-        const r = R.range(0.6, 1.9) * (T2.pend(x, z) > 0.6 ? 1.35 : 1), al = r * R.range(0.9, 1.5), g = R() * 6.283, v = R.int(0, 2);
+        const r = R.range(0.6, 1.9) * (T2.pend(x, z) > 0.6 ? 1.35 : 1), al2 = r * R.range(0.9, 1.5), g = R() * 6.283, v = R.int(0, 2);
         if (ocupado(x, z, r + 1.3)) continue;
-        this.rocas.push({ x, z, y: h, r, al, g, v });
-        this.cils.push({ x, z, r: r * 0.88, y0: h - 1.5, y1: h + al * 0.82 });
+        this.rocas.push({ x, z, y: h, r, al: al2, g, v });
+        this.cils.push({ x, z, r: r * 0.88, y0: h - 1.5, y1: h + al2 * 0.82, m: "piedra" });
       }
       for (let i = 0; i < 1350; i++) {
-        const x = azar(50), z = azar(50), h = T2.at(x, z);
+        const x = azar2(50), z = azar2(50), h = T2.at(x, z);
         if (h < 1.6 || T2.pend(x, z) > 0.9 || aSenda(x, z) < 2.5 || ocupado(x, z, 0.8)) continue;
         this.matas.push({ x, z, y: h, s: R.range(0.8, 1.5), g: R() * 6.283, flor: R() < 0.35 });
       }
       for (let i = 0, n = 0; i < 900 && n < 88; i++) {
-        const x = azar(56), z = azar(56), h = T2.at(x, z);
+        const x = azar2(56), z = azar2(56), h = T2.at(x, z);
         if (h < 0.8 || T2.pend(x, z) > 0.7 || ocupado(x, z, 0.8)) continue;
         this.loot.push({ x, y: h + 0.02, z, nivel: 0 });
         n++;
@@ -6111,7 +6120,7 @@ void main() {
     sembrar() {
       const { P: P3 } = this, { terreno: T2, fisica: F, isla: isla2, marea: M3 } = P3, R = makeRng(P3.seed * 31 + 7), puestos = [];
       let i = 0;
-      const lejos = (x, z, m) => puestos.every((p) => hyp(p[0] - x, p[1] - z) > m), limpio = (x, z, r) => {
+      const lejos2 = (x, z, m) => puestos.every((p) => hyp(p[0] - x, p[1] - z) > m), limpio = (x, z, r) => {
         for (let k = 0; k < 12; k++) {
           const a = k * 0.5236;
           for (const q of [r * 0.5, r]) {
@@ -6133,7 +6142,7 @@ void main() {
       const tierra = (tipo, l, r0, r1) => {
         for (let k = 0; k < 60; k++) {
           const a = R() * 6.283, r = R.range(r0, r1), x = l.x + Math.cos(a) * r, z = l.z + Math.sin(a) * r, h = T2.at(x, z);
-          if (h < 1.3 || T2.pend(x, z) > 0.4 || !lejos(x, z, 14) || !limpio(x, z, tipo === "catanga" ? 3.4 : 2.2)) continue;
+          if (h < 1.3 || T2.pend(x, z) > 0.4 || !lejos2(x, z, 14) || !limpio(x, z, tipo === "catanga" ? 3.4 : 2.2)) continue;
           if (pone(tipo, x, z, R() * 6.283)) return true;
         }
         return false;
@@ -6150,12 +6159,12 @@ void main() {
         let r = 290;
         while (r > 120 && T2.at(Math.cos(a) * r, Math.sin(a) * r) < -0.75) r -= 0.5;
         const x = Math.cos(a) * r, z = Math.sin(a) * r;
-        if (r < 130 || !lejos(x, z, 18) || !limpio(x, z, 3)) continue;
+        if (r < 130 || !lejos2(x, z, 18) || !limpio(x, z, 3)) continue;
         if (pone("chalana", x, z, yawTo(Math.cos(a), Math.sin(a)))) break;
       }
       for (const [f0, f1, c] of [[0, 1, 3], [1, 2, 3], [2, 3, 2], [3, 4, 1]]) for (let k = 0, q = 0; k < 500 && q < c; k++) {
         const x = R.range(50 - HALF, HALF - 50), z = R.range(50 - HALF, HALF - 50), h = T2.at(x, z);
-        if (h < M3.niveles[f0] + 0.6 || h > M3.niveles[f1] - 0.8 || T2.pend(x, z) > 0.35 || !lejos(x, z, 30) || !limpio(x, z, 3)) continue;
+        if (h < M3.niveles[f0] + 0.6 || h > M3.niveles[f1] - 0.8 || T2.pend(x, z) > 0.35 || !lejos2(x, z, 30) || !limpio(x, z, 3)) continue;
         if (pone("chalana", x, z, R() * 6.283)) q++;
       }
     }
@@ -6390,7 +6399,7 @@ void main() {
       const F = this.P.fisica, d = v.d, y0 = v.y + (d.tierra ? 0.36 : -0.3), y1 = v.y + d.alto;
       let mx = 0, mz = 0, par = 0, f = 0;
       const s = Math.sign(v.v) || 1;
-      const suma = (dx, dz, adel) => {
+      const suma2 = (dx, dz, adel) => {
         mx += dx;
         mz += dz;
         const l = hyp(dx, dz) || 1;
@@ -6399,7 +6408,7 @@ void main() {
       };
       for (const [a, r] of d.c) {
         const q = { x: v.x + v.fx * a, z: v.z + v.fz * a }, x = q.x, z = q.z;
-        if (F.sacar(q, r, y0, y1)) suma(q.x - x, q.z - z, a);
+        if (F.sacar(q, r, y0, y1)) suma2(q.x - x, q.z - z, a);
       }
       for (const o of this.l) {
         if (o === v || Math.abs(o.y - v.y) > 1.4 || hyp(o.x - v.x, o.z - v.z) > 5.5 || o.hunde > 0.4) continue;
@@ -6407,7 +6416,7 @@ void main() {
           const dx = v.x + v.fx * a - o.x - o.fx * b, dz = v.z + v.fz * a - o.z - o.fz * b, l = hyp(dx, dz) || 0.01, m2 = r + p - l;
           if (m2 > 0) {
             const ux = dx / l, uz = dz / l, w = o.de ? 0.5 : this.P.t - (o.tope ?? -9) < 0.1 ? 1 : PESO[o.tipo] / (PESO[o.tipo] + PESO[v.tipo]), g = -(ux * v.fx + uz * v.fz) * v.v, k = o.de ? Math.min(g, g + (ux * o.fx + uz * o.fz) * o.v) : g + ux * o.ex + uz * o.ez, f0 = f;
-            suma(ux * m2 * w, uz * m2 * w, a);
+            suma2(ux * m2 * w, uz * m2 * w, a);
             f = Math.max(f0, Math.max(0, k) * (o.de ? 1 : w) / Math.max(0.1, Math.abs(v.v)));
             if (k > 0 && !o.de) {
               o.ex -= ux * k * (1 - w) * 1.1;
@@ -6650,12 +6659,12 @@ void main() {
         if (b === a || b.fuera || b.cayendo) continue;
         const dx = b.x - a.x, dz = b.z - a.z, d = hyp(dx, dz);
         if (d > lej) continue;
-        const tiro = P3.t - b.visto < 1.2;
-        let al = lej;
-        if (b.agachado && !b.en) al *= 0.55;
-        else if (!b.corre && Math.hypot(b.vx, b.vz) < 1) al *= 0.75;
-        if (tiro) al = lej;
-        if (d > al) continue;
+        const tiro2 = P3.t - b.visto < 1.2;
+        let al2 = lej;
+        if (b.agachado && !b.en) al2 *= 0.55;
+        else if (!b.corre && Math.hypot(b.vx, b.vz) < 1) al2 *= 0.75;
+        if (tiro2) al2 = lej;
+        if (d > al2) continue;
         if (Math.abs(angDiff(yawTo(dx, dz), a.yaw)) > (d < 7 ? 3 : 1.15) && b !== this.obj) continue;
         c.push([d * (b === this.obj ? 0.7 : 1) * (b === a.agresor ? 0.7 : 1), b]);
       }
@@ -7421,14 +7430,14 @@ void main() {
     }
     // Celdas que van a quedar secas después de la próxima subida y que conectan a pie con la cumbre.
     zonaSegura() {
-      const { terreno: T2, rutas, isla: isla2 } = this, L = this.marea.proximo + 0.8, paso2 = 4, K = HALF / paso2, v = new Uint8Array((2 * K) ** 2), sec = new Uint8Array(v.length), c = isla2.cumbre, id = (i, j) => (i + K) * 2 * K + j + K, S2 = [], q = [];
-      const i0 = Math.round(c.x / paso2), j0 = Math.round(c.z / paso2);
+      const { terreno: T2, rutas, isla: isla2 } = this, L = this.marea.proximo + 0.8, paso3 = 4, K = HALF / paso3, v = new Uint8Array((2 * K) ** 2), sec = new Uint8Array(v.length), c = isla2.cumbre, id = (i, j) => (i + K) * 2 * K + j + K, S2 = [], q = [];
+      const i0 = Math.round(c.x / paso3), j0 = Math.round(c.z / paso3);
       for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
         q.push([i0 + a, j0 + b]);
         v[id(i0 + a, j0 + b)] = 1;
       }
       while (q.length) {
-        const [i, j] = q.pop(), x = i * paso2, z = j * paso2;
+        const [i, j] = q.pop(), x = i * paso3, z = j * paso3;
         if (T2.at(x, z) > L) {
           sec[id(i, j)] = 1;
           if (rutas.libre(x, z)) S2.push([x, z]);
@@ -7447,7 +7456,7 @@ void main() {
       if (!S2.length) S2.push([c.x, c.z]);
       this.seco = S2;
       this.enSeco = (x, z) => {
-        const i = Math.round(x / paso2), j = Math.round(z / paso2);
+        const i = Math.round(x / paso3), j = Math.round(z / paso3);
         for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
           const u = i + a, w = j + b;
           if (u >= -K && w >= -K && u < K && w < K && sec[id(u, w)]) return true;
@@ -7457,6 +7466,7 @@ void main() {
     }
     // ---------- Paso de simulación ----------
     paso(dt, ctlYo) {
+      if (!(dt > 0)) return;
       this.t += dt;
       this.cupoRutas = 2;
       this.marea.paso(dt, (q) => {
@@ -7569,9 +7579,9 @@ void main() {
       a.brio = Math.max(0, a.brio - dt);
       a.calor = Math.max(0, a.calor - dt * (a.agachado ? 4.5 : 3.2));
       a.tBoya = Math.max(0, a.tBoya - dt);
-      const piso = F.apoyo(a.x, a.z, a.y), hondo = agua - piso;
+      const piso2 = F.apoyo(a.x, a.z, a.y), hondo = agua - piso2;
       const nadaba = a.nada;
-      a.nada = nadaba ? a.y < agua - 0.9 && (hondo > 1.1 || !F.cabe(a, piso, ALTO)) : hondo > 1.28 && a.y < agua - 1;
+      a.nada = nadaba ? a.y < agua - 0.9 && (hondo > 1.1 || !F.cabe(a, piso2, ALTO)) : hondo > 1.28 && a.y < agua - 1;
       if (a.nada && !nadaba) {
         if (this.t - (a.tNada ?? -9) > 0.5) this.ev("chapuzon", { a });
         a.usa = null;
@@ -8988,10 +8998,10 @@ void main() {
       }
     }
     // k: avance de la partida, de 0 a 1. fisica sirve para saber si algo tapa el sol.
-    poner(k, t, cam2, foco2, mar2, fisica, dt = 0.016) {
-      const f = clamp(k, 0, 1) * (CLIMAS.length - 1), i = Math.min(CLIMAS.length - 2, Math.floor(f)), u = f - i, A2 = CLIMAS[i], B = CLIMAS[i + 1], mix = (o, q) => o.set(A2[q]).lerp(this.c.set(B[q]), u), al = lerp(A2.alt, B.alt, u), co = Math.cos(al);
+    poner(k, t, cam2, foco2, mar3, fisica, dt = 0.016) {
+      const f = clamp(k, 0, 1) * (CLIMAS.length - 1), i = Math.min(CLIMAS.length - 2, Math.floor(f)), u = f - i, A2 = CLIMAS[i], B = CLIMAS[i + 1], mix = (o, q) => o.set(A2[q]).lerp(this.c.set(B[q]), u), al2 = lerp(A2.alt, B.alt, u), co = Math.cos(al2);
       this.k = k;
-      this.dirSol.set(RUMBO[0] * co, Math.sin(al), RUMBO[1] * co).normalize();
+      this.dirSol.set(RUMBO[0] * co, Math.sin(al2), RUMBO[1] * co).normalize();
       mix(this.u.cen.value, "cen");
       mix(this.u.hor.value, "hor");
       mix(this.u.sol.value, "sol");
@@ -9023,16 +9033,16 @@ void main() {
       const s = this.r * 2 / this.sol.shadow.mapSize.x * 4, x = Math.round(foco2.x / s) * s, z = Math.round(foco2.z / s) * s;
       this.sol.target.position.set(x, foco2.y, z);
       this.sol.position.set(x + this.dirSol.x * this.lej, foco2.y + this.dirSol.y * this.lej, z + this.dirSol.z * this.lej);
-      if (mar2) {
-        mix(mar2.u.hon.value, "hon");
-        mix(mar2.u.pla.value, "pla");
-        mar2.u.cen.value.copy(this.u.cen.value);
-        mar2.u.hor.value.copy(this.u.hor.value);
-        mar2.u.solc.value.copy(this.sol.color);
-        mar2.u.fogc.value.copy(this.bruma);
-        mar2.u.den.value = this.niebla.density;
-        mar2.u.t.value = t;
-        mar2.u.nub.value = this.u.nub.value;
+      if (mar3) {
+        mix(mar3.u.hon.value, "hon");
+        mix(mar3.u.pla.value, "pla");
+        mar3.u.cen.value.copy(this.u.cen.value);
+        mar3.u.hor.value.copy(this.u.hor.value);
+        mar3.u.solc.value.copy(this.sol.color);
+        mar3.u.fogc.value.copy(this.bruma);
+        mar3.u.den.value = this.niebla.density;
+        mar3.u.t.value = t;
+        mar3.u.nub.value = this.u.nub.value;
       }
     }
   };
@@ -9908,7 +9918,7 @@ void main() {
       this.pat = 0;
       this.vig = 0;
     }
-    paso(dt, t, agua, lejos) {
+    paso(dt, t, agua, lejos2) {
       const a = this.a, C4 = this.cuerpo, v = Math.hypot(a.vx, a.vz);
       if (a.fuera) {
         const q = t - (this.tf ??= t);
@@ -9959,7 +9969,7 @@ void main() {
       this.chal.visible = a.chaleco > 0;
       this.yel.visible = a.yelmo;
       this.pt.forEach((p) => p.visible = a.patas);
-      if (lejos) {
+      if (lejos2) {
         this.pI.rotation.x = 0;
       }
       if (a.en) {
@@ -10266,9 +10276,9 @@ void main() {
         }
       }
       for (const c of P3.cajones) if (!c.abierto) {
-        const piso = Math.max(P3.terreno.at(c.x, c.z), P3.marea.nivel - 0.25), alto = c.y - piso;
+        const piso2 = Math.max(P3.terreno.at(c.x, c.z), P3.marea.nivel - 0.25), alto = c.y - piso2;
         pone(c.i, { n: "cajon", f: cajonGeo }, (q) => {
-          q.position.set(c.x, c.y + (P3.marea.nivel - 0.25 >= piso - 0.01 ? Math.sin(t * 1.7 + c.i) * 0.08 : 0), c.z);
+          q.position.set(c.x, c.y + (P3.marea.nivel - 0.25 >= piso2 - 0.01 ? Math.sin(t * 1.7 + c.i) * 0.08 : 0), c.z);
           q.rotation.y = c.i;
         });
         if (alto > 1) pone("g" + c.i, { n: "globoC", f: () => globoGeo(15854816) }, (q) => {
@@ -10298,62 +10308,866 @@ void main() {
     }
   };
 
+  // src/sonido/sintesis.js
+  var SR = 44100;
+  var azar = (s) => () => {
+    s = s + 1831565813 | 0;
+    let t = Math.imul(s ^ s >>> 15, 1 | s);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  var vacio = (seg) => new Float32Array(Math.max(1, Math.ceil(seg * SR)));
+  function suma(d, x, g = 1, t = 0) {
+    const o = Math.round(t * SR), n = Math.min(x.length, d.length - o);
+    for (let i = Math.max(0, -o); i < n; i++) d[o + i] += x[i] * g;
+    return d;
+  }
+  function ruido(seg, R) {
+    const x = vacio(seg);
+    for (let i = 0; i < x.length; i++) x[i] = R() * 2 - 1;
+    return x;
+  }
+  function filtro(x, tipo, f, q = 0.707, db = 0) {
+    const movil = typeof f === "function";
+    let a1 = 0, a2 = 0, b0 = 1, b1 = 0, b2 = 0, x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    const pon = (F) => {
+      const w = 2 * Math.PI * Math.min(SR * 0.47, Math.max(12, F)) / SR, c = Math.cos(w), s = Math.sin(w), al2 = s / (2 * q);
+      let a0;
+      if (tipo === "baja") {
+        b1 = 1 - c;
+        b0 = b2 = b1 / 2;
+        a0 = 1 + al2;
+        a1 = -2 * c;
+        a2 = 1 - al2;
+      } else if (tipo === "alta") {
+        b1 = -(1 + c);
+        b0 = b2 = -b1 / 2;
+        a0 = 1 + al2;
+        a1 = -2 * c;
+        a2 = 1 - al2;
+      } else if (tipo === "banda") {
+        b0 = al2;
+        b1 = 0;
+        b2 = -al2;
+        a0 = 1 + al2;
+        a1 = -2 * c;
+        a2 = 1 - al2;
+      } else {
+        const A2 = Math.pow(10, db / 40);
+        b0 = 1 + al2 * A2;
+        b1 = -2 * c;
+        b2 = 1 - al2 * A2;
+        a0 = 1 + al2 / A2;
+        a1 = -2 * c;
+        a2 = 1 - al2 / A2;
+      }
+      b0 /= a0;
+      b1 /= a0;
+      b2 /= a0;
+      a1 /= a0;
+      a2 /= a0;
+    };
+    if (!movil) pon(f);
+    for (let i = 0; i < x.length; i++) {
+      if (movil && !(i & 15)) pon(f(i / SR));
+      const v = x[i], y = b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+      x2 = x1;
+      x1 = v;
+      y2 = y1;
+      y1 = y;
+      x[i] = y;
+    }
+    return x;
+  }
+  function decae(x, at, d) {
+    const n = at * SR, e = Math.exp(-1 / (d * SR));
+    let v = 1;
+    for (let i = 0; i < x.length; i++) {
+      if (i < n) x[i] *= i / n;
+      else {
+        x[i] *= v;
+        v *= e;
+      }
+    }
+    return x;
+  }
+  function por(x, f) {
+    for (let i = 0; i < x.length; i++) x[i] *= f(i / SR);
+    return x;
+  }
+  function satura(x, k) {
+    const n = Math.tanh(k);
+    for (let i = 0; i < x.length; i++) x[i] = Math.tanh(x[i] * k) / n;
+    return x;
+  }
+  function boca(T2, b = 1.1) {
+    const x = vacio(T2 * 9), s = SR * T2;
+    for (let i = 0; i < x.length; i++) {
+      const u = i / s;
+      x[i] = Math.min(1, (i + 1) / 3) * (1 - u) * Math.exp(-b * u);
+    }
+    return x;
+  }
+  function barrido(seg, f0, f1, tau) {
+    const x = vacio(seg);
+    let p = 0;
+    for (let i = 0; i < x.length; i++) {
+      x[i] = Math.sin(p);
+      p += 2 * Math.PI * (f1 + (f0 - f1) * Math.exp(-i / SR / tau)) / SR;
+    }
+    return x;
+  }
+  function modos(seg, l, R) {
+    const x = vacio(seg);
+    for (const [f, d, g] of l) {
+      if (f > SR * 0.45) continue;
+      const w = 2 * Math.PI * f / SR, r = Math.exp(-1 / (d * SR)), c = 2 * r * Math.cos(w), r2 = r * r, p = R ? R() * 6.283 : 0;
+      let y1 = Math.sin(p - w) / r, y2 = Math.sin(p - 2 * w) / r2;
+      for (let i = 0; i < x.length; i++) {
+        const y = c * y1 - r2 * y2;
+        y2 = y1;
+        y1 = y;
+        x[i] += y * g;
+      }
+    }
+    return x;
+  }
+  var pico = (x) => {
+    let m = 0;
+    for (let i = 0; i < x.length; i++) {
+      const v = Math.abs(x[i]);
+      if (v > m) m = v;
+    }
+    return m;
+  };
+  function ajusta(x, p = 0.9) {
+    const m = pico(x) || 1;
+    for (let i = 0; i < x.length; i++) x[i] *= p / m;
+    return x;
+  }
+  function cierra(x, ms2 = 12) {
+    filtro(x, "alta", 24);
+    const n = Math.min(x.length, Math.round(ms2 * SR / 1e3));
+    for (let i = 0; i < n; i++) x[x.length - 1 - i] *= i / n;
+    return x;
+  }
+  var mitad = (x) => {
+    const y = new Float32Array(x.length >> 1);
+    for (let i = 0; i < y.length; i++) y[i] = (x[2 * i] + x[2 * i + 1]) / 2;
+    return y;
+  };
+
+  // src/sonido/armeria.js
+  var TIROS = {
+    g18c: { T: 0.42, chas: [3900, 4, 1], aire: [8200, 1150, 9, 21, 1, 2.8], gol: [250, 118, 12, 26, 0.5], tim: [1250, 1.8, 0.75], hueco: 3, mec: [[15, 2700, 0.2], [55, 2100, 0.26]], tam: 0, dur: 0.24 },
+    deagle: { T: 0.8, chas: [2400, 9, 0.95], aire: [5200, 330, 30, 76, 1.2, 6], gol: [186, 56, 28, 90, 1.05], tim: [470, 1.2, 0.7], hueco: 2.6, mec: [[34, 1450, 0.24], [96, 1e3, 0.3]], tam: 1, dur: 0.5 },
+    mp5: { T: 0.4, chas: [3e3, 3, 0.5], aire: [4700, 820, 8, 19, 1, 2.2], gol: [196, 112, 11, 25, 0.5], tim: [940, 2.8, 0.85], mec: [[27, 1650, 0.34], [75, 1200, 0.38]], tam: 0, dur: 0.24 },
+    thompson: { T: 0.72, chas: [1900, 5, 0.42], aire: [3300, 440, 15, 37, 1.1, 3.4], gol: [156, 70, 19, 50, 1], tim: [500, 2, 0.75], mec: [[30, 900, 0.42], [82, 640, 0.48]], tam: 0, dur: 0.34 },
+    saiga: { T: 1.1, chas: [1700, 10, 0.75], aire: [4900, 240, 46, 104, 1.3, 6.4], gol: [134, 42, 36, 130, 1.2], tim: [330, 1.1, 0.74], hueco: 4, mec: [[52, 1100, 0.26], [122, 820, 0.32]], tam: 2, dur: 0.68 },
+    aa12: { T: 1, chas: [1500, 6, 0.5], aire: [3400, 290, 27, 56, 1.2, 4.6], gol: [120, 52, 24, 70, 1.1], tim: [300, 1.7, 0.8], mec: [[66, 560, 0.5], [165, 440, 0.56]], tam: 1, dur: 0.46 },
+    ak47: { T: 0.76, chas: [2300, 7, 0.95], aire: [5400, 440, 23, 54, 1.25, 5.8], gol: [166, 59, 23, 70, 1.05], tim: [640, 1.6, 0.95], hueco: 3.4, mec: [[30, 1300, 0.36], [90, 880, 0.4]], tam: 1, dur: 0.44 },
+    m4a1: { T: 0.56, chas: [3700, 6, 1.05], aire: [8300, 820, 15, 37, 1.1, 4.4], gol: [216, 82, 16, 42, 0.7], tim: [1700, 2.2, 0.62], mec: [[28, 2150, 0.22], [80, 1550, 0.26]], tam: 1, dur: 0.36 },
+    ar15: { T: 0.5, chas: [4600, 7, 1.2], aire: [10200, 1150, 12, 27, 1, 3.4], gol: [262, 104, 12, 30, 0.5], tim: [2700, 2.6, 0.85], hueco: 0.3, mec: [[24, 2900, 0.2], [62, 2050, 0.22]], tam: 1, dur: 0.32 },
+    m14: { T: 0.9, chas: [3100, 10, 1.1], aire: [8600, 520, 25, 60, 1.05, 4], gol: [200, 62, 24, 76, 0.8], tim: [1500, 1.4, 0.6], hueco: 0.36, mec: [[36, 1750, 0.28], [96, 1250, 0.32]], tam: 1, dur: 0.52 },
+    svd: { T: 0.95, chas: [2900, 15, 1.2], aire: [5900, 290, 42, 98, 1.2, 5.6], gol: [160, 47, 33, 116, 1.1], tim: [900, 1.2, 0.66], hueco: 0.4, mec: [[42, 1150, 0.28], [112, 800, 0.32]], tam: 2, dur: 0.72 },
+    awm: { T: 1.2, chas: [2900, 17, 1.25], aire: [8e3, 210, 58, 140, 1.25, 6.6], gol: [146, 40, 42, 160, 1.2], tim: [470, 1.1, 0.5], mec: [], tam: 2, dur: 0.95 },
+    barrett: { T: 1.7, chas: [1500, 19, 1.05], aire: [4700, 135, 84, 205, 1.45, 8.4], gol: [110, 30, 58, 250, 1.5], tim: [270, 1, 0.66], mec: [[104, 600, 0.34], [222, 440, 0.42]], tam: 2, dur: 1.25 },
+    m249: { T: 0.6, chas: [2900, 5, 0.85], aire: [6200, 600, 15, 36, 1.2, 5], gol: [178, 72, 16, 46, 0.95], tim: [860, 2.1, 0.95], hueco: 2.8, mec: [[25, 980, 0.46], [72, 720, 0.5]], tam: 1, dur: 0.36 }
+  };
+  var ms = (v) => v / 1e3;
+  function metal(R, f, dur = 0.09, roce = 1) {
+    const x = vacio(dur * 1.7), k = 1 + (R() - 0.5) * 0.06, l = [1, 1.51, 2.32, 2.76, 3.9, 5.4].map((m, i) => [f * m * k * (1 + (R() - 0.5) * 0.02), dur / (2.2 + i * 1.1), 0.5 / (1 + i * 0.7)]);
+    suma(x, modos(dur * 1.6, l, R));
+    const c = filtro(ruido(0.018, R), "banda", Math.min(9500, f * 3.2), 0.9);
+    return suma(x, decae(c, 4e-4, 35e-4), 2.4 * roce);
+  }
+  function tiro(id, i = 0) {
+    const q = TIROS[id], R = azar(7001 + i * 977 + id.length * 131 + id.charCodeAt(0) * 17 + id.charCodeAt(1)), v = (a) => 1 + (R() - 0.5) * a, x = vacio(q.dur);
+    const [hp, hc, hg] = q.chas, [a0, a1, at, ac, ag, ak] = q.aire, [g0, g1, gt, gc, gg] = q.gol, [tf, tq, tg] = q.tim;
+    suma(x, boca(ms(q.T) * v(0.12), 1.05), 1.5);
+    suma(x, decae(filtro(ruido(ms(hc) * 7, R), "alta", hp * v(0.1), 0.6), 2e-4, ms(hc) * v(0.2)), hg);
+    const fc = (t) => a1 + (a0 * v(0) - a1) * Math.exp(-t / ms(at));
+    let y = decae(filtro(filtro(ruido(q.dur, R), "baja", fc, 0.8), "alta", g1 * 1.6, 0.6), 6e-4, ms(ac) * v(0.12));
+    y = satura(por(y, () => 2.1), ak * 0.55);
+    suma(x, y, ag * 0.72);
+    suma(x, decae(filtro(ruido(q.dur, R), "banda", tf * v(0.05), tq), 8e-4, ms(ac) * 0.8), tg * 1.9);
+    suma(x, satura(decae(barrido(q.dur, g0 * v(0.06), g1, ms(gt)), 8e-4, ms(gc) * 0.34 * v(0.1)), 2.2), gg * 0.7);
+    suma(x, satura(por(decae(filtro(filtro(ruido(q.dur, R), "baja", (t) => g1 * 2 + g0 * 1.6 * Math.exp(-t / ms(gt)), 0.9), "alta", g1 * 0.7, 0.8), 15e-4, ms(gc) * 0.72 * v(0.12)), () => 5), 1.5), gg * 0.62);
+    const c = decae(barrido(q.dur, 290 + g1 * 1.6, 120 + g1 * 0.9, ms(gt) * 1.4), 6e-4, ms(gc) * 0.4);
+    for (let k = 0; k < c.length; k++) c[k] = Math.tanh(c[k] * 4 + 0.9) - 0.7163;
+    suma(x, c, gg * 0.42);
+    const s = filtro(Float32Array.from(x), "baja", 2400, 0.7);
+    suma(x, s, 0.26, ms(7.2 * v(0.16)));
+    filtro(x, "pico", tf, 0.9, 7);
+    filtro(x, "pico", tf * (q.hueco || 2.3), 1.1, -6);
+    por(x, (t) => 1 + 0.7 * Math.exp(-t / 7e-3));
+    satura(ajusta(x, 1), 1.7);
+    for (const [t, f, g] of q.mec) {
+      const p = vacio(0.1);
+      suma(p, metal(R, f * v(0.06), 0.05), 1);
+      suma(p, decae(filtro(ruido(0.05, R), "banda", f * 1.8, 0.9), 1e-3, 9e-3), 1.6);
+      suma(x, ajusta(p, 1), g * 0.62, ms(t * v(0.08)));
+    }
+    return ajusta(cierra(x), 0.94);
+  }
+  function lejos(tam, i = 0) {
+    const R = azar(4100 + tam * 97 + i * 31), g = [150, 108, 74][tam], d = [0.07, 0.12, 0.22][tam], x = vacio(d * 6 + 0.1);
+    for (let k = 0; k < 5; k++) {
+      const t = k * 0.011 * (0.6 + R()), b = decae(filtro(ruido(d * 4, R), "baja", (u) => 260 + (1500 - tam * 260) * Math.exp(-u / 0.03), 0.7), 3e-3 + k * 3e-3, d * (0.5 + k * 0.2));
+      suma(x, b, 0.9 / (1 + k), t);
+    }
+    suma(x, decae(barrido(d * 4, g * 1.8, g, 0.03), 4e-3, d * 0.22), 0.5);
+    suma(x, decae(filtro(ruido(d * 6, R), "baja", g * 2.4, 0.8), 6e-3, d * 0.8), 2.4);
+    return ajusta(cierra(satura(x, 1.4), 30), 0.9);
+  }
+  var LUGARES2 = {
+    campo: { seg: 2.2, cola: 0.16, f: [2600, 260, 0.5], d: 0.42, ecos: [[0.19, 0.42, 0.028], [0.36, 0.4, 0.045], [0.6, 0.34, 0.06], [0.93, 0.24, 0.08], [1.33, 0.15, 0.1]] },
+    bosque: { seg: 1.7, cola: 0.24, f: [2100, 330, 0.42], d: 0.85, ecos: [[0.045, 0.4, 0.02], [0.095, 0.42, 0.03], [0.17, 0.38, 0.045], [0.3, 0.3, 0.06], [0.52, 0.2, 0.08]] },
+    pueblo: { seg: 1.5, cola: 0.19, f: [4200, 420, 0.34], d: 0.6, ecos: [[0.034, 0.95, 6e-3], [0.061, 0.8, 8e-3], [0.088, 0.72, 0.01], [0.121, 0.55, 0.014], [0.18, 0.4, 0.02], [0.29, 0.28, 0.03], [0.46, 0.17, 0.045]] },
+    adentro: { seg: 0.7, cola: 0.095, f: [6200, 900, 0.12], d: 1.2, ecos: [[7e-3, 0.9, 2e-3], [0.013, 0.8, 3e-3], [0.021, 0.6, 4e-3], [0.034, 0.45, 6e-3]], sala: [92, 131, 176, 248] },
+    cantera: { seg: 2.6, cola: 0.36, f: [3600, 340, 0.6], d: 0.4, ecos: [[0.13, 0.95, 8e-3], [0.27, 0.72, 0.012], [0.42, 0.55, 0.018], [0.58, 0.4, 0.025], [0.86, 0.28, 0.035], [1.2, 0.18, 0.05]] }
+  };
+  function cola(lug) {
+    const L = LUGARES2[lug], S2 = [];
+    for (let c = 0; c < 2; c++) {
+      const R = azar(900 + c * 53 + lug.length * 7), x = vacio(L.seg), fc = (t) => L.f[1] + (L.f[0] - L.f[1]) * Math.exp(-t / L.f[2]);
+      suma(x, decae(ruido(L.seg, R), L.d > 1 ? 2e-3 : 0.02, L.cola), L.d);
+      L.ecos.forEach(([t, g, a], i) => {
+        const lado = i % 2 === c ? 1 : 0.45;
+        const k = Math.min(1, t * 1.1), b = a * (1 + k * 0.9);
+        suma(x, decae(ruido(Math.min(0.9, b * 7), R), a * (0.35 + k * 1.5), b), g * lado * 1.25 * (1 - k * 0.22), t * (1 + (R() - 0.5) * 0.05));
+      });
+      filtro(filtro(x, "baja", fc, 0.6), "baja", (t) => fc(t) * 1.6, 0.6);
+      if (L.sala) suma(x, modos(0.5, L.sala.map((f) => [f, 0.07, 0.16]), R));
+      filtro(x, "alta", 70, 0.7);
+      S2.push(cierra(x, 60));
+    }
+    const m = Math.max(...S2.map((s) => s.reduce((a, v) => Math.max(a, Math.abs(v)), 0)));
+    S2.forEach((s) => {
+      for (let i = 0; i < s.length; i++) s[i] *= 0.9 / m;
+    });
+    return S2;
+  }
+
+  // src/sonido/mundo.js
+  var semilla = (s) => {
+    let h = 7;
+    for (const c of s) h = Math.imul(h, 31) + c.charCodeAt(0) | 0;
+    return h;
+  };
+  var banda = (R, seg, f, q, at, d) => decae(filtro(ruido(seg, R), "banda", f, q), at, d);
+  var TACTO = {
+    g18c: { f: 2100, peso: 0.5, acc: "corredera" },
+    deagle: { f: 1350, peso: 0.85, acc: "corredera" },
+    mp5: { f: 1650, peso: 0.6, acc: "palanca" },
+    thompson: { f: 980, peso: 0.85, acc: "palanca", madera: 1 },
+    saiga: { f: 1050, peso: 0.95, acc: "palanca" },
+    aa12: { f: 640, peso: 1.1, acc: "palanca" },
+    ak47: { f: 1180, peso: 0.95, acc: "palanca", madera: 1 },
+    m4a1: { f: 1750, peso: 0.7, acc: "tirador" },
+    ar15: { f: 1950, peso: 0.65, acc: "tirador" },
+    m14: { f: 1300, peso: 0.9, acc: "palanca" },
+    svd: { f: 1080, peso: 0.9, acc: "palanca", madera: 1 },
+    awm: { f: 1480, peso: 0.9, acc: "cerrojo" },
+    barrett: { f: 690, peso: 1.35, acc: "palanca" },
+    m249: { f: 860, peso: 1.3, acc: "cinta" },
+    rpg7: { f: 520, peso: 1.4, acc: "tubo" },
+    remo: { f: 420, peso: 0.5, acc: "madera", madera: 1 }
+  };
+  function manos(id, seg) {
+    const q = TACTO[id], R = azar(semilla(id) + Math.round(seg * 991)), x = vacio(seg), P3 = q.peso, F = q.f;
+    const M3 = (t, k = 1, g = 0.4, d = 0.07) => suma(x, metal(R, F * k, d * (0.8 + P3 * 0.4)), g, t);
+    const roce = (t, d, a, b, g = 0.3) => suma(x, por(filtro(filtro(ruido(d, R), "banda", (u) => a + (b - a) * (u / d), 1.1), "alta", 300, 0.7), (u) => Math.sin(Math.PI * Math.min(1, u / d)) ** 0.7 * (0.75 + 0.25 * Math.sin(u * 900 + R()))), g, t);
+    const bulto = (t, g = 0.5, f = 150) => {
+      suma(x, decae(barrido(0.16, f * 1.7 / (0.6 + P3 * 0.4), f / (0.6 + P3 * 0.4), 0.018), 1e-3, 0.022 + 0.014 * P3), g * P3, t);
+      suma(x, decae(filtro(ruido(0.12, R), "baja", 900, 0.7), 8e-4, 0.014), g * 1.3 * P3, t);
+    };
+    const tabla = (t, g = 0.3) => q.madera && suma(x, modos(0.12, [[310, 0.018, 0.6], [520, 0.012, 0.5], [910, 7e-3, 0.35]], R), g, t);
+    const tela = (t, d = 0.16, g = 0.12) => suma(x, por(filtro(filtro(ruido(d, R), "banda", (u) => 700 + 2400 * Math.sin(Math.PI * u / d), 0.6), "alta", 500, 0.7), (u) => Math.sin(Math.PI * Math.min(1, u / d)) * (0.6 + 0.4 * Math.sin(u * 160 + R() * 6))), g, t);
+    return { x, R, M: M3, roce, bulto, tabla, tela, q, sale: (p = 0.8) => ajusta(cierra(x), p) };
+  }
+  function accion(m, t, k = 1) {
+    const { M: M3, roce, bulto, tabla, R, x, q } = m;
+    return {
+      corredera: () => {
+        roce(t, 0.07 * k, 1800, 4200, 0.3);
+        M3(t + 0.065 * k, 1.25, 0.3, 0.04);
+        roce(t + 0.13 * k, 0.045 * k, 4200, 1900, 0.4);
+        M3(t + 0.17 * k, 0.9, 0.62, 0.07);
+        bulto(t + 0.17 * k, 0.4, 210);
+        return 0.25 * k;
+      },
+      palanca: () => {
+        M3(t, 1.6, 0.16, 0.03);
+        roce(t + 0.01, 0.1 * k, 1100, 3e3, 0.36);
+        M3(t + 0.1 * k, 1.12, 0.42, 0.05);
+        bulto(t + 0.1 * k, 0.22, 170);
+        roce(t + 0.17 * k, 0.05 * k, 3300, 1100, 0.44);
+        M3(t + 0.215 * k, 0.82, 0.75, 0.1);
+        bulto(t + 0.215 * k, 0.6, 140);
+        tabla(t + 0.217 * k, 0.35);
+        return 0.33 * k;
+      },
+      tirador: () => {
+        roce(t, 0.085 * k, 1700, 3800, 0.34);
+        M3(t + 0.08 * k, 1.3, 0.34, 0.04);
+        M3(t + 0.15 * k, 0.86, 0.72, 0.09);
+        suma(x, modos(0.24, [[q.f * 1.42, 0.05, 0.1], [q.f * 1.45, 0.045, 0.08]], R), 0.8, t + 0.15 * k);
+        bulto(t + 0.15 * k, 0.45, 165);
+        return 0.27 * k;
+      },
+      cerrojo: () => {
+        M3(t, 1.35, 0.5, 0.04);
+        roce(t + 0.045 * k, 0.12 * k, 1300, 3100, 0.34);
+        M3(t + 0.165 * k, 1.05, 0.5, 0.06);
+        bulto(t + 0.165 * k, 0.26, 180);
+        roce(t + 0.29 * k, 0.11 * k, 3e3, 1200, 0.36);
+        M3(t + 0.4 * k, 0.92, 0.5, 0.06);
+        M3(t + 0.45 * k, 0.74, 0.7, 0.09);
+        bulto(t + 0.45 * k, 0.5, 150);
+        return 0.56 * k;
+      },
+      cinta: () => {
+        bulto(t, 0.6, 120);
+        M3(t, 0.75, 0.4, 0.09);
+        for (let i = 0; i < 8; i++) M3(t + (0.09 + i * 0.03 * (0.8 + R() * 0.4)) * k, 2.6 + R() * 1.2, 0.13, 0.025);
+        roce(t + 0.34 * k, 0.1 * k, 1500, 700, 0.4);
+        M3(t + 0.43 * k, 0.8, 0.8, 0.12);
+        bulto(t + 0.43 * k, 0.75, 110);
+        return 0.58 * k;
+      },
+      tubo: () => {
+        bulto(t, 0.6, 90);
+        suma(x, modos(0.5, [[186, 0.09, 0.5], [372, 0.06, 0.25], [548, 0.04, 0.16]], R), 0.55, t);
+        roce(t + 0.05 * k, 0.25 * k, 420, 760, 0.36);
+        M3(t + 0.32 * k, 1, 0.5, 0.12);
+        bulto(t + 0.32 * k, 0.6, 100);
+        return 0.5 * k;
+      },
+      madera: () => {
+        suma(x, modos(0.2, [[318, 0.03, 0.6], [702, 0.018, 0.4], [1240, 0.01, 0.25]], R), 0.8, t);
+        bulto(t, 0.3, 190);
+        return 0.16;
+      }
+    }[q.acc]();
+  }
+  function sacar(id) {
+    const m = manos(id, 0.75);
+    m.tela(0, 0.15, 0.28);
+    m.bulto(0.085, 0.4, 170);
+    m.tabla(0.085, 0.3);
+    accion(m, 0.11, 0.72);
+    return m.sale(0.7);
+  }
+  function agarrar(id) {
+    const m = manos(id, 0.95);
+    m.tela(0, 0.13, 0.24);
+    m.bulto(0.09, 0.7, 150);
+    m.M(0.092, 0.7, 0.3, 0.05);
+    m.tabla(0.092, 0.5);
+    accion(m, 0.16, 1);
+    return m.sale(0.8);
+  }
+  function recargar(id, T2) {
+    const m = manos(id, T2 + 0.12), { M: M3, roce, bulto, tabla, tela, q, x, R } = m;
+    tela(0.01, 0.2, 0.2);
+    if (q.acc === "cinta") {
+      M3(T2 * 0.07, 1.2, 0.4);
+      roce(T2 * 0.09, 0.2, 700, 1500, 0.34);
+      bulto(T2 * 0.17, 0.7, 110);
+      M3(T2 * 0.17, 0.7, 0.4, 0.1);
+      bulto(T2 * 0.36, 0.7, 120);
+      for (let i = 0; i < 26; i++) M3(T2 * 0.42 + i * T2 * 0.0125 * (0.8 + R() * 0.4), 2.4 + R() * 1.6, 0.12, 0.022);
+      bulto(T2 * 0.76, 1, 105);
+      M3(T2 * 0.76, 0.72, 0.7, 0.12);
+      accion(m, T2 * 0.86, 0.9);
+    } else if (q.acc === "tubo") {
+      tela(T2 * 0.12, 0.3, 0.25);
+      roce(T2 * 0.3, T2 * 0.26, 260, 720, 0.6);
+      suma(x, modos(0.6, [[172, 0.1, 0.6], [344, 0.07, 0.3], [505, 0.05, 0.2]], R), 0.7, T2 * 0.56);
+      bulto(T2 * 0.56, 1, 85);
+      M3(T2 * 0.57, 0.95, 0.5, 0.12);
+      roce(T2 * 0.66, 0.12, 900, 1500, 0.24);
+      M3(T2 * 0.86, 1.5, 0.5, 0.05);
+    } else {
+      const g = q.peso;
+      M3(T2 * 0.09, 1.5, 0.34, 0.03);
+      roce(T2 * 0.1, 0.09, 2600, 1100, 0.34);
+      bulto(T2 * 0.13, 0.25 * g, 210);
+      tela(T2 * 0.24, 0.24, 0.22);
+      if (id === "m4a1" || id === "ar15" || id === "g18c") suma(x, modos(0.14, [[680, 0.014, 0.4], [1460, 0.01, 0.3]], R), 0.35, T2 * 0.42);
+      M3(T2 * 0.5, 1.9, 0.18, 0.02);
+      roce(T2 * 0.505, 0.07, 1200, 2700, 0.32);
+      M3(T2 * 0.505 + 0.075, 0.95, 0.72, 0.07);
+      bulto(T2 * 0.505 + 0.075, 0.75, 160);
+      tabla(T2 * 0.505 + 0.077, 0.35);
+      const d = id === "awm" ? 0.56 : 0.33, k = Math.min(1.1, T2 * 0.26 / d);
+      accion(m, T2 * 0.73, k);
+    }
+    return m.sale(0.72);
+  }
+  function cerrojo(id) {
+    const m = manos(id, 0.75);
+    accion(m, 0, 1.05);
+    return m.sale(0.6);
+  }
+  function clic() {
+    const R = azar(71), x = vacio(0.09);
+    suma(x, metal(R, 2300, 0.03), 0.6);
+    suma(x, metal(R, 1500, 0.04), 0.5, 0.012);
+    return ajusta(cierra(x), 0.6);
+  }
+  function apuntar(sube) {
+    const R = azar(sube ? 81 : 82), x = vacio(0.2);
+    suma(x, por(filtro(ruido(0.15, R), "banda", (u) => sube ? 900 + u * 9e3 : 2200 - u * 8e3, 0.8), (u) => Math.sin(Math.PI * Math.min(1, u / 0.15))), 0.6);
+    suma(x, metal(R, 1900, 0.025), 0.12, 0.1);
+    return ajusta(cierra(x), 0.5);
+  }
+  function vaina(tipo, duro, i) {
+    const R = azar(500 + tipo * 41 + i * 7 + duro * 3), x = vacio(duro ? 0.6 : 0.2), f = [5600, 4700, 3300, 880][tipo] * (0.95 + R() * 0.1);
+    let t = 0, g = 1, paso3 = [0.15, 0.17, 0.21, 0.13][tipo];
+    for (let k = 0; k < (duro ? 5 : 1); k++) {
+      if (tipo === 3) {
+        suma(x, modos(0.08, [[f, 0.012, 0.7], [f * 1.9, 7e-3, 0.4]], R), g, t);
+        suma(x, banda(R, 0.03, 2600, 0.8, 3e-4, 4e-3), g * 1.4, t);
+      } else {
+        suma(x, modos(0.3, [[f, 0.045, 0.5], [f * 1.12, 0.036, 0.35], [f * 1.94, 0.02, 0.22], [f * 2.8, 0.016, 0.3]], R), g, t);
+        suma(x, banda(R, 0.02, 7e3, 0.7, 2e-4, 16e-4), g * 1.3, t);
+      }
+      t += paso3 * (0.85 + R() * 0.3);
+      g *= 0.44;
+      paso3 *= 0.5;
+    }
+    if (!duro) {
+      filtro(x, "baja", 2400, 0.7);
+      suma(x, banda(R, 0.1, 1500, 0.6, 2e-3, 0.02), 0.5);
+    }
+    return ajusta(cierra(x), 0.6);
+  }
+  function latigazo(i) {
+    const R = azar(610 + i), x = vacio(0.22), n = Math.round(SR * (22e-5 + R() * 1e-4));
+    for (let k = 0; k < n; k++) x[4 + k] = 1 - 2 * k / n;
+    suma(x, decae(filtro(ruido(0.03, R), "alta", 3600, 0.7), 1e-4, 22e-4), 1.1);
+    suma(x, decae(filtro(ruido(0.2, R), "banda", (t) => 3400 * Math.exp(-t / 0.05) + 900, 0.8), 1e-3, 0.03), 0.65);
+    suma(x, x.slice(0, 2e3), 0.3, 7e-3 + R() * 4e-3);
+    return ajusta(cierra(x), 0.85);
+  }
+  function zumbido(i) {
+    const R = azar(640 + i), d = 0.24, x = vacio(d + 0.05), c = 0.09;
+    const f = (t) => 1500 + 1100 * (1 - Math.tanh((t - c) * 34)) * 0.5;
+    suma(x, por(filtro(ruido(d, R), "banda", f, 3.2), (t) => Math.exp(-(((t - c) / 0.045) ** 2))), 1);
+    return ajusta(cierra(x), 0.6);
+  }
+  function rebote(i) {
+    const R = azar(670 + i), d = 0.5, x = vacio(d), f0 = 2600 + R() * 1500;
+    let p = 0;
+    const y = vacio(d);
+    for (let k = 0; k < y.length; k++) {
+      const t = k / SR;
+      p += 2 * Math.PI * (f0 * Math.exp(-t * 2.1) * (1 + 0.012 * Math.sin(t * 260))) / SR;
+      y[k] = Math.sin(p) * 0.6 + Math.sin(p * 2.03) * 0.2;
+    }
+    suma(x, decae(y, 4e-3, 0.11), 0.5);
+    suma(x, decae(filtro(ruido(d, R), "banda", (t) => f0 * Math.exp(-t * 2.1), 6), 3e-3, 0.09), 1.2);
+    return ajusta(cierra(x), 0.5);
+  }
+  function impacto(que, i = 0) {
+    const R = azar(700 + semilla(que) % 997 + i * 13), x = vacio({ chapa: 0.7, agua: 0.5, madera: 0.26, piedra: 0.3, gente: 0.2, tierra: 0.26 }[que]), v = (a) => 1 + (R() - 0.5) * a;
+    ({
+      tierra: () => {
+        suma(x, decae(filtro(ruido(0.2, R), "baja", (t) => 300 + 2600 * Math.exp(-t / 0.012), 0.7), 6e-4, 0.026), 1.2);
+        suma(x, decae(barrido(0.12, 170 * v(0.2), 75, 0.02), 1e-3, 0.024), 0.8);
+        for (let k = 0; k < 9; k++) suma(x, banda(R, 0.02, 2200 + R() * 2600, 1, 4e-4, 3e-3), 0.35 * R(), 0.03 + R() * 0.16);
+      },
+      madera: () => {
+        suma(x, modos(0.24, [[270 * v(0.2), 0.03, 0.7], [610 * v(0.2), 0.02, 0.6], [1180 * v(0.2), 0.012, 0.5], [2250 * v(0.2), 6e-3, 0.4]], R), 0.8);
+        suma(x, banda(R, 0.06, 3e3, 0.6, 3e-4, 7e-3), 1.6);
+        for (let k = 0; k < 6; k++) suma(x, banda(R, 0.012, 3400 + R() * 2500, 1.2, 2e-4, 18e-4), 0.7 * R(), 0.01 + R() * 0.07);
+      },
+      chapa: () => {
+        const f = 340 * v(0.4);
+        suma(x, modos(0.65, [1, 1.59, 2.14, 2.65, 3.16, 4.06, 5.4, 6.8].map((m, k) => [f * m * v(0.05), 0.12 / (1 + k * 0.42), 0.55 / (1 + k * 0.3)]), R), 0.7);
+        suma(x, banda(R, 0.04, 4300, 0.6, 2e-4, 45e-4), 2.2);
+      },
+      piedra: () => {
+        suma(x, banda(R, 0.05, 5200, 0.6, 1e-4, 4e-3), 2.4);
+        suma(x, modos(0.08, [[1900 * v(0.3), 7e-3, 0.5], [3300 * v(0.3), 5e-3, 0.4]], R), 0.6);
+        suma(x, decae(filtro(ruido(0.12, R), "baja", 900, 0.7), 4e-4, 0.014), 0.9);
+        for (let k = 0; k < 12; k++) suma(x, banda(R, 0.01, 4200 + R() * 4e3, 1.5, 2e-4, 13e-4), 0.6 * R(), 0.02 + R() * R() * 0.24);
+      },
+      agua: () => {
+        suma(x, decae(filtro(ruido(0.3, R), "banda", (t) => 900 + 2600 * (t / 0.3), 0.6), 3e-3, 0.07), 1.1);
+        suma(x, decae(barrido(0.2, 420 * v(0.3), 130, 0.03), 2e-3, 0.03), 0.7);
+        for (let k = 0; k < 7; k++) {
+          const f = 600 + R() * 1500, b = vacio(0.05);
+          let p = 0;
+          for (let n = 0; n < b.length; n++) {
+            p += 2 * Math.PI * f * (1 + n / b.length * 0.7) / SR;
+            b[n] = Math.sin(p);
+          }
+          suma(x, decae(b, 3e-3, 0.012), 0.2 * R(), 0.08 + R() * 0.3);
+        }
+      },
+      gente: () => {
+        suma(x, decae(filtro(ruido(0.16, R), "baja", (t) => 260 + 1700 * Math.exp(-t / 9e-3), 0.9), 8e-4, 0.02), 1.4);
+        suma(x, decae(barrido(0.1, 190 * v(0.2), 80, 0.016), 1e-3, 0.02), 0.9);
+        suma(x, banda(R, 0.04, 2100, 0.8, 6e-4, 6e-3), 0.5);
+      }
+    })[que]();
+    return ajusta(cierra(satura(x, 1.2)), 0.85);
+  }
+  function paso(suelo, i = 0) {
+    const R = azar(800 + semilla(suelo) % 983 + i * 17), x = vacio(suelo === "agua" ? 0.42 : 0.26), v = (a) => 1 + (R() - 0.5) * a, talon = (g, f = 95) => suma(x, decae(filtro(ruido(0.12, R), "baja", f * 3 * v(0.2), 0.8), 2e-3, 0.016), g), grano = (n, f, a, d, g, seg = 0.13) => {
+      for (let k = 0; k < n; k++) {
+        const t = R() * seg;
+        suma(x, banda(R, 0.02, f * (0.7 + R() * 0.7), 1, 8e-4, d), g * (0.4 + R() * 0.6) * Math.exp(-(((t - seg * 0.45) / (seg * 0.35)) ** 2)), t + a);
+      }
+    };
+    ({
+      pasto: () => {
+        talon(1.1);
+        suma(x, por(filtro(filtro(ruido(0.17, R), "banda", 2600 * v(0.2), 0.5), "alta", 900, 0.7), (t) => Math.sin(Math.PI * Math.min(1, t / 0.17)) ** 1.4), 0.42);
+        grano(9, 3600, 0.01, 3e-3, 0.35);
+      },
+      arena: () => {
+        talon(0.7, 80);
+        suma(x, por(filtro(ruido(0.2, R), "banda", (t) => 1900 - 3500 * t, 0.6), (t) => Math.sin(Math.PI * Math.min(1, t / 0.2)) ** 1.8), 0.75);
+        grano(16, 2600, 0, 22e-4, 0.22, 0.18);
+      },
+      madera: () => {
+        suma(x, modos(0.2, [[118 * v(0.12), 0.03, 0.9], [232 * v(0.12), 0.022, 0.6], [415 * v(0.15), 0.013, 0.4], [880 * v(0.2), 6e-3, 0.25]], R), 0.8);
+        suma(x, banda(R, 0.05, 1700, 0.7, 8e-4, 8e-3), 0.7);
+        if (i % 3 === 2) suma(x, por(barrido(0.12, 560, 640, 0.05), (t) => 0.5 * Math.sin(Math.PI * Math.min(1, t / 0.12)) * (0.6 + 0.4 * Math.sin(t * 700))), 0.12, 0.05);
+      },
+      piedra: () => {
+        talon(0.9, 130);
+        suma(x, banda(R, 0.05, 3e3 * v(0.2), 0.7, 6e-4, 7e-3), 1.2);
+        grano(6, 4600, 0.02, 2e-3, 0.4, 0.09);
+      },
+      chapa: () => {
+        suma(x, modos(0.25, [[205 * v(0.1), 0.045, 0.6], [338 * v(0.1), 0.035, 0.5], [566 * v(0.1), 0.025, 0.4], [940 * v(0.1), 0.014, 0.3]], R), 0.8);
+        suma(x, banda(R, 0.04, 2600, 0.7, 5e-4, 6e-3), 0.8);
+      },
+      agua: () => {
+        suma(x, por(filtro(ruido(0.34, R), "banda", (t) => 700 + 3e3 * t, 0.6), (t) => Math.min(1, t / 0.03) * Math.exp(-t / 0.09)), 1.1);
+        talon(0.6);
+        grano(10, 1500, 0.05, 7e-3, 0.35, 0.28);
+      }
+    })[suelo]();
+    return ajusta(cierra(x), 0.7);
+  }
+  function explosion(i = 0) {
+    const R = azar(900 + i), d = 2.6, x = vacio(d);
+    suma(x, decae(filtro(ruido(0.2, R), "alta", 1400, 0.6), 3e-4, 0.02), 1.1);
+    let y = decae(filtro(ruido(d, R), "baja", (t) => 110 + 6200 * Math.exp(-t / 0.07) + 700 * Math.exp(-t / 0.5), 0.8), 1e-3, 0.3);
+    y = satura(por(y, () => 3.2), 3.6);
+    suma(x, y, 1);
+    suma(x, satura(decae(barrido(1.4, 105, 30, 0.12), 2e-3, 0.26), 2.4), 0.95);
+    suma(x, por(filtro(ruido(d, R), "baja", 150, 0.8), (t) => 4 * Math.exp(-t / 0.55) * (0.7 + 0.3 * Math.sin(t * 23))), 0.5);
+    for (let k = 0; k < 34; k++) {
+      const t = 0.18 + R() * R() * 1.7;
+      suma(x, banda(R, 0.03, 900 + R() * 3600, 1.1, 6e-4, 4e-3 + R() * 6e-3), 0.3 * R() * Math.exp(-t * 0.8), t);
+    }
+    return ajusta(cierra(satura(ajusta(x, 1), 1.8), 80), 0.96);
+  }
+  function cohete() {
+    const R = azar(931), d = 1.3, x = vacio(d);
+    suma(x, decae(filtro(ruido(0.3, R), "baja", (t) => 300 + 5200 * Math.exp(-t / 0.03), 0.8), 8e-4, 0.07), 1.8);
+    suma(x, satura(decae(barrido(0.4, 150, 52, 0.05), 1e-3, 0.09), 2), 0.9);
+    suma(x, por(filtro(ruido(d, R), "banda", (t) => 700 + 2100 * Math.min(1, t / 0.35), 0.6), (t) => Math.min(1, t / 0.12) * Math.exp(-Math.max(0, t - 0.2) / 0.28)), 1.5, 0.03);
+    return ajusta(cierra(satura(x, 1.6), 60), 0.92);
+  }
+  function bucle(x, cruce = 0.25) {
+    const n = Math.round(cruce * SR), m = x.length - n, y = new Float32Array(m);
+    y.set(x.subarray(0, m));
+    for (let i = 0; i < n; i++) {
+      const k = i / n;
+      y[i] = x[i] * Math.sqrt(k) + x[m + i] * Math.sqrt(1 - k);
+    }
+    return y;
+  }
+  var MOTORES = { catanga: { hz: 46, cil: 4, res: [[92, 0.02, 1], [188, 0.013, 0.8], [410, 7e-3, 0.5], [930, 3e-3, 0.3]], aire: 0.12, falla: 0.16 }, chicharra: { hz: 62, cil: 1, res: [[176, 0.011, 1], [420, 8e-3, 0.9], [1150, 45e-4, 0.7], [2500, 2e-3, 0.45]], aire: 0.2, falla: 0.08 }, chalana: { hz: 21, cil: 2, res: [[74, 0.026, 1], [148, 0.018, 0.7], [365, 9e-3, 0.55], [780, 4e-3, 0.3]], aire: 0.1, falla: 0.22 } };
+  function motor(tipo) {
+    const q = MOTORES[tipo], R = azar(1e3 + q.hz), n = Math.round(q.hz * 1.6 / q.cil) * q.cil, per = Math.round(SR / q.hz), L = n * per, x = new Float32Array(L), cil2 = Array.from({ length: q.cil }, () => [1 + (R() - 0.5) * q.falla * 2, 1 + (R() - 0.5) * 0.06]);
+    for (let k = 0; k < n; k++) {
+      const [g, f] = cil2[k % q.cil], s = modos(0.12, q.res.map(([a, d, v]) => [a * f * (1 + (R() - 0.5) * 0.02), d, v]), null), o = k * per + Math.round((R() - 0.5) * per * 0.05), u = decae(filtro(ruido(0.03, R), "banda", 1500, 0.6), 5e-4, 5e-3);
+      const gg = g * (1 + (R() - 0.5) * q.falla);
+      for (let i = 0; i < s.length; i++) x[(o + i + L) % L] += (s[i] + (u[i] || 0) * q.aire * 6) * gg;
+    }
+    return ajusta(satura(ajusta(x, 1), 2.2), 0.8);
+  }
+  function mar(c) {
+    const R = azar(1100 + c), d = 11.5, x = vacio(d / 2), y = filtro(ruido(d / 2, R), "baja", 1040, 0.6), z = filtro(ruido(d / 2, R), "banda", 4600, 0.4), o = [0.6, 3.1, 5.9, 8.4].map((t) => [t + c * 0.35 + R() * 0.4, 0.7 + R() * 0.5]);
+    const olas = (t) => {
+      let w = 0, e = 0;
+      for (const [a2, g] of o) {
+        let u = t - a2;
+        if (u < -1) u += d - 0.5;
+        w += g * (u < 0 ? 0 : u < 0.9 ? (u / 0.9) ** 2 : Math.exp(-(u - 0.9) / 0.8));
+        const s = u - 0.8;
+        e += g * (s < 0 ? 0 : s < 0.35 ? s / 0.35 : Math.exp(-(s - 0.35) / 1.05));
+      }
+      return [w, e];
+    };
+    let a = olas(0), b = a;
+    for (let i = 0; i < x.length; i++) {
+      const k = (i & 127) / 128;
+      if (!(i & 127)) {
+        a = b;
+        b = olas((i + 128) / SR * 2);
+      }
+      x[i] = y[i] * (0.35 + (a[0] + (b[0] - a[0]) * k) * 1.5) + z[i] * (0.03 + (a[1] + (b[1] - a[1]) * k) * 0.5);
+    }
+    return ajusta(bucle(x, 0.25), 0.8);
+  }
+  function lluvia(c, techo) {
+    const R = azar(1200 + c + techo * 50), d = 3.5, x = vacio(d);
+    suma(x, filtro(filtro(ruido(d, R), "alta", techo ? 500 : 2400, 0.6), "baja", techo ? 3200 : 9e3, 0.6), 0.25);
+    for (let k = 0; k < (techo ? 520 : 300); k++) {
+      const f = techo ? 700 + R() * 1500 : 2600 + R() * 4500;
+      suma(x, modos(0.03, [[f, techo ? 4e-3 : 16e-4, 1], [f * 1.7, 2e-3, 0.5]], R), 0.05 + R() * R() * 0.5, R() * (d - 0.05));
+    }
+    return ajusta(bucle(x, 0.3), 0.7);
+  }
+  function trueno(i = 0) {
+    const R = azar(1300 + i), d = 2.75, x = vacio(d);
+    let t = 0;
+    for (let k = 0; k < 13; k++) {
+      const g = (k < 3 ? 1 : 0.7) * Math.exp(-t * 0.4) * (0.5 + R() * 0.7), a = 0.06 + R() * 0.26;
+      suma(x, decae(filtro(ruido(0.8, R), "baja", (u) => 140 + (1800 * Math.exp(-t) + 320) * Math.exp(-u / 0.07), 0.7), 5e-3 + t * 0.015, (a + 0.1) / 2), g * 2, t / 2);
+      t += 0.05 + R() * 0.38;
+    }
+    return ajusta(cierra(satura(ajusta(x, 1), 1.6), 150), 0.9);
+  }
+  function sirena() {
+    const N3 = 2048, tabla = (p) => {
+      const x2 = new Float32Array(N3 + 1);
+      for (let i = 0; i <= N3; i++) {
+        let s = 0;
+        for (let h = 1; h < 14; h++) s += Math.sin(2 * Math.PI * i * h / N3) / h ** p;
+        x2[i] = s;
+      }
+      return x2;
+    }, SUAVE = tabla(1.9), DURA = tabla(1.25);
+    const R = azar(1400), d = 2.6, x = vacio(d), y = vacio(0.85);
+    for (const [f, g] of [[98, 1], [147.6, 0.7]]) {
+      let p = 0;
+      for (let i = 0; i < y.length; i++) {
+        const t = i / SR * 2, k = Math.min(1, t / 0.16);
+        p += f * (0.94 + 0.06 * k + (t > 1.45 ? -(t - 1.45) * 0.25 : 0)) / SR * 2;
+        p -= Math.floor(p);
+        const n = p * N3 | 0;
+        y[i] += (SUAVE[n] + (DURA[n] - SUAVE[n]) * k) * k * Math.min(1, (1.7 - t) / 0.22) * g;
+      }
+    }
+    suma(y, por(filtro(ruido(0.85, R), "banda", 1e3, 0.7), (t) => Math.min(1, t / 0.05) * Math.min(1, (0.85 - t) / 0.1)), 0.22);
+    for (const t of [0.01, 1]) suma(x, y, 0.4, t);
+    const seco = Float32Array.from(x);
+    for (const [t, g, f] of [[0.155, 0.3, 1800], [0.33, 0.2, 1300], [0.575, 0.12, 900]]) suma(x, filtro(Float32Array.from(seco), "baja", f, 0.7), g, t);
+    return ajusta(cierra(satura(ajusta(x, 1), 1.5), 100), 0.8);
+  }
+
   // src/vista/sonido.js
+  var HAZ = {
+    tiro: (id, i) => tiro(id, +i),
+    lejos: (k, i) => lejos(+k, +i),
+    cola: (l) => cola(l).map(mitad),
+    sacar: (id) => sacar(id),
+    agarrar: (id) => agarrar(id),
+    recargar: (id) => recargar(id, ARMAS[id].recarga),
+    cerrojo: (id) => cerrojo(id),
+    clic: () => clic(),
+    apuntar: (k) => apuntar(+k),
+    vaina: (k, d, i) => vaina(+k, +d, +i),
+    latigazo: (i) => latigazo(+i),
+    zumbido: (i) => zumbido(+i),
+    rebote: (i) => rebote(+i),
+    impacto: (q, i) => impacto(q, +i),
+    paso: (q, i) => paso(q, +i),
+    explosion: (i) => explosion(+i),
+    cohete: () => cohete(),
+    motor: (k) => motor(k),
+    mar: () => [0, 1].map((c) => mar(c)),
+    lluvia: (k) => [0, 1].map((c) => mitad(lluvia(c, +k))),
+    trueno: (i) => trueno(+i),
+    sirena: () => sirena()
+  };
+  var MEDIO = /* @__PURE__ */ new Set(["cola", "mar", "lluvia", "trueno", "sirena"]);
+  var VARIAS = { tiro: 3, lejos: 3, impacto: 3, paso: 4, vaina: 2, latigazo: 3, zumbido: 2, rebote: 3, explosion: 2, trueno: 2 };
+  var VOL = { g18c: 0.6, mp5: 0.58, thompson: 0.68, deagle: 0.84, saiga: 0.98, aa12: 0.84, ak47: 0.8, m4a1: 0.74, ar15: 0.74, m14: 0.82, svd: 0.92, awm: 1.02, barrett: 1.12, m249: 0.76, rpg7: 0.9 };
+  var VAINA = { pistola: 0, m556: 1, m762: 1, magnum: 2, cartuchos: 3 };
+  var LENTA = /* @__PURE__ */ new Set(["g18c", "deagle", "mp5", "thompson"]);
+  var al = (a) => 1 + (Math.random() - 0.5) * a;
   var Sonido = class {
     constructor() {
       this.on = true;
+      this.vol = 1;
       this.ctx = null;
       this.oido = { x: 0, y: 0, z: 0, yaw: 0 };
       this.rec = {};
+      this.crudo = /* @__PURE__ */ new Map();
+      this.bufs = /* @__PURE__ */ new Map();
+      this.voces = [];
+      this.colas = {};
+      this.ult = {};
+      this.tope = 28;
+      this.lugarAqui = "campo";
+      this.tapa = null;
+      this.fila = [];
+      this.precalienta();
     }
+    // ---------- Banco: los sonidos se cocinan de a uno, en ratos libres ----------
+    precalienta() {
+      const v = (k, ...a) => {
+        for (let i = 0; i < (VARIAS[k] || 1); i++) this.fila.push([k, ...a, ...VARIAS[k] ? [i] : []].join(":"));
+      }, S2 = ["pasto", "arena", "madera", "piedra", "chapa", "agua"];
+      this.fila.push("mar", "cola:campo", "cola:pueblo");
+      for (const s of S2) v("paso", s);
+      for (const id in TIROS) v("tiro", id);
+      for (const l of ["bosque", "adentro", "cantera"]) this.fila.push("cola:" + l);
+      for (const k of [0, 1, 2]) v("lejos", k);
+      for (const id in TACTO) if (id !== "remo") this.fila.push("agarrar:" + id);
+      for (const s of ["tierra", "madera", "chapa", "piedra", "agua", "gente"]) v("impacto", s);
+      v("latigazo");
+      v("zumbido");
+      v("rebote");
+      v("explosion");
+      this.fila.push("cohete", "clic", "apuntar:0", "apuntar:1", "cerrojo:awm", "sirena", "motor:catanga", "motor:chicharra", "motor:chalana");
+      for (const id in TACTO) this.fila.push("sacar:" + id);
+      for (const k of [0, 1, 2, 3]) for (const d of [0, 1]) v("vaina", k, d);
+      v("trueno");
+      this.fila.push("lluvia:0", "lluvia:1");
+      const paso3 = () => {
+        const t = performance.now();
+        while (this.fila.length && performance.now() - t < 6) this.cruda(this.fila.shift());
+        if (this.fila.length) setTimeout(paso3, this.ctx ? 40 : 12);
+        else this.andando = false;
+      };
+      this.andando = true;
+      this.tanda = paso3;
+      setTimeout(paso3, 300);
+    }
+    pide(k) {
+      if (this.bufs.has(k) || this.crudo.has(k)) return;
+      const i = this.fila.indexOf(k);
+      if (i >= 0) this.fila.splice(i, 1);
+      this.fila.unshift(k);
+      if (!this.andando) {
+        this.andando = true;
+        setTimeout(this.tanda, 20);
+      }
+    }
+    cruda(k) {
+      if (!this.crudo.has(k) && !this.bufs.has(k)) {
+        const [q, ...a] = k.split(":");
+        this.crudo.set(k, HAZ[q](...a));
+      }
+      return this.crudo.get(k);
+    }
+    buf(k) {
+      let b = this.bufs.get(k);
+      if (b) return b;
+      const x = this.cruda(k), C4 = Array.isArray(x) ? x : [x];
+      b = this.ctx.createBuffer(C4.length, C4[0].length, MEDIO.has(k.split(":")[0]) ? SR / 2 : SR);
+      C4.forEach((c, i) => b.getChannelData(i).set(c));
+      this.bufs.set(k, b);
+      this.crudo.delete(k);
+      return b;
+    }
+    // Una variante distinta de la anterior, para que no canse.
+    vari(k) {
+      const n = VARIAS[k.split(":")[0]], u = this.ult[k] ?? -1;
+      let i = Math.floor(Math.random() * (n - (u >= 0 ? 1 : 0)));
+      if (u >= 0 && i >= u) i++;
+      this.ult[k] = i;
+      return k + ":" + i;
+    }
+    // ---------- Mezcla ----------
     arrancar() {
       if (this.ctx) {
-        this.ctx.resume?.();
+        if (!this.quieto && this.ctx.state !== "running") this.ctx.resume?.();
         return;
       }
       const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
       if (!AC) return;
-      const c = this.ctx = new AC();
-      this.sal = c.createGain();
-      this.sal.gain.value = this.on ? 0.8 : 0;
-      const k = c.createDynamicsCompressor();
-      k.threshold.value = -14;
-      k.ratio.value = 5;
-      this.sal.connect(k).connect(c.destination);
+      const c = this.ctx = new AC({ latencyHint: "interactive" }), G2 = (v, a) => {
+        const g = c.createGain();
+        g.gain.value = v;
+        if (a) g.connect(a);
+        return g;
+      };
+      const fin = c.createWaveShaper(), cu = new Float32Array(2049);
+      for (let i = 0; i < 2049; i++) {
+        const x = (i / 1024 - 1) * 2, a = Math.abs(x);
+        cu[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.28 * Math.tanh((a - 0.7) / 0.28));
+      }
+      fin.curve = cu;
+      fin.connect(c.destination);
+      const pre = G2(0.5, fin), post = G2(0.849, pre), k = c.createDynamicsCompressor();
+      k.threshold.value = -2.5;
+      k.knee.value = 0;
+      k.ratio.value = 20;
+      k.attack.value = 1e-3;
+      k.release.value = 0.1;
+      k.connect(post);
+      this.sal = G2(this.nivel(), k);
+      this.oreja = c.createBiquadFilter();
+      this.oreja.type = "lowpass";
+      this.oreja.frequency.value = 2e4;
+      this.oreja.Q.value = 0.4;
+      this.oreja.connect(this.sal);
+      this.b = { arma: G2(1, this.oreja), mundo: G2(1, this.oreja), manos: G2(0.85, this.oreja), ambiente: G2(1, this.oreja), ui: G2(1, this.sal) };
       const n = c.sampleRate * 2, b = this.ruido = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
       for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-      const capa = (tipo, f, q, g, lfo, prof) => {
+      const m = Math.floor(c.sampleRate * 0.32), sb = c.createBuffer(2, m, c.sampleRate);
+      for (let k2 = 0; k2 < 2; k2++) {
+        const e = sb.getChannelData(k2);
+        for (let i = 0; i < m; i++) e[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / m, 3.6);
+      }
+      const sala = c.createConvolver();
+      sala.buffer = sb;
+      this.sala = G2(0.14);
+      this.sala.connect(sala).connect(this.oreja);
+      this.b.manos.connect(this.sala);
+      this.b.mundo.connect(G2(0.6, this.sala));
+      const capa = (f, q, lfo, prof) => {
         const s = c.createBufferSource();
         s.buffer = b;
         s.loop = true;
         const fl = c.createBiquadFilter();
-        fl.type = tipo;
+        fl.type = "bandpass";
         fl.frequency.value = f;
         fl.Q.value = q;
-        const v = c.createGain();
-        v.gain.value = g;
-        const o = c.createOscillator(), og = c.createGain();
+        const v = G2(0, this.b.ambiente), o = c.createOscillator(), og = G2(prof);
         o.frequency.value = lfo;
-        og.gain.value = prof;
-        o.connect(og).connect(v.gain);
+        o.connect(og).connect(fl.frequency);
         o.start();
-        s.connect(fl).connect(v).connect(this.sal);
-        s.start();
-        return v;
+        s.connect(fl).connect(v);
+        s.start(0, Math.random());
+        return { v, fl };
       };
-      this.mar = capa("lowpass", 420, 0.4, 0.09, 0.11, 0.05);
-      this.vien = capa("bandpass", 640, 1.1, 0.03, 0.07, 0.02);
-      this.llu = capa("highpass", 2600, 0.4, 0, 0.3, 0);
-      const m = Math.floor(c.sampleRate * 0.42), sb = c.createBuffer(2, m, c.sampleRate);
-      for (let k2 = 0; k2 < 2; k2++) {
-        const e = sb.getChannelData(k2);
-        for (let i = 0; i < m; i++) e[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / m, 3.4);
-      }
-      const sala = c.createConvolver();
-      sala.buffer = sb;
-      this.sala = c.createGain();
-      this.sala.gain.value = 0.2;
-      this.sala.connect(sala).connect(this.sal);
+      this.v1 = capa(330, 0.6, 0.11, 90);
+      this.v2 = capa(740, 2.2, 0.07, 330);
+      const bucle2 = (k2) => {
+        const v = G2(0, this.b.ambiente), f = c.createBiquadFilter();
+        f.type = "lowpass";
+        f.frequency.value = 9e3;
+        f.connect(v);
+        return { v, f, k: k2, s: null };
+      };
+      this.mar = bucle2("mar");
+      this.ll = [bucle2("lluvia:0"), bucle2("lluvia:1")];
+      c.onstatechange = () => {
+        if (c.state === "interrupted") this.corte = true;
+      };
+    }
+    nivel() {
+      return this.on ? 0.95 * this.vol : 0;
+    }
+    prender(v, vol = this.vol) {
+      this.on = v;
+      this.vol = vol;
+      if (this.ctx) this.sal.gain.setTargetAtTime(this.nivel(), this.ctx.currentTime, 0.05);
     }
     // En pausa se congela el reloj del audio: lo que estaba sonando sigue donde quedó.
     pausa(si) {
@@ -10362,36 +11176,181 @@ void main() {
       if (si) this.ctx.suspend?.();
       else this.ctx.resume?.();
     }
-    calla(n) {
-      if (n && this.ctx) n.gain.setTargetAtTime(0, this.ctx.currentTime, 0.012);
+    get listo() {
+      return this.ctx && this.on && !this.quieto;
     }
-    prender(v) {
-      this.on = v;
-      if (this.ctx) this.sal.gain.setTargetAtTime(v ? 0.8 : 0, this.ctx.currentTime, 0.05);
-    }
-    ambiente(altura, k) {
-      if (!this.ctx) return;
+    calla(v, k = 0.012) {
+      if (!v || !this.ctx) return;
       const t = this.ctx.currentTime;
-      this.mar.gain.setTargetAtTime(clamp(0.16 - altura * 6e-3, 0.035, 0.16), t, 0.8);
-      this.vien.gain.setTargetAtTime(0.02 + clamp(altura * 16e-4, 0, 0.05) + k * 0.045, t, 0.8);
+      v.v.gain.cancelScheduledValues(t);
+      v.v.gain.setTargetAtTime(0, t, k);
+      try {
+        v.s?.stop(t + k * 7);
+      } catch {
+      }
+      v.fin = Math.min(v.fin, t + k * 7);
     }
-    lluvia(k) {
-      if (this.ctx) this.llu.gain.setTargetAtTime(k * 0.045, this.ctx.currentTime, 0.4);
+    silencio() {
+      for (const k in this.rec) this.cortar(k);
+      for (const v of this.voces) this.calla(v, 0.03);
+      this.voces.length = 0;
+      this.colas = {};
+      this.sac = null;
+      this.prox = 0;
+      this.lluvia(0);
+      this.motores([]);
+      if (this.ctx) {
+        this.oreja.frequency.cancelScheduledValues(this.ctx.currentTime);
+        this.oreja.frequency.setTargetAtTime(2e4, this.ctx.currentTime, 0.1);
+      }
     }
-    lugar(p, alc = 130) {
+    // Toca un sonido del banco. prio: quién cede el lugar cuando hay demasiado sonando.
+    voz(k, { g = 1, pan = 0, lp = 0, rate = 1, t = 0, bus = "mundo", prio = 1 } = {}) {
+      const c = this.ctx, T2 = c.currentTime;
+      if (g < 4e-3) return null;
+      const V3 = this.voces = this.voces.filter((v2) => v2.fin > T2);
+      if (V3.length >= this.tope) {
+        let p = 0;
+        for (let i = 1; i < V3.length; i++) if (V3[i].prio < V3[p].prio) p = i;
+        if (V3[p].prio > prio) return null;
+        this.calla(V3[p], 4e-3);
+        V3.splice(p, 1);
+      }
+      const b = this.buf(k), s = c.createBufferSource(), v = c.createGain();
+      s.buffer = b;
+      s.playbackRate.value = rate;
+      v.gain.value = g;
+      let o = s;
+      if (lp && lp < 17e3) {
+        const f = c.createBiquadFilter();
+        f.type = "lowpass";
+        f.frequency.value = lp;
+        f.Q.value = 0.5;
+        o = o.connect(f);
+      }
+      o.connect(v);
+      if (pan && c.createStereoPanner) {
+        const p = c.createStereoPanner();
+        p.pan.value = pan;
+        v.connect(p).connect(this.b[bus]);
+      } else v.connect(this.b[bus]);
+      s.start(T2 + t);
+      const r = { s, v, prio, fin: T2 + t + b.duration / rate };
+      V3.push(r);
+      return r;
+    }
+    // Dónde está algo respecto del oído: volumen, lado, agudos que se pierden en el aire y retraso.
+    lugar(p, alc = 130, ref = 5) {
       const o = this.oido, dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz, (p.y ?? o.y) - o.y);
-      if (d > alc) return null;
-      const l = d < 1 ? 0 : (dx * Math.cos(o.yaw) - dz * Math.sin(o.yaw)) / d;
-      return { g: Math.pow(1 - d / alc, 1.7), pan: clamp(l * 0.85, -1, 1), d };
+      if (!(d <= alc)) return null;
+      const l = d < 1 ? 0 : (dx * Math.cos(o.yaw) - dz * Math.sin(o.yaw)) / d, fr = d < 1 ? 1 : (-dx * Math.sin(o.yaw) - dz * Math.cos(o.yaw)) / d;
+      return { g: Math.pow(ref / Math.max(ref, d), 0.9) * (1 - Math.pow(d / alc, 4)), pan: clamp(l * 0.85, -1, 1), d, lp: (18500 * Math.exp(-d / 80) + 700) * (fr < 0 ? 1 + fr * 0.42 : 1), t: d / 343 };
     }
-    nodo(g, pan) {
+    // Una pared en el medio baja el volumen y se come los agudos.
+    tapado(l, p) {
+      if (l && l.d > 3 && this.tapa?.(p)) {
+        l.g *= 0.55;
+        l.lp = Math.min(l.lp, 1500);
+        l.tap = 1;
+      }
+      return l;
+    }
+    // Al tirar, el mar y el viento se agachan un momento. Una explosión cerca además te tapa los oídos.
+    agacha(k, seg) {
+      const g = this.b.ambiente.gain, t = this.ctx.currentTime;
+      g.cancelScheduledValues(t);
+      g.setTargetAtTime(k, t, 0.02);
+      g.setTargetAtTime(1, t + seg, 0.3);
+    }
+    aturde(k) {
+      const f = this.oreja.frequency, t = this.ctx.currentTime;
+      f.cancelScheduledValues(t);
+      f.setTargetAtTime(lerp(9e3, 650, k), t + 0.05, 0.03);
+      f.setTargetAtTime(2e4, t + 0.35 + k * 0.5, 0.5 + k * 0.6);
+    }
+    // ---------- Disparos ----------
+    cola(de, tam, g, l) {
+      const a = this.colas[de];
+      if (a) this.calla(a, 0.05);
+      return this.colas[de] = this.voz("cola:" + this.lugarAqui, { g: g * [0.7, 1, 1.35][tam], pan: (l?.pan || 0) * 0.6, lp: l ? Math.min(l.lp, 5e3) : 0, rate: [1.14, 1, 0.86][tam] * al(0.04), t: (l?.t || 0) + 4e-3, bus: "arma", prio: de ? 2 : 6 });
+    }
+    // e: { n: balas que quedan, carga, de: número de quien tira, frente: 1 si apunta hacia vos y −1 si te da la espalda, duro: piso firme }
+    tiro(w, p, mio, e = {}) {
+      if (!this.listo) return;
+      const d = ARMAS[w], tam = TIROS[w]?.tam ?? 2, rpg = w === "rpg7";
+      if (mio) {
+        this.voz(rpg ? "cohete" : this.vari("tiro:" + w), { g: VOL[w] * al(0.1), rate: al(0.045), bus: "arma", prio: 9 });
+        this.cola(0, tam, this.lugarAqui === "adentro" ? 0.62 : 0.36);
+        this.agacha(tam ? 0.4 : 0.55, 0.22);
+        if (d.carga > 3 && e.n > 0 && e.n <= Math.ceil(d.carga * 0.22)) {
+          const s = this.nodo(0.5, 0, "manos"), f = lerp(2300, 1450, e.n / (d.carga * 0.22));
+          this.metal(s, { f, dur: 0.05, g: 0.16, t0: 0.012 });
+        }
+        if (e.n === 0 && !rpg) {
+          const s = this.nodo(0.6, 0, "manos");
+          this.metal(s, { f: 1250, dur: 0.07, g: 0.28, t0: 0.05 });
+          this.metal(s, { f: 820, dur: 0.06, g: 0.2, t0: 0.062 });
+        }
+        if (w === "awm" && e.n > 0) this.sac = this.voz("cerrojo:awm", { g: 0.5, t: 0.34, bus: "manos", prio: 8 });
+      } else {
+        const l = this.tapado(this.lugar(p, 420, 9), p);
+        if (!l) return;
+        const cer = smooth(105, 28, l.d), lej = smooth(24, 95, l.d), dir = 0.78 + 0.22 * (e.frente ?? 1);
+        if (cer > 0.02) this.voz(rpg ? "cohete" : this.vari("tiro:" + w), { g: VOL[w] * l.g * cer * dir * 0.95, pan: l.pan, lp: l.lp * (0.7 + 0.3 * dir), rate: al(0.05), t: l.t, bus: "arma", prio: 5 - l.d / 60 });
+        if (lej > 0.02) this.voz(this.vari("lejos:" + tam), { g: VOL[w] * lej * dir * 0.5 * Math.pow(1 - l.d / 420, 1.3) * (l.tap ? 0.7 : 1), pan: l.pan, lp: Math.max(700, l.lp), rate: al(0.08), t: l.t, bus: "arma", prio: 3 - l.d / 200 });
+        if (l.d < 85) this.cola(e.de || 1, tam, 0.3 * l.g * dir + 0.03, l);
+        if (w === "awm" && l.d < 14) this.voz("cerrojo:awm", { g: l.g * 0.35, pan: l.pan, lp: l.lp, t: 0.34 });
+        if (l.d > 9) return;
+      }
+      const v = VAINA[d.bala];
+      if (v !== void 0) {
+        const t = this.ctx.currentTime;
+        this.tV = (this.tV || []).filter((q) => q > t);
+        if (this.tV.length < 4) {
+          const l = mio ? null : this.lugar(p, 12, 3), t0 = (w === "awm" ? 0.85 : 0.5) + Math.random() * 0.22;
+          this.tV.push(t + t0 + 0.2);
+          this.voz(this.vari(`vaina:${v}:${e.duro ? 1 : 0}`), { g: (e.duro ? 0.16 : 0.09) * (l ? l.g * 0.7 : 1), pan: l ? l.pan : 0.3, rate: al(0.12), t: t0, prio: 0 });
+        }
+      }
+    }
+    // Una bala ajena que pasa cerca de tu cabeza. Llega antes que el estampido: avisa que te tiran y de dónde.
+    silba(w, a, b) {
+      if (!this.listo) return;
+      const o = this.oido, dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L2 = dx * dx + dy * dy + dz * dz || 1, u = clamp(((o.x - a.x) * dx + (o.y - a.y) * dy + (o.z - a.z) * dz) / L2, 0, 1), q = { x: a.x + dx * u, y: a.y + dy * u, z: a.z + dz * u }, m = Math.hypot(q.x - o.x, q.y - o.y, q.z - o.z), s = u * Math.sqrt(L2);
+      if (m > 6 || s < 7) return;
+      const t = this.ctx.currentTime;
+      if (t - (this.tS || 0) < 0.07) return;
+      this.tS = t;
+      const l = this.lugar(q, 20, 6), k = 1 - m / 7, lento = LENTA.has(w) || ARMAS[w].clase === "escopeta";
+      this.voz(this.vari(lento ? "zumbido" : "latigazo"), { g: k * (lento ? 0.4 : 0.62), pan: l.pan, rate: al(0.16), t: s / (lento ? 380 : 780), prio: 7 });
+      if (!lento && k > 0.4) this.voz(this.vari("zumbido"), { g: k * 0.2, pan: -l.pan, rate: 1.25 * al(0.2), t: s / 780 + 0.02, prio: 2 });
+    }
+    impacto(que, p) {
+      if (!this.listo) return;
+      const l = this.lugar(p, 60, 5);
+      if (!l) return;
+      const t = this.ctx.currentTime;
+      if (t - (this.tI || 0) < 0.012) return;
+      this.tI = t;
+      this.voz(this.vari("impacto:" + que), { g: l.g * 0.46, pan: l.pan, lp: l.lp, rate: al(0.18), t: l.t, prio: 2 - l.d / 40 });
+      if ((que === "piedra" || que === "chapa") && l.d < 35 && Math.random() < 0.2) this.voz(this.vari("rebote"), { g: l.g * 0.22, pan: clamp(l.pan + (Math.random() - 0.5), -1, 1), rate: al(0.3), t: l.t + 0.01, prio: 1 });
+    }
+    // Pasos: los propios apenas; los ajenos, con más presencia, porque avisan.
+    pisa(p, suelo, modo2, mio) {
+      if (!this.listo) return;
+      const [g0, alc] = [[0.05, 9], [0.13, 24], [0.2, 36]][modo2], l = mio ? null : this.tapado(this.lugar(p, alc, 4), p);
+      if (!mio && !l) return;
+      this.voz(this.vari("paso:" + suelo), { g: mio ? g0 * (suelo === "agua" ? 1.5 : 1) : l.g * g0 * 3.4, pan: l?.pan || 0, lp: l?.lp || 0, rate: al(0.14) * (modo2 === 2 ? 1.05 : 0.96), prio: mio ? 1 : 4 - l.d / 20 });
+    }
+    // ---------- Piezas sueltas, para los ítems, los avisos y la interfaz ----------
+    nodo(g, pan = 0, bus = "mundo") {
       const c = this.ctx, v = c.createGain();
       v.gain.value = g;
       if (pan && c.createStereoPanner) {
         const p = c.createStereoPanner();
         p.pan.value = pan;
-        v.connect(p).connect(this.sal);
-      } else v.connect(this.sal);
+        v.connect(p).connect(this.b[bus]);
+      } else v.connect(this.b[bus]);
       return v;
     }
     golpe(sal, { f = 1200, f2 = f, q = 0.7, tipo = "lowpass", dur = 0.15, g = 0.6, t0 = 0 }) {
@@ -10422,7 +11381,6 @@ void main() {
       o.start(t);
       o.stop(t + dur + 0.02);
     }
-    // ---------- Agarrar, cambiar y recargar ----------
     soplo(sal, { f = 700, f2 = 2200, q = 0.8, dur = 0.16, g = 0.12, t0 = 0 }) {
       const c = this.ctx, t = c.currentTime + t0, s = c.createBufferSource();
       s.buffer = this.ruido;
@@ -10448,76 +11406,7 @@ void main() {
       this.tono(sal, { f, f2: f * 0.45, dur, g, t0, at: 2e-3 });
       this.golpe(sal, { f: f * 6, f2: f * 1.5, dur: dur * 0.6, g: g * 0.8, t0 });
     }
-    // El gesto propio de cada clase: corredera, bomba, cerrojo, cinta, tubo. Devuelve cuánto dura. k apura o estira.
-    gesto(s, clase, { t0 = 0, g = 1, k = 1 } = {}) {
-      const M3 = (f, t, v = 0.2, d = 0.1) => this.metal(s, { f, t0: t0 + t * k, g: v * g, dur: d }), R = (f, f2, t, d, v = 0.3) => this.golpe(s, { f, f2, tipo: "bandpass", q: 1.8, dur: d * k, g: v * g, t0: t0 + t * k }), B = (f, t, v = 0.3) => this.bulto(s, { f, g: v * g, t0: t0 + t * k });
-      return ({
-        pistola: () => {
-          R(2100, 4200, 0, 0.07);
-          M3(1500, 0.06, 0.13);
-          R(4200, 2e3, 0.12, 0.05, 0.36);
-          M3(1150, 0.165, 0.24, 0.13);
-          B(210, 0.165, 0.2);
-          return 0.3;
-        },
-        subfusil: () => {
-          M3(1700, 0, 0.12, 0.06);
-          R(1900, 3600, 0.03, 0.08);
-          M3(1e3, 0.15, 0.24, 0.12);
-          B(180, 0.15, 0.24);
-          return 0.28;
-        },
-        escopeta: () => {
-          B(150, 0, 0.3);
-          R(1100, 2700, 0.01, 0.1, 0.5);
-          M3(720, 0.09, 0.2, 0.09);
-          R(2700, 900, 0.19, 0.09, 0.55);
-          M3(560, 0.265, 0.27, 0.14);
-          B(120, 0.265, 0.42);
-          return 0.42;
-        },
-        fusil: () => {
-          R(1500, 3300, 0, 0.1, 0.38);
-          M3(1250, 0.09, 0.15, 0.07);
-          R(3600, 1300, 0.16, 0.045, 0.45);
-          M3(820, 0.2, 0.28, 0.15);
-          B(150, 0.2, 0.34);
-          return 0.36;
-        },
-        rifle: () => {
-          M3(1900, 0, 0.16, 0.06);
-          R(1200, 2900, 0.06, 0.11, 0.36);
-          M3(900, 0.17, 0.16, 0.08);
-          R(2900, 1100, 0.27, 0.1, 0.38);
-          M3(1500, 0.38, 0.2, 0.09);
-          M3(680, 0.42, 0.26, 0.2);
-          B(130, 0.42, 0.34);
-          return 0.6;
-        },
-        ametralladora: () => {
-          B(95, 0, 0.55);
-          M3(480, 0.01, 0.22, 0.2);
-          for (let i = 0; i < 7; i++) M3(2300 + i * 577 % 900, 0.1 + i * 0.034, 0.07, 0.05);
-          R(1500, 700, 0.36, 0.1, 0.45);
-          M3(620, 0.44, 0.3, 0.2);
-          B(110, 0.44, 0.45);
-          return 0.62;
-        },
-        lanzacohetes: () => {
-          B(80, 0, 0.5);
-          this.tono(s, { f: 196, f2: 174, dur: 0.42 * k, g: 0.16 * g, t0 });
-          R(340, 520, 0.02, 0.3, 0.42);
-          M3(520, 0.3, 0.26, 0.2);
-          B(100, 0.3, 0.4);
-          return 0.5;
-        }
-      }[clase] || (() => {
-        this.tono(s, { f: 420, f2: 330, tipo: "triangle", dur: 0.07, g: 0.24 * g, t0 });
-        this.tono(s, { f: 690, f2: 610, tipo: "triangle", dur: 0.05, g: 0.12 * g, t0: t0 + 0.012 });
-        this.golpe(s, { f: 1400, f2: 420, dur: 0.05, g: 0.24 * g, t0 });
-        return 0.12;
-      }))();
-    }
+    // ---------- Agarrar, cambiar y recargar ----------
     // Premio: de una nota corta a una campana de barco, según lo buena que sea el arma.
     premio(s, nivel, t0) {
       const L = nivel >= 7 ? [587, 740, 880, 1175] : nivel >= 6 ? [587, 740, 880] : nivel >= 4 ? [587, 740] : [587];
@@ -10530,35 +11419,33 @@ void main() {
         [1, 2.01, 2.76, 5.4].forEach((m, i) => this.tono(s, { f: 1175 * m * 0.5, dur: 1.3 / (1 + i * 0.7), g: 0.07 / (1 + i * 0.6), t0: t, at: 2e-3 }));
       }
     }
-    manos(p, alc) {
-      const l = p ? this.lugar(p, alc) : { g: 1, pan: 0 };
-      if (!l) return null;
-      const s = this.nodo(l.g * (p ? 0.7 : 0.85), l.pan);
-      if (!p) s.connect(this.sala);
-      return s;
-    }
     // q: { k, id, vieja, mano }. Sin p es lo propio; con p, un rival cercano: se oye solo el gesto.
     toma(q, p = null) {
-      if (!this.ctx || !this.on || !p && q.k !== "arma" && this.prox - this.ctx.currentTime > 0.35) return;
-      const s = this.manos(p, 14);
-      if (!s) return;
-      const ahora = this.ctx.currentTime, t0 = p ? 0 : clamp((this.prox || 0) - ahora, 0, 0.35), M3 = (f, t, g = 0.14, dur = 0.08) => this.metal(s, { f, g, dur, t0: t0 + t });
+      if (!this.listo) return;
+      const ahora = this.ctx.currentTime;
+      if (!p && q.k !== "arma" && (this.prox || 0) - ahora > 0.35) return;
+      const l = p ? this.lugar(p, 14, 3) : { g: 1, pan: 0 };
+      if (!l) return;
+      const s = this.nodo(l.g * (p ? 0.7 : 1), l.pan, p ? "mundo" : "manos"), t0 = p ? 0 : clamp((this.prox || 0) - ahora, 0, 0.35), M3 = (f, t, g = 0.14, dur = 0.08) => this.metal(s, { f, g, dur, t0: t0 + t });
       let dura = 0.08;
       if (q.k === "arma") {
-        const d = ARMAS[q.id];
-        let t = t0;
-        if (q.vieja && !p) {
-          this.soplo(s, { f: 1500, f2: 500, dur: 0.13, g: 0.14, t0 });
-          const pes = ["ametralladora", "lanzacohetes", "rifle"].includes(ARMAS[q.vieja]?.clase) ? 95 : 135;
-          this.bulto(s, { f: pes, g: 0.42, t0: t0 + 0.3, dur: 0.14 });
-          M3(610, 0.31, 0.12, 0.1);
-          M3(880, 0.39, 0.07, 0.07);
-          t += 0.05;
+        const w = TACTO[q.vieja], h = w && q.vieja !== "remo";
+        if (!p) {
+          this.calla(this.sac);
+          if (h) {
+            this.soplo(s, { f: 1500, f2: 500, dur: 0.13, g: 0.14, t0 });
+            this.voz(this.vari("impacto:" + (w.madera ? "madera" : "tierra")), { g: 0.2 + w.peso * 0.12, t: t0 + 0.34, rate: 1.15 - w.peso * 0.3 });
+            M3(w.f * 0.6, 0.35, 0.12 * w.peso, 0.1);
+            M3(w.f * 0.85, 0.44, 0.06, 0.07);
+          }
         }
-        this.soplo(s, { f: 500, f2: 2400, dur: 0.15, g: p ? 0.1 : 0.2, t0: t });
-        this.bulto(s, { f: 190, g: 0.3, t0: t + 0.11, dur: 0.09 });
-        const fin = this.gesto(s, d.clase, { t0: t + 0.14, g: q.mano ? 1 : 0.55, k: q.mano ? 1 : 0.8 });
-        if (!p) this.premio(s, d.nivel, t + 0.12 + fin * 0.7);
+        const v = this.voz((q.mano || p ? "agarrar:" : "sacar:") + q.id, { g: p ? l.g * 0.5 : q.mano ? 0.95 : 0.55, pan: l.pan, t: t0 + (h && !p ? 0.05 : 0), bus: p ? "mundo" : "manos", prio: p ? 2 : 8 });
+        if (!p) {
+          this.sac = v;
+          this.premio(s, ARMAS[q.id].nivel, t0 + 0.42);
+          this.pide("recargar:" + q.id);
+          if (TIROS[q.id]) for (let i = 0; i < 3; i++) this.pide(`tiro:${q.id}:${i}`);
+        }
         dura = 0.3;
       } else ({
         bala: () => {
@@ -10622,218 +11509,228 @@ void main() {
       })[q.k]?.();
       if (!p) this.prox = ahora + t0 + dura;
     }
-    // Pasar de un arma a otra: tela, golpe de la correa y el gesto del arma, más corto.
+    // Pasar de un arma a otra. Una sola mano: lo que estaba sonando se corta.
     saca(id) {
-      if (!this.ctx || !this.on) return;
+      if (!this.listo) return;
       this.cortar();
       this.calla(this.sac);
-      const s = this.sac = this.manos();
-      this.soplo(s, { f: 600, f2: 2600, dur: 0.12, g: 0.18 });
-      this.bulto(s, { f: 200, g: 0.2, t0: 0.07, dur: 0.07 });
-      this.gesto(s, ARMAS[id].clase, { t0: 0.08, g: 0.75, k: 0.62 });
+      this.sac = this.voz("sacar:" + id, { g: 0.8, rate: al(0.05), bus: "manos", prio: 8 });
+      if (id !== "remo") this.pide("recargar:" + id);
     }
-    // Recarga en tres tiempos, repartida en lo que tarda cada arma. Si se corta, cortar() la calla.
+    // La recarga dura justo lo que tarda cada arma. Si se corta, cortar() la calla. de: 0 propia; si no, número de rival.
     recarga(id, p = null, de = 0) {
-      if (!this.ctx || !this.on) return;
+      if (!this.listo) return;
       this.cortar(de);
-      const s = this.manos(p, 18);
-      if (!s) return;
-      this.rec[de] = s;
-      const d = ARMAS[id], T2 = d.recarga, c = d.clase, M3 = (f, t, g = 0.18, dur = 0.09) => this.metal(s, { f, t0: t, g, dur });
-      if (c === "ametralladora") {
-        M3(700, T2 * 0.06, 0.2);
-        this.golpe(s, { f: 900, f2: 1900, tipo: "bandpass", dur: 0.16, g: 0.3, t0: T2 * 0.08 });
-        for (let i = 0; i < 16; i++) M3(2100 + i * 577 % 900, T2 * 0.3 + i * T2 * 0.024, 0.06, 0.05);
-        this.bulto(s, { f: 105, g: 0.45, t0: T2 * 0.76 });
-      } else if (c === "lanzacohetes") {
-        this.soplo(s, { f: 260, f2: 620, q: 2, dur: T2 * 0.3, g: 0.34, t0: T2 * 0.25 });
-        this.bulto(s, { f: 90, g: 0.5, t0: T2 * 0.58 });
-        M3(480, T2 * 0.59, 0.2, 0.18);
-      } else {
-        M3(1700, T2 * 0.08, 0.14, 0.05);
-        this.golpe(s, { f: 2600, f2: 1100, tipo: "bandpass", q: 1.6, dur: 0.09, g: 0.3, t0: T2 * 0.1 });
-        this.soplo(s, { f: 500, f2: 1500, dur: 0.18, g: 0.12, t0: T2 * 0.3 });
-        this.golpe(s, { f: 1200, f2: 2500, tipo: "bandpass", q: 1.6, dur: 0.07, g: 0.3, t0: T2 * 0.56 });
-        M3(820, T2 * 0.56 + 0.07, 0.26, 0.11);
-        this.bulto(s, { f: 165, g: 0.36, t0: T2 * 0.56 + 0.07 });
-      }
-      this.gesto(s, c, { t0: T2 * 0.8, g: 0.8, k: Math.min(1, T2 * 0.2 / 0.42) });
+      const l = p ? this.tapado(this.lugar(p, 20, 3), p) : { g: 1, pan: 0 };
+      if (!l) return;
+      if (!p) this.calla(this.sac);
+      const v = this.voz("recargar:" + id, { g: p ? l.g * 0.55 : 0.85, pan: l.pan, lp: l.lp, bus: p ? "mundo" : "manos", prio: p ? 3 : 8 });
+      if (v) this.rec[de] = v;
     }
     cortar(de = 0) {
       this.calla(this.rec[de]);
       delete this.rec[de];
     }
-    silencio() {
-      for (const k in this.rec) this.cortar(k);
-      this.calla(this.sac);
-      this.sac = null;
-      this.lluvia(0);
-      this.motores([]);
+    apunta(sube) {
+      if (this.listo) this.voz("apuntar:" + (sube ? 1 : 0), { g: sube ? 0.24 : 0.15, rate: al(0.1), bus: "manos", prio: 1 });
     }
-    tiro(w, p, mio) {
-      if (!this.ctx || !this.on) return;
-      const l = mio ? { g: 0.75, pan: 0, d: 0 } : this.lugar(p, 150);
-      if (!l) return;
-      const t = this.ctx.currentTime;
-      if (!mio) {
-        if (t - (this.ult || 0) < 0.03) return;
-        this.ult = t;
-      }
-      const s = this.nodo(l.g, l.pan), k = clamp(1 - l.d / 130, 0.15, 1), G2 = (o) => this.golpe(s, { ...o, f: o.f * k }), T2 = (o) => this.tono(s, o);
-      ({
-        g18c: () => {
-          G2({ f: 5200, f2: 900, dur: 0.07, g: 0.55 });
-          T2({ f: 420, f2: 150, tipo: "square", dur: 0.045, g: 0.16 });
-        },
-        deagle: () => {
-          G2({ f: 3900, f2: 260, dur: 0.22, g: 0.95 });
-          T2({ f: 230, f2: 62, tipo: "triangle", dur: 0.16, g: 0.6 });
-        },
-        mp5: () => {
-          G2({ f: 4300, f2: 800, dur: 0.055, g: 0.5 });
-          T2({ f: 320, f2: 120, tipo: "square", dur: 0.04, g: 0.17 });
-        },
-        thompson: () => {
-          G2({ f: 3300, f2: 480, dur: 0.075, g: 0.62 });
-          T2({ f: 230, f2: 85, tipo: "square", dur: 0.06, g: 0.22 });
-        },
-        saiga: () => {
-          G2({ f: 3600, f2: 160, dur: 0.32, g: 1.1 });
-          T2({ f: 150, f2: 42, dur: 0.24, g: 0.75 });
-        },
-        aa12: () => {
-          G2({ f: 3e3, f2: 170, dur: 0.2, g: 0.95 });
-          T2({ f: 135, f2: 46, dur: 0.16, g: 0.65 });
-        },
-        ak47: () => {
-          G2({ f: 3300, f2: 320, dur: 0.13, g: 0.85 });
-          T2({ f: 185, f2: 58, tipo: "triangle", dur: 0.12, g: 0.58 });
-        },
-        m4a1: () => {
-          G2({ f: 4400, f2: 480, dur: 0.1, g: 0.72 });
-          T2({ f: 250, f2: 78, tipo: "triangle", dur: 0.09, g: 0.42 });
-        },
-        ar15: () => {
-          G2({ f: 4900, f2: 620, dur: 0.085, g: 0.68 });
-          T2({ f: 290, f2: 95, tipo: "triangle", dur: 0.08, g: 0.38 });
-        },
-        m14: () => {
-          G2({ f: 3700, f2: 300, dur: 0.2, g: 0.9 });
-          T2({ f: 200, f2: 56, tipo: "triangle", dur: 0.15, g: 0.55 });
-        },
-        svd: () => {
-          G2({ f: 3400, f2: 230, dur: 0.3, g: 1 });
-          T2({ f: 170, f2: 48, tipo: "triangle", dur: 0.2, g: 0.62 });
-        },
-        awm: () => {
-          G2({ f: 3e3, f2: 150, dur: 0.5, g: 1.15 });
-          T2({ f: 130, f2: 38, dur: 0.32, g: 0.85 });
-          G2({ f: 2400, f2: 1300, tipo: "bandpass", q: 4, dur: 0.05, g: 0.3, t0: 0.62 });
-          G2({ f: 1900, f2: 1e3, tipo: "bandpass", q: 4, dur: 0.06, g: 0.34, t0: 0.86 });
-        },
-        barrett: () => {
-          G2({ f: 2600, f2: 90, dur: 0.7, g: 1.4 });
-          T2({ f: 105, f2: 28, dur: 0.45, g: 1 });
-        },
-        m249: () => {
-          G2({ f: 3600, f2: 420, dur: 0.09, g: 0.78 });
-          T2({ f: 200, f2: 72, tipo: "triangle", dur: 0.08, g: 0.45 });
-        },
-        rpg7: () => {
-          G2({ f: 700, f2: 2600, tipo: "bandpass", dur: 0.55, g: 0.9 });
-          T2({ f: 120, f2: 50, dur: 0.3, g: 0.7 });
-        }
-      })[w]?.();
-    }
-    // Motores: una voz para el vehículo propio y otra para el más cercano. Cada una recibe { tipo, k (0 a 1, revoluciones), p, mio } o null.
+    // ---------- Motores ----------
+    // Una voz para el vehículo propio y otra para el más cercano. Cada una recibe { tipo, k (0 a 1, revoluciones), p, mio } o null.
     motores(l) {
       if (!this.ctx) return;
       const c = this.ctx, t = c.currentTime;
-      this.voz ||= [0, 1].map(() => {
-        const a = c.createOscillator(), b = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner?.();
-        a.type = "sawtooth";
-        b.type = "square";
+      this.mot ||= [0, 1].map(() => {
+        const f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner?.();
         f.type = "lowpass";
         g.gain.value = 0;
-        a.connect(f);
-        b.connect(f);
         f.connect(g);
-        if (p) g.connect(p).connect(this.sal);
-        else g.connect(this.sal);
-        a.start();
-        b.start();
-        return { a, b, f, g, p };
+        if (p) g.connect(p).connect(this.b.mundo);
+        else g.connect(this.b.mundo);
+        return { f, g, p, s: null, tipo: "" };
       });
-      this.voz.forEach((v, i) => {
-        const m = l[i], u = m && (m.mio ? { g: 0.6, pan: 0 } : this.lugar(m.p, 110));
+      this.mot.forEach((v, i) => {
+        const m = l[i], u = m && this.on && (m.mio ? { g: 1, pan: 0, lp: 16e3 } : this.lugar(m.p, 130, 7));
         if (!u) {
           v.g.gain.setTargetAtTime(0, t, 0.09);
+          if (v.s && (v.ocio = v.ocio || t) < t - 1.5) {
+            v.s.stop();
+            v.s = null;
+            v.tipo = "";
+          }
           return;
         }
-        const [base, sube, br, vol] = { catanga: [38, 74, 520, 0.16], chicharra: [66, 150, 1100, 0.1], chalana: [30, 52, 420, 0.17] }[m.tipo], h = base + sube * m.k;
-        v.a.frequency.setTargetAtTime(h, t, 0.08);
-        v.b.frequency.setTargetAtTime(h * 0.503, t, 0.08);
-        v.f.frequency.setTargetAtTime(br * (0.7 + m.k * 1.3), t, 0.1);
-        v.g.gain.setTargetAtTime(u.g * vol * (0.55 + m.k * 0.6), t, 0.07);
+        v.ocio = 0;
+        if (v.tipo !== m.tipo) {
+          const K = "motor:" + m.tipo;
+          if (!this.bufs.has(K) && !this.crudo.has(K)) {
+            this.pide(K);
+            return;
+          }
+          v.s?.stop(t + 0.05);
+          v.s = c.createBufferSource();
+          v.s.buffer = this.buf(K);
+          v.s.loop = true;
+          v.s.connect(v.f);
+          v.s.start(t, Math.random());
+          v.tipo = m.tipo;
+        }
+        const [r0, r1, vol] = { catanga: [0.62, 1.95, 0.3], chicharra: [0.6, 2.3, 0.22], chalana: [0.7, 1.7, 0.34] }[m.tipo], temblor = 1 + (Math.random() - 0.5) * 0.03 * (1 - m.k);
+        v.s.playbackRate.setTargetAtTime((r0 + (r1 - r0) * m.k) * temblor, t, 0.12);
+        v.f.frequency.setTargetAtTime(Math.min(u.lp, 900 + m.k * 5200), t, 0.1);
+        v.g.gain.setTargetAtTime(u.g * vol * (0.5 + m.k * 0.6), t, 0.07);
         if (v.p) v.p.pan.setTargetAtTime(u.pan, t, 0.1);
       });
     }
-    hacer(q, p, mio) {
-      if (!this.ctx || !this.on || this.quieto) return;
-      const A2 = { pisa: 26, agua: 34, remo: 40, explota: 170, gaviota: 130, sale: 120, chapuzon: 60, salta: 16, clava: 60, choca: 90, chapa: 60, arranca: 40, arrolla: 60, hunde: 60, rebota: 40, cura: 16, cae: 24 }[q], l = mio || !p ? { g: 1, pan: 0, d: 0 } : this.lugar(p, A2 || 60);
+    // ---------- Ambiente ----------
+    bucles() {
+      for (const q of [this.mar, ...this.ll]) if (!q.s && (this.bufs.has(q.k) || this.crudo.has(q.k))) {
+        const s = q.s = this.ctx.createBufferSource();
+        s.buffer = this.buf(q.k);
+        s.loop = true;
+        s.connect(q.f);
+        s.start(0, Math.random() * 2);
+      }
+    }
+    // altura: metros sobre el agua. k: cuánto avanzó la tormenta. lug: dónde está el oído.
+    ambiente(altura, k, lug = "campo") {
+      if (!this.ctx) return;
+      this.bucles();
+      this.lugarAqui = lug;
+      const t = this.ctx.currentTime, d = lug === "adentro" ? 0.4 : 1;
+      this.mar.v.gain.setTargetAtTime(clamp(0.24 - altura * 75e-4, 0.03, 0.24) * d, t, 0.8);
+      this.mar.f.frequency.setTargetAtTime(d < 1 ? 900 : clamp(9e3 - altura * 170, 1600, 9e3), t, 0.5);
+      this.v1.v.gain.setTargetAtTime((0.05 + clamp(altura * 22e-4, 0, 0.07) + k * 0.09) * d, t, 0.8);
+      this.v2.v.gain.setTargetAtTime((clamp(altura * 12e-4, 0, 0.035) + k * 0.05) * (d < 1 ? 0.7 : 1), t, 0.8);
+      this.sala.gain.setTargetAtTime(d < 1 ? 0.34 : 0.13, t, 0.3);
+    }
+    lluvia(k) {
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime, a = this.lugarAqui === "adentro";
+      this.ll[0].v.gain.setTargetAtTime(k * (a ? 0.03 : 0.17), t, 0.4);
+      this.ll[1].v.gain.setTargetAtTime(k * (a ? 0.24 : 0), t, 0.4);
+    }
+    // Con poca vida, el corazón. Se apaga al curarte.
+    latido(vida2) {
+      if (!this.listo || vida2 > 28 || vida2 <= 0) return;
+      const t = this.ctx.currentTime;
+      if (t < (this.tL || 0)) return;
+      this.tL = t + 0.62 + vida2 * 0.014;
+      const s = this.nodo(0.5, 0, "ui");
+      this.tono(s, { f: 74, f2: 46, dur: 0.13, g: 0.6, at: 8e-3 });
+      this.golpe(s, { f: 260, f2: 90, dur: 0.07, g: 0.35 });
+      this.tono(s, { f: 66, f2: 42, dur: 0.12, g: 0.4, t0: 0.17, at: 8e-3 });
+      this.golpe(s, { f: 220, f2: 80, dur: 0.06, g: 0.24, t0: 0.17 });
+    }
+    // ---------- Todo lo demás ----------
+    explota(p) {
+      const l = this.lugar(p, 460, 16);
       if (!l) return;
-      const s = this.nodo(l.g, l.pan), G2 = (o) => this.golpe(s, o), T2 = (o) => this.tono(s, o);
-      ({ pisa: () => G2({ f: 700 + Math.random() * 300, f2: 180, dur: 0.07, g: mio ? 0.09 : 0.3 }), agua: () => G2({ f: 1500, f2: 500, tipo: "bandpass", dur: 0.16, g: 0.22 }), remo: () => G2({ f: 500, f2: 1900, tipo: "bandpass", dur: 0.2, g: 0.45 }), explota: () => {
-        G2({ f: 1900, f2: 60, dur: 0.95, g: 1.5 });
-        T2({ f: 95, f2: 28, dur: 0.6, g: 1 });
-      }, gaviota: () => {
-        const b = 1150 + Math.random() * 300, n = 2 + Math.floor(Math.random() * 3);
-        for (let i = 0; i < n; i++) {
-          T2({ f: b * 1.25, f2: b * 0.78, tipo: "triangle", dur: 0.26, g: 0.16, t0: i * 0.31, at: 0.03 });
-          T2({ f: b * 2.52, f2: b * 1.55, dur: 0.2, g: 0.05, t0: i * 0.31, at: 0.03 });
-        }
-      }, acierto: () => T2({ f: 1250, f2: 1100, tipo: "triangle", dur: 0.05, g: 0.24 }), cabeza: () => {
-        T2({ f: 1900, f2: 1700, tipo: "triangle", dur: 0.08, g: 0.3 });
-      }, dano: () => {
-        G2({ f: 420, f2: 120, dur: 0.16, g: 0.7 });
-        T2({ f: 160, f2: 80, dur: 0.12, g: 0.3 });
-      }, sale: () => {
-        T2({ f: 300, f2: 900, dur: 0.35, g: 0.22 });
-        G2({ f: 2600, f2: 3600, tipo: "highpass", dur: 0.4, g: 0.06 });
-      }, baja: () => {
-        [660, 880, 1320].forEach((f, i) => T2({ f, tipo: "triangle", dur: 0.2, g: 0.2, t0: i * 0.07 }));
-      }, chapuzon: () => {
-        G2({ f: 1300, f2: 260, dur: 0.5, g: 0.7 });
-      }, salta: () => G2({ f: 420, f2: 900, tipo: "bandpass", dur: 0.09, g: 0.14 }), cae: () => G2({ f: 300, f2: 70, dur: 0.16, g: 0.5 }), clava: () => {
-        G2({ f: 2400, f2: 500, dur: 0.08, g: 0.6 });
-        T2({ f: 240, f2: 200, tipo: "triangle", dur: 0.3, g: 0.25 });
-      }, choca: () => {
-        G2({ f: 1700, f2: 140, dur: 0.32, g: 1 });
-        T2({ f: 190, f2: 60, tipo: "square", dur: 0.14, g: 0.24 });
-        G2({ f: 3800, f2: 1900, tipo: "bandpass", q: 4, dur: 0.25, g: 0.3, t0: 0.05 });
-      }, chapa: () => {
-        T2({ f: 1500 + Math.random() * 500, f2: 900, tipo: "triangle", dur: 0.09, g: 0.22 });
-        G2({ f: 3200, f2: 1600, tipo: "bandpass", q: 3, dur: 0.05, g: 0.3 });
-      }, arranca: () => {
-        for (const t0 of [0, 0.13, 0.26]) T2({ f: 60, f2: 95, tipo: "sawtooth", dur: 0.11, g: 0.2, t0 });
-      }, arrolla: () => {
-        G2({ f: 520, f2: 80, dur: 0.24, g: 1 });
-        T2({ f: 120, f2: 45, dur: 0.16, g: 0.5 });
-      }, hunde: () => {
-        G2({ f: 900, f2: 160, dur: 0.9, g: 0.7 });
-        T2({ f: 240, f2: 60, dur: 0.8, g: 0.2 });
-      }, rebota: () => T2({ f: 260, f2: 190, tipo: "triangle", dur: 0.09, g: 0.3 }), cura: () => [440, 554, 659].forEach((f, i) => T2({ f, dur: 0.28, g: 0.14, t0: i * 0.08 })), seco: () => G2({ f: 2600, f2: 1800, tipo: "bandpass", q: 5, dur: 0.035, g: 0.3 }), sirena: () => {
-        for (const t0 of [0, 1.5]) {
-          T2({ f: 98, f2: 92, tipo: "sawtooth", dur: 1.25, g: 0.2, at: 0.12, t0 });
-          T2({ f: 147, f2: 139, tipo: "triangle", dur: 1.25, g: 0.22, at: 0.12, t0 });
-        }
-      }, cajon: () => [523, 392].forEach((f, i) => T2({ f, tipo: "triangle", dur: 0.4, g: 0.16, t0: i * 0.18 })), trueno: () => {
-        G2({ f: 260, f2: 50, dur: 2.4, g: 0.9 });
-        G2({ f: 130, f2: 40, dur: 3, g: 0.7, t0: 0.35 });
-      }, gana: () => [392, 523, 659, 784, 1046].forEach((f, i) => {
-        T2({ f, tipo: "triangle", dur: 0.7, g: 0.2, t0: i * 0.13 });
-        T2({ f: f / 2, dur: 0.8, g: 0.14, t0: i * 0.13 });
-      }), pierde: () => [392, 330, 262].forEach((f, i) => T2({ f, tipo: "triangle", dur: 0.55, g: 0.18, t0: i * 0.2 })), boton: () => T2({ f: 620, f2: 700, tipo: "triangle", dur: 0.05, g: 0.1 }) })[q]?.();
+      const c = smooth(150, 40, l.d);
+      if (c > 0.02) this.voz(this.vari("explosion"), { g: 1.15 * l.g * c, pan: l.pan, lp: l.lp, rate: al(0.1), t: l.t, bus: "arma", prio: 8 });
+      if (c < 0.98) this.voz(this.vari("lejos:2"), { g: 0.75 * (1 - c) * Math.pow(1 - l.d / 460, 1.2), pan: l.pan, rate: 0.6 * al(0.08), t: l.t, bus: "arma", prio: 5 });
+      this.cola("b", 2, 0.5 * l.g + 0.05, l);
+      if (l.d < 60) this.agacha(0.25, 0.8);
+      if (l.d < 17) this.aturde(1 - l.d / 17);
+    }
+    hacer(q, p, mio) {
+      if (!this.listo) return;
+      if (q === "explota") return this.explota(p);
+      const A2 = { agua: 34, remo: 40, gaviota: 130, sale: 120, chapuzon: 60, salta: 16, abre: 60, choca: 110, arranca: 50, arrolla: 60, hunde: 80, rebota: 40, cura: 16, cae: 24 }[q], l = mio || !p ? { g: 1, pan: 0, d: 0, t: 0 } : this.lugar(p, A2 || 60, q === "gaviota" ? 24 : 5);
+      if (!l) return;
+      const B = (k, o) => this.voz(k, { pan: l.pan, lp: l.lp, t: l.t, bus: p || mio ? "mundo" : "ui", ...o, g: (o.g ?? 1) * l.g });
+      if (q === "seco") return void B("clic", { g: 0.42, rate: al(0.06), bus: "manos", prio: 7 });
+      if (q === "sirena") return void B("sirena", { g: 0.5, bus: "mundo", prio: 9 });
+      if (q === "trueno") return void B(this.vari("trueno"), { g: 0.75, rate: al(0.2), pan: (Math.random() - 0.5) * 1.2, bus: "mundo", prio: 8 });
+      const s = this.nodo(l.g, l.pan, !p && ["acierto", "cabeza", "baja", "boton", "gana", "pierde", "cajon", "dano"].includes(q) ? "ui" : "mundo"), G2 = (o) => this.golpe(s, o), T2 = (o) => this.tono(s, o), M3 = (o) => this.metal(s, o);
+      ({
+        remo: () => {
+          this.soplo(s, { f: 420, f2: 1900, dur: 0.2, g: 0.6 });
+          this.soplo(s, { f: 900, f2: 3200, q: 1.6, dur: 0.14, g: 0.24, t0: 0.03 });
+        },
+        gaviota: () => {
+          const b = 1150 + Math.random() * 300, n = 2 + Math.floor(Math.random() * 3);
+          for (let i = 0; i < n; i++) {
+            T2({ f: b * 1.25, f2: b * 0.78, tipo: "triangle", dur: 0.26, g: 0.16, t0: i * 0.31, at: 0.03 });
+            T2({ f: b * 2.52, f2: b * 1.55, dur: 0.2, g: 0.05, t0: i * 0.31, at: 0.03 });
+          }
+        },
+        acierto: () => {
+          G2({ f: 5200, f2: 2600, tipo: "bandpass", q: 1.2, dur: 0.028, g: 0.5 });
+          T2({ f: 1180, f2: 900, tipo: "triangle", dur: 0.05, g: 0.2, at: 1e-3 });
+        },
+        cabeza: () => {
+          M3({ f: 1560, dur: 0.17, g: 0.17 });
+          G2({ f: 6400, f2: 3e3, tipo: "bandpass", q: 1.2, dur: 0.035, g: 0.55 });
+          T2({ f: 2340, f2: 2300, dur: 0.22, g: 0.08, t0: 0.012 });
+        },
+        dano: () => {
+          B(this.vari("impacto:gente"), { g: 0.75, bus: "mundo", prio: 7 });
+          this.bulto(s, { f: 110, g: 0.5, dur: 0.16 });
+        },
+        sale: () => {
+          T2({ f: 300, f2: 900, dur: 0.35, g: 0.22 });
+          G2({ f: 2600, f2: 3600, tipo: "highpass", dur: 0.4, g: 0.06 });
+        },
+        baja: () => {
+          this.bulto(s, { f: 92, g: 0.42, dur: 0.2 });
+          [660, 880, 1320].forEach((f, i) => {
+            T2({ f, tipo: "triangle", dur: 0.24, g: 0.18, t0: 0.03 + i * 0.06 });
+            T2({ f: f * 2, dur: 0.14, g: 0.04, t0: 0.03 + i * 0.06 });
+          });
+        },
+        chapuzon: () => {
+          B(this.vari("impacto:agua"), { g: 0.7, rate: 0.62 });
+          G2({ f: 1300, f2: 240, dur: 0.55, g: 0.6 });
+          for (let i = 0; i < 6; i++) T2({ f: 260 + Math.random() * 300, f2: 620, dur: 0.06, g: 0.06, t0: 0.2 + i * 0.07 });
+        },
+        salta: () => this.soplo(s, { f: 500, f2: 1300, dur: 0.12, g: 0.16 }),
+        cae: () => {
+          this.bulto(s, { f: 88, g: 0.55, dur: 0.14 });
+          G2({ f: 1500, f2: 300, dur: 0.07, g: 0.25 });
+        },
+        abre: () => {
+          B(this.vari("impacto:madera"), { g: 0.6, rate: 0.8 });
+          M3({ f: 760, g: 0.18, dur: 0.12, t0: 0.05 });
+          this.soplo(s, { f: 260, f2: 620, q: 3, dur: 0.28, g: 0.3, t0: 0.06 });
+          B(this.vari("impacto:madera"), { g: 0.4, rate: 0.66, t: l.t + 0.32 });
+        },
+        choca: () => {
+          B(this.vari("impacto:chapa"), { g: 1, rate: 0.55 });
+          B(this.vari("impacto:chapa"), { g: 0.6, rate: 0.8, t: l.t + 0.05 });
+          G2({ f: 1500, f2: 120, dur: 0.3, g: 0.9 });
+          T2({ f: 120, f2: 48, dur: 0.18, g: 0.5 });
+          for (let i = 0; i < 5; i++) M3({ f: 1800 + Math.random() * 2400, g: 0.05, dur: 0.06, t0: 0.12 + Math.random() * 0.35 });
+        },
+        chapa: () => B(this.vari("impacto:chapa"), { g: 0.5, rate: al(0.2) }),
+        arranca: () => {
+          for (let i = 0; i < 4; i++) {
+            G2({ f: 420, f2: 900, tipo: "bandpass", q: 2, dur: 0.09, g: 0.34, t0: i * 0.11 });
+            T2({ f: 62, f2: 84, tipo: "sawtooth", dur: 0.09, g: 0.16, t0: i * 0.11 });
+          }
+          G2({ f: 1100, f2: 160, dur: 0.22, g: 0.5, t0: 0.46 });
+        },
+        arrolla: () => {
+          B(this.vari("impacto:gente"), { g: 1, rate: 0.7 });
+          this.bulto(s, { f: 84, g: 0.8, dur: 0.2 });
+          B(this.vari("impacto:chapa"), { g: 0.35, rate: 0.6 });
+        },
+        hunde: () => {
+          G2({ f: 900, f2: 160, dur: 0.9, g: 0.6 });
+          for (let i = 0; i < 14; i++) T2({ f: 120 + Math.random() * 180, f2: 380 + Math.random() * 200, dur: 0.09, g: 0.12, t0: 0.15 + i * 0.075 + Math.random() * 0.05 });
+        },
+        rebota: () => M3({ f: 1050, g: 0.22, dur: 0.1 }),
+        cura: () => [440, 554, 659].forEach((f, i) => T2({ f, dur: 0.28, g: 0.14, t0: i * 0.08 })),
+        cajon: () => [523, 392].forEach((f, i) => {
+          T2({ f, tipo: "triangle", dur: 0.4, g: 0.16, t0: i * 0.18 });
+          T2({ f: f * 2.01, dur: 0.3, g: 0.04, t0: i * 0.18 });
+        }),
+        gana: () => [392, 523, 659, 784, 1046].forEach((f, i) => {
+          T2({ f, tipo: "triangle", dur: 0.7, g: 0.2, t0: i * 0.13 });
+          T2({ f: f / 2, dur: 0.8, g: 0.14, t0: i * 0.13 });
+        }),
+        pierde: () => [392, 330, 262].forEach((f, i) => T2({ f, tipo: "triangle", dur: 0.55, g: 0.18, t0: i * 0.2 })),
+        boton: () => T2({ f: 620, f2: 700, tipo: "triangle", dur: 0.05, g: 0.1 })
+      })[q]?.();
     }
   };
 
@@ -11050,8 +11947,8 @@ void main() {
     // Lo que te pasa a vos sale en el cartel; acá van solo las noticias del resto.
     diario(P3, e) {
       if (e.a.yo || e.de?.yo) return;
-      const li = document.createElement("li"), con = this.tactil ? "" : ARMAS[e.id]?.nombre || ITEMS[e.id]?.nombre || VEHICULOS[e.id]?.nombre || (e.id === "estalla" ? "explosión" : ""), por = { frio: "el agua helada", caida: "una caída", choque: "un choque", estalla: "la explosión de un vehículo" }[e.id] || "su propia explosión";
-      li.textContent = !e.de ? `${e.a.nombre} quedó afuera por ${por}` : `${e.de.nombre} sacó a ${e.a.nombre}${con ? " · " + con : ""}`;
+      const li = document.createElement("li"), con = this.tactil ? "" : ARMAS[e.id]?.nombre || ITEMS[e.id]?.nombre || VEHICULOS[e.id]?.nombre || (e.id === "estalla" ? "explosión" : ""), por2 = { frio: "el agua helada", caida: "una caída", choque: "un choque", estalla: "la explosión de un vehículo" }[e.id] || "su propia explosión";
+      li.textContent = !e.de ? `${e.a.nombre} quedó afuera por ${por2}` : `${e.de.nombre} sacó a ${e.a.nombre}${con ? " · " + con : ""}`;
       $("diario").prepend(li);
       while ($("diario").children.length > (this.tactil ? 2 : 3)) $("diario").lastChild.remove();
       setTimeout(() => li.remove(), 4500);
@@ -11208,7 +12105,7 @@ void main() {
   };
   var TACTIL = Q2.has("tactil") || matchMedia("(pointer: coarse)").matches;
   var CAL = { alta: { n: "Alta", px: 2, som: 2048 }, media: { n: "Media", px: 1.25, som: 1024 }, baja: { n: "Baja", px: 0.85, som: 0 } };
-  var op = { rivales: TACTIL ? 19 : 29, dificultad: "marejada", calidad: TACTIL ? "media" : "alta", sonido: true, sens: 1, auto: false, alterna: false, izq: false, tam: 1, lugar: {}, ...lee("opciones", {}) };
+  var op = { rivales: TACTIL ? 19 : 29, dificultad: "marejada", calidad: TACTIL ? "media" : "alta", sonido: true, vol: 1, sens: 1, auto: false, alterna: false, izq: false, tam: 1, lugar: {}, ...lee("opciones", {}) };
   if (CAL[Q2.get("q")]) op.calidad = Q2.get("q");
   if (!DIFICULTAD[op.dificultad]) op.dificultad = "marejada";
   if (!CAL[op.calidad]) op.calidad = "media";
@@ -11226,9 +12123,10 @@ void main() {
   var tab = new Tablero();
   tab.tactil = TACTIL;
   son.on = op.sonido;
+  son.vol = op.vol;
   var isla;
   var isla3d;
-  var mar;
+  var mar2;
   var vida;
   var botin;
   var gente;
@@ -11246,7 +12144,7 @@ void main() {
   var esc2 = 1;
   var zoom = 0;
   var sacude = 0;
-  var semilla = +(Q2.get("semilla") || 0) || 1 + Math.floor(Math.random() * 99999);
+  var semilla2 = +(Q2.get("semilla") || 0) || 1 + Math.floor(Math.random() * 99999);
   var ulCam = new THREE11.Vector3();
   var finMostrado = false;
   var sobre = null;
@@ -11280,15 +12178,15 @@ void main() {
     tamano();
   }
   function crearIsla() {
-    isla = new Isla(semilla);
+    isla = new Isla(semilla2);
     isla.pisosMapa = isla.obras().filter((o) => o.piso !== false).map((o) => {
       const g = o.g % 2, a = (g ? o.d : o.w) / 2, b = (g ? o.w : o.d) / 2;
       return { y: isla.terreno.at(o.x, o.z), x0: o.x - a, x1: o.x + a, z0: o.z - b, z1: o.z + b, c: "#" + (o.techo ?? 5917252).toString(16).padStart(6, "0") };
     });
     isla3d?.quitar();
-    mar?.quitar();
+    mar2?.quitar();
     isla3d = new Isla3D(escena, isla, op.calidad, Math.min(8, rend.capabilities.getMaxAnisotropy()), TACTIL ? 1024 : 1536);
-    mar = new Mar(escena, isla.terreno, cielo.dirSol);
+    mar2 = new Mar(escena, isla.terreno, cielo.dirSol);
     vida?.quitar();
     vida = new Vida(escena, isla, isla3d.u);
     tab.mojar(isla.terreno, 0, 0);
@@ -11307,7 +12205,7 @@ void main() {
   function empezar(mirar) {
     son.arrancar();
     limpiar();
-    P2 = new Partida({ seed: semilla, isla, rivales: op.rivales, dificultad: op.dificultad, caida: caida || lugarAlAzar(), mirar });
+    P2 = new Partida({ seed: semilla2, isla, rivales: op.rivales, dificultad: op.dificultad, caida: caida || lugarAlAzar(), mirar });
     yo = P2.yo || null;
     botin = new Botin3D(escena);
     naves = new Vehiculos3D(escena, P2);
@@ -11438,9 +12336,11 @@ void main() {
     op.izq = v === "true";
     acomodo();
   });
-  radios("oSon", [[true, "Prendido"], [false, "Apagado"]], () => op.sonido, (v) => {
-    op.sonido = v === "true";
-    son.prender(op.sonido);
+  radios("oSon", [[0, "Apagado"], [0.45, "Bajo"], [1, "Alto"]], () => op.sonido ? op.vol : 0, (v) => {
+    op.sonido = +v > 0;
+    if (op.sonido) op.vol = +v;
+    son.arrancar();
+    son.prender(op.sonido, op.vol);
   });
   function record() {
     const r = lee("record", { j: 0, g: 0, m: 0 });
@@ -11450,7 +12350,7 @@ void main() {
   $("jugar").onclick = () => empezar(false);
   $("mirar").onclick = () => empezar(true);
   $("otra").onclick = () => {
-    semilla = 1 + Math.floor(Math.random() * 99999);
+    semilla2 = 1 + Math.floor(Math.random() * 99999);
     caida = null;
     crearIsla();
   };
@@ -11467,7 +12367,7 @@ void main() {
   $("sSalir").onclick = portada;
   $("fOtra").onclick = () => {
     const m = modo === "mirar" && !yo;
-    semilla = 1 + Math.floor(Math.random() * 99999);
+    semilla2 = 1 + Math.floor(Math.random() * 99999);
     caida = null;
     $("final").hidden = true;
     tab.cartel("Preparando otra isla…", "", 9);
@@ -11684,8 +12584,12 @@ void main() {
     if (document.hidden) {
       if (modo === "juego") pausar(true);
       son.motores([]);
-    }
+      son.pausa(true);
+    } else if ($("pausa").hidden) son.pausa(false);
   });
+  for (const q of ["pointerdown", "touchend", "keydown"]) addEventListener(q, () => {
+    if (son.ctx) son.arrancar();
+  }, { capture: true, passive: true });
   var piezas = () => [...document.querySelectorAll("#tacto > button:not(#tToma):not(#tSube):not([data-t=pausa]):not([data-t=freno]), #palanca")];
   var clave = (b) => (innerWidth > innerHeight ? "h" : "v") + (b.id || b.dataset.t);
   function acomodo() {
@@ -11808,18 +12712,18 @@ void main() {
     };
     lienzo.addEventListener("pointerup", suelta);
     lienzo.addEventListener("pointercancel", suelta);
-    const accion = { dispara: (b, id) => {
+    const accion2 = { dispara: (b, id) => {
       gatillos.add(id);
       boton.dispara = true;
       b.classList.add("on");
     }, mate: () => {
       golpe.usa = yo && yo.vida < 45 && yo.botiquin ? "botiquin" : yo?.mate ? "mate" : "botiquin";
     } };
-    accion.freno = (b) => {
+    accion2.freno = (b) => {
       boton.freno = true;
       b.classList.add("on");
     };
-    accion.apunta = accion.agacha = (b) => {
+    accion2.apunta = accion2.agacha = (b) => {
       const t = b.dataset.t;
       boton[t] = !boton[t];
       b.classList.toggle("on", boton[t]);
@@ -11840,7 +12744,7 @@ void main() {
         e.stopPropagation();
         b.setPointerCapture(e.pointerId);
         U.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        if (accion[t]) accion[t](b, e.pointerId);
+        if (accion2[t]) accion2[t](b, e.pointerId);
         else golpe[t] = true;
       });
       b.addEventListener("pointermove", (e) => {
@@ -11964,7 +12868,7 @@ void main() {
     const s = sacude * sacude * 0.05;
     cam.rotation.set(pit + (Math.random() - 0.5) * s, yaw + (Math.random() - 0.5) * s, (Math.random() - 0.5) * s * 0.6);
   }
-  function apuntar(c) {
+  function apuntar2(c) {
     const q = Math.cos(mira.pitch), dx = -Math.sin(mira.yaw) * q, dy = Math.sin(mira.pitch), dz = -Math.cos(mira.yaw) * q, s = Math.max(0.3, (cam.dist || 0) + 0.2), o = cam.position, x = o.x + dx * s, y = o.y + dy * s, z = o.z + dz * s;
     let t = P2.fisica.rayo(x, y, z, dx, dy, dz, 240);
     let h = P2.tocar(yo, x, y, z, dx, dy, dz, t);
@@ -12012,6 +12916,33 @@ void main() {
   };
   var lugarDe = (a) => ({ x: a.x, y: a.y, z: a.z });
   var sabe = {};
+  var relieve = (x, z) => {
+    const h = P2.terreno.at(x, z);
+    return h < P2.marea.nivel + 1.5 || h < 2.4 ? "arena" : P2.terreno.pend(x, z) > 0.75 || h > 44 ? "piedra" : P2.isla.aSenda(x, z) < 2 ? "arena" : "pasto";
+  };
+  var piso = (a) => a.y > P2.terreno.at(a.x, a.z) + 0.07 && P2.fisica.materia(a.x, a.y - 0.05, a.z, 0.27) || relieve(a.x, a.z);
+  var GOLPE = { arena: "tierra", pasto: "tierra" };
+  var materia2 = (t) => {
+    if (t.que !== "solido" && t.que !== "suelo") return t.que;
+    const m = t.que === "solido" && P2.fisica.materia(t.x, t.y, t.z) || relieve(t.x, t.z);
+    return GOLPE[m] || m;
+  };
+  function rincon(f) {
+    const F = P2.fisica, C4 = P2.isla.lugares.find((l) => l.id === "cantera");
+    if (F.techo({ x: f.x, y: f.y, z: f.z }, 1.8) < f.y + 5.5) return "adentro";
+    if (hyp(C4.x - f.x, C4.z - f.z) < 30) return "cantera";
+    let n = 0;
+    const y = f.y + 1.5;
+    for (let i = 0; i < 12; i++) {
+      const a = i * 0.5236 + 0.13, dx = Math.cos(a), dz = Math.sin(a), t = F.rayo(f.x, y, f.z, dx, 0, dz, 26);
+      if (t < 25.9 && F.materia(f.x + dx * t, y, f.z + dz * t)) n++;
+    }
+    if (n >= 5) return "pueblo";
+    let b = 0;
+    for (const q of P2.isla.arboles) if (hyp(q.x - f.x, q.z - f.z) < 24 && ++b >= 7) return "bosque";
+    return "campo";
+  }
+  son.tapa = (p) => P2 && !P2.fisica.ve(son.oido.x, son.oido.y, son.oido.z, p.x, (p.y ?? son.oido.y) + 1.3, p.z);
   function sucesos() {
     const f = foco();
     for (const e of P2.eventos) {
@@ -12022,13 +12953,23 @@ void main() {
           const p = gente.de(e.a).boca(V2);
           if (e.a === f && $("hud").classList.contains("zoom")) p.set(e.a.x, P2.ojos(e.a) - 0.15, e.a.z);
           const b = { x: p.x, y: p.y, z: p.z };
-          son.tiro(e.w, e.a, mio);
+          {
+            const yaw = Math.atan2(-(son.oido.x - e.a.x), -(son.oido.z - e.a.z));
+            son.tiro(e.w, lugarDe(e.a), mio, { n: P2.arma(e.a).n, de: 1 + P2.gente.indexOf(e.a), frente: Math.cos(e.a.yaw - yaw), duro: !["pasto", "arena"].includes(piso(e.a)) && !e.a.en });
+            if (e.a !== f) {
+              const v = !e.trazos.length && P2.vuelo[P2.vuelo.length - 1], L = v && Math.hypot(v.vx, v.vy, v.vz);
+              for (const t of v ? [{ x: v.x + v.vx / L * 120, y: v.y + v.vy / L * 120, z: v.z + v.vz / L * 120 }] : e.trazos.slice(0, 3)) son.silba(e.w, b, t);
+            }
+          }
           gente.de(e.a).pat = 1;
           if (hyp(b.x - cam.position.x, b.z - cam.position.z) < 160) {
             efec.fogon(b);
             for (const t of e.trazos) {
               efec.trazo(b, t);
-              if (t.que) efec.impacto(t);
+              if (t.que) {
+                efec.impacto(t);
+                son.impacto(materia2(t), t);
+              }
             }
           }
           if (mio) {
@@ -12107,7 +13048,7 @@ void main() {
           son.hacer("cajon", null, true);
           break;
         case "abre":
-          son.hacer("clava", lugarDe(e.c));
+          son.hacer("abre", lugarDe(e.c));
           efec.salpica(e.c.x, e.c.y + 0.6, e.c.z, 0.8);
           break;
         case "explota":
@@ -12117,7 +13058,7 @@ void main() {
           break;
         case "clava":
           efec.impacto({ ...e, n: [-e.dx, -e.dy, -e.dz] });
-          if (e.que !== "agua") son.hacer(e.que === "chapa" ? "chapa" : "clava", e);
+          son.impacto(materia2(e), e);
           break;
         case "sube":
           son.hacer("arranca", lugarDe(e.a), mio);
@@ -12138,7 +13079,6 @@ void main() {
           if (yo && e.v.de === yo) sacude = Math.max(sacude, Math.min(1, e.k / 13));
           break;
         case "chapa":
-          son.hacer("chapa", lugarDe(e.v));
           if (e.v.de && e.v.de === yo) sacude = Math.max(sacude, 0.25);
           if (e.a === yo && e.v.de) tab.acierto(false, false);
           break;
@@ -12195,11 +13135,10 @@ void main() {
           }
           break;
         case "pisa":
+          son.pisa(lugarDe(e.a), e.agua ? "agua" : piso(e.a), e.a.corre ? 2 : 1, mio);
           if (e.agua) {
-            son.hacer("agua", lugarDe(e.a), mio);
             if (e.a.nada || mio) efec.salpica(e.a.x, P2.marea.nivel, e.a.z, 0.25);
           } else {
-            son.hacer("pisa", lugarDe(e.a), mio);
             if (e.a.corre && hyp(e.a.x - cam.position.x, e.a.z - cam.position.z) < 40) efec.polvo(e.a.x, e.a.y, e.a.z);
           }
           break;
@@ -12210,6 +13149,7 @@ void main() {
           break;
         case "aterriza":
           son.hacer("cae", lugarDe(e.a), mio);
+          son.pisa(lugarDe(e.a), piso(e.a), 2, mio);
           for (let i = 0; i < 6; i++) efec.polvo(e.a.x, e.a.y, e.a.z);
           if (mio) {
             mira.pitch = -0.08;
@@ -12223,6 +13163,7 @@ void main() {
         case "salta":
         case "cae":
           son.hacer(e.t, lugarDe(e.a), mio);
+          if (e.t === "cae") son.pisa(lugarDe(e.a), piso(e.a), 2, mio);
           break;
         case "cura":
           son.hacer("cura", lugarDe(e.a), mio);
@@ -12330,7 +13271,7 @@ void main() {
       tamano();
     }
   }
-  function paso(dt) {
+  function paso2(dt) {
     tSeg += dt;
     if (!P2 || editando || !$("pausa").hidden) return;
     if (modo === "juego" && !fuera && !capturado && sinCaptura && !TACTIL && !Q2.has("prueba") && $("mapa").hidden) {
@@ -12341,7 +13282,7 @@ void main() {
       const nave = yo.en, yawN = nave?.yaw, c = mandos();
       $("hud").classList.toggle("cae", yo.cayendo);
       $("hud").classList.toggle("maneja", !!nave);
-      const h = yo.cayendo ? null : apuntar(c);
+      const h = yo.cayendo ? null : apuntar2(c);
       const libre = !c.mira || P2.fisica.ve(yo.x, P2.ojos(yo), yo.z, ...c.mira);
       tab.clase("mira", "tapa", !!h && libre);
       tab.clase("mira", "trabada", !libre);
@@ -12432,11 +13373,11 @@ void main() {
     }
     if (P2.ganador && finMostrado && modo === "mirar" && fuera < 6) fuera = Math.max(fuera, 3.5);
   }
-  function cuadro(ms) {
+  function cuadro(ms2) {
     requestAnimationFrame(cuadro);
-    const dt = Math.min(0.05, (ms - antes) / 1e3 || 0.016);
-    const crudo = (ms - antes) / 1e3;
-    antes = ms;
+    const dt = Math.min(0.05, (ms2 - antes) / 1e3 || 0.016);
+    const crudo = (ms2 - antes) / 1e3;
+    antes = ms2;
     if (listo) adaptar(crudo);
     try {
       dibujar(dibujar.quieto ? 0 : dt);
@@ -12448,25 +13389,25 @@ void main() {
     }
   }
   function dibujar(dt) {
-    paso(dt);
+    paso2(dt);
     camara(dt);
     const niv = P2 ? P2.marea.nivel : 0, k = P2 ? clamp((P2.marea.fase + (P2.marea.subiendo ? 0.5 : 0)) / 6, 0, 1) : 0.12, f = P2 ? foco() : { x: 0, y: 10, z: 0 };
     dibujar.k = lerp(dibujar.k ?? k, k, Math.min(1, dt * 0.4));
     if (dibujar.fija != null) dibujar.k = dibujar.fija;
     cielo.r !== (P2 ? op.calidad === "alta" ? 62 : 48 : 270) && CAL[op.calidad].som && cielo.alcance(P2 ? op.calidad === "alta" ? 62 : 48 : 270, CAL[op.calidad].som);
-    cielo.poner(dibujar.k, tSeg, cam, P2 ? { x: f.x, y: f.y, z: f.z } : f, mar, P2 ? P2.fisica : null, dt);
+    cielo.poner(dibujar.k, tSeg, cam, P2 ? { x: f.x, y: f.y, z: f.z } : f, mar2, P2 ? P2.fisica : null, dt);
     horizonte.paso(tSeg, niv, cielo);
     if (!P2) {
       cielo.niebla.density *= 0.3;
-      mar.u.den.value = cielo.niebla.density;
+      mar2.u.den.value = cielo.niebla.density;
     }
-    mar.nivel(niv + Math.sin(tSeg * 0.8) * 0.04, cam.position);
+    mar2.nivel(niv + Math.sin(tSeg * 0.8) * 0.04, cam.position);
     isla3d.lupa.value = Math.max(1, 0.7265 / Math.tan(cam.fov * Math.PI / 360));
     isla3d.esc.value = innerHeight * rend.getPixelRatio() / 2 / Math.tan(cam.fov * Math.PI / 360);
     isla3d.paso(tSeg, niv, cam, !P2 && op.calidad !== "alta", cielo);
     {
       const ll = vida.paso(dt, tSeg, dibujar.k, niv, cam, P2 ? f : null, efec, P2 ? son : null);
-      mar.u.llu.value = P2 ? ll : 0;
+      mar2.u.llu.value = P2 ? ll : 0;
       if (P2) son.lluvia?.(ll);
     }
     if (P2) {
@@ -12482,7 +13423,14 @@ void main() {
         dibujarMapa();
       }
       son.oido = { x: cam.position.x, y: cam.position.y, z: cam.position.z, yaw: cam.rotation.y };
-      if ((cuadros & 31) === 0) son.ambiente(Math.max(0, f.y - niv), dibujar.k);
+      if ((cuadros & 31) === 0) son.ambiente(Math.max(0, f.y - niv), dibujar.k, rincon(f));
+      if (modo === "juego" && !yo.fuera) {
+        son.latido(yo.vida);
+        if (!!yo.apunta !== !!dibujar.ap) {
+          dibujar.ap = !!yo.apunta;
+          if (!yo.en && !yo.cayendo && P2.arma(yo).id !== "remo") son.apunta(dibujar.ap);
+        }
+      }
     }
     if (!Q2.has("sindibujo")) rend.render(escena, cam);
     cuadros++;
@@ -12517,7 +13465,7 @@ void main() {
     return listo;
   }, get fallo() {
     return dibujar.fallo;
-  }, mira, tecla, boton, golpe, cam, rend, escena, cielo, empezar, portada, paso, sucesos, pausar, set caida(c) {
+  }, mira, tecla, boton, golpe, son, rincon, piso, materia: materia2, cam, rend, escena, cielo, empezar, portada, paso: paso2, sucesos, pausar, set caida(c) {
     caida = c;
   }, set sigue(a) {
     sigue = a;
