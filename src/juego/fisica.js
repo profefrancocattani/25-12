@@ -35,6 +35,14 @@ export class Fisica {
     }
     return toco;
   }
+  // Saca un círculo de radio r de todo lo que haya entre las alturas y0 e y1 (vehículos).
+  sacar(a, r, y0, y1) {
+    let toco = false; const i0 = Math.floor((a.x - r + HALF) / G), i1 = Math.floor((a.x + r + HALF) / G), j0 = Math.floor((a.z - r + HALF) / G), j1 = Math.floor((a.z + r + HALF) / G);
+    for (let i = Math.max(0, i0); i <= Math.min(M - 1, i1); i++) for (let j = Math.max(0, j0); j <= Math.min(M - 1, j1); j++) for (const c of this.celdas[i * M + j]) {
+      if (c.y0 >= y1 || c.y1 <= y0) continue; let px = c.x, pz = c.z, R = r + (c.r || 0); if (c.k === 0) { px = clamp(a.x, c.x0, c.x1); pz = clamp(a.z, c.z0, c.z1); R = r; } const dx = a.x - px, dz = a.z - pz, d2 = dx * dx + dz * dz; if (d2 >= R * R) continue; toco = true;
+      if (d2 > 1e-8) { const d = Math.sqrt(d2); a.x = px + dx / d * R; a.z = pz + dz / d * R; } else { const l = a.x - c.x0, q = c.x1 - a.x, n = a.z - c.z0, f = c.z1 - a.z, m = Math.min(l, q, n, f); if (m === l) a.x = c.x0 - r; else if (m === q) a.x = c.x1 + r; else if (m === n) a.z = c.z0 - r; else a.z = c.z1 + r; }
+    } return toco;
+  }
   // ¿Entra parado en ese lugar sin tocar nada?
   cabe(a, y, alto) { return !this.empujar({ x: a.x, z: a.z, y }, alto); }
   // Quien baja en globo sobre algo liso se corre de a poco hacia afuera.

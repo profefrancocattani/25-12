@@ -1,8 +1,8 @@
 # Pleamar
 
-Juego 3D de supervivencia para jugar en el navegador, solo contra rivales manejados por la computadora. Bajás en globo a una isla, juntás herramientas de puerto convertidas en armas y trepás antes de que la marea tape todo. Gana quien quede en pie.
+Juego 3D de supervivencia para jugar en el navegador, solo contra rivales manejados por la computadora. Bajás en globo a una isla, juntás armas, manejás autos, motos y botes, y trepás antes de que la marea tape todo. Gana quien quede en pie.
 
-Es un juego original: isla, nombres, armas, personajes, interfaz y sonidos se hicieron para este proyecto. Toma del género una sola idea, la de juntar cosas y pelear hasta que quede uno.
+Es un juego original: isla, vehículos, personajes, interfaz, dibujos y sonidos se hicieron para este proyecto. Toma del género una sola idea, la de juntar cosas y pelear hasta que quede uno. Las armas llevan nombres de modelos reales; su dibujo, su sonido y sus valores son propios.
 
 ## Cómo jugar
 
@@ -14,12 +14,14 @@ Abrí `dist/index.html` en un navegador. Es un archivo único y anda sin interne
 | Clic o Q / clic derecho | disparar / apuntar |
 | Shift, Espacio, C | correr, saltar, agacharte |
 | E, R, 1 2 3 | cambiar arma, recargar, elegir arma |
-| 4, 5, G | mate, botiquín, boya bomba |
+| 4, 5, G | mate, botiquín, granada |
+| E o F | subir y bajar de un vehículo |
+| Al volante: W S, A D, Espacio | acelerar y frenar, doblar, freno de mano |
 | M, Esc | mapa, pausa |
 
 También se puede mirar una partida entera sin jugar.
 
-En el celular hay una palanca a la izquierda y los botones alrededor del pulgar derecho. El naranja dispara; si lo arrastrás sin soltarlo, también apunta. Recargar, curarse y la boya bomba aparecen cuando sirven. Tocar el arma que tenés en la mano la recarga.
+En el celular hay una palanca a la izquierda y los botones alrededor del pulgar derecho. El naranja dispara; si lo arrastrás sin soltarlo, también apunta. Recargar, curarse y la granada aparecen cuando sirven. Tocar el arma que tenés en la mano la recarga.
 
 En **Opciones** (portada o pausa) se puede:
 
@@ -27,6 +29,27 @@ En **Opciones** (portada o pausa) se puede:
 - sumar un segundo botón de disparo a la izquierda;
 - arrastrar cada botón a otro lugar y cambiarle el tamaño, con posiciones aparte para el teléfono acostado y parado;
 - hacer que el clic derecho alterne la mira, sin mantenerlo apretado.
+
+## Armas
+
+| Clase | Modelos | Balas |
+| --- | --- | --- |
+| Pistolas | G18C, Desert Eagle | de pistola |
+| Subfusiles | MP5, Thompson | de pistola |
+| Escopetas | Saiga-12, AA-12 | cartuchos |
+| Fusiles | AK-47 / M4A1, AR-15 | 7.62 / 5.56 |
+| Rifles | M14 EBR, SVD / AWM, Barrett | 7.62 / Magnum |
+| Pesadas | M249 / RPG-7 | 5.56 / cohetes |
+
+El RPG-7 sale solo de los cajones con humo naranja. El Barrett es el que más daña a los vehículos.
+
+## Vehículos
+
+- **Catanga** (auto): aguanta golpes y la chapa frena parte de los tiros.
+- **Chicharra** (moto): la más rápida, sin protección.
+- **Chalana** (bote): te salva del frío. Con alguien a bordo hace agua, cada vez más rápido a medida que sube la marea. Hay botes en la orilla y otros en seco, que flotan cuando les llega el agua.
+
+Los autos y las motos se ahogan en el agua honda. Con el casco en cero se prenden fuego y revientan. Se puede disparar manejando, con peor puntería. Los rivales también los usan. En el mapa, los que están libres se ven celestes: cuadrado, auto; círculo, moto; gota, bote.
 
 ## La isla
 
@@ -51,6 +74,7 @@ npm run build                          # genera dist/index.html
 node tools/sim.mjs 20 19 marejada      # 20 partidas sin pantalla contra 19 rivales
 node tools/isla.mjs 6                  # trazado: obras encimadas, accesos, cosas mal apoyadas
 node tools/cuerpo.mjs                  # el cuerpo contra los edificios: nadar, salir, agacharse, bajar en globo
+node tools/vehiculos.mjs               # vehículos: manejo, choques, agua, daño, final de partida
 node tools/medir.mjs alta              # carga y costo de dibujo (usa Playwright)
 node tools/controles.mjs               # teclado, mouse, paneles y táctil (usa Playwright)
 node tools/tomas.mjs carpeta 1280 720  # capturas de control (usa Playwright)

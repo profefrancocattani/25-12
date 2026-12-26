@@ -3,9 +3,11 @@ import * as THREE from 'three';
 import { clamp, lerp } from '../juego/util.js';
 import { poner, caja, cil, bola, juntar, pintar, plano } from './malla.js';
 import { MODELOS, globoGeo } from './objetos.js';
+import { sentar } from './vehiculos.js';
 const PILOTO = [0xf2b632, 0xcf3a2b, 0x2f8f8a, 0x4f7fa8, 0x7a9a58, 0xb5607a, 0xe07b3a, 0x6b5b95, 0xd9d2c0, 0x3d5a6c], PIEL = [0xf0c8a0, 0xd9a066, 0xa8703f, 0x7a4a2b, 0xe8b48a], PANT = [0x3a4650, 0x54483e, 0x2f4a4a, 0x5a4a5c];
 export const colorDe = a => (a.yo ? 0xff5a1f : PILOTO[a.id % PILOTO.length]);
 const armaG = {}, geoArma = k => (armaG[k] ||= MODELOS[k]());
+const BOCA = { g18c: -0.36, deagle: -0.44, mp5: -0.66, thompson: -0.72, m14: -1.06, svd: -1.2, awm: -1.22, barrett: -1.3, m249: -1 }; // dónde termina el caño
 let mat, globo, globoYo;
 
 class Figura {
@@ -24,6 +26,7 @@ class Figura {
     const a = this.a, C = this.cuerpo, v = Math.hypot(a.vx, a.vz); if (a.fuera) { const q = t - (this.tf ??= t); if (q > 9) { this.raiz.visible = false; return; } this.globo.visible = true; const inf = clamp(q * 2.2, 0.05, 1); this.globo.scale.setScalar(inf); const s = Math.max(0, q - 0.5); this.raiz.position.set(a.x + Math.sin(s * 0.9 + a.id) * 0.5 * Math.min(1, s), a.y + s * s * 1.5 + s * 0.8, a.z); C.rotation.set(Math.sin(t * 2.2 + a.id) * 0.14, C.rotation.y, 0.1); this.pI.rotation.x = Math.sin(t * 5) * 0.5; this.pD.rotation.x = -Math.sin(t * 5) * 0.5; this.bI.rotation.set(2.7, 0, -0.25); this.bD.rotation.set(2.7, 0, 0.25); this.arma.visible = false; this.globo.position.y = 4.75; return; }
     this.raiz.position.set(a.x, a.y, a.z); C.rotation.y = a.yaw; this.globo.visible = a.cayendo; if (a.cayendo) { this.globo.scale.setScalar(1); this.globo.position.y = 4.75; this.globo.rotation.z = Math.sin(t * 1.7 + a.id) * 0.08; C.rotation.x = 0; C.rotation.z = Math.sin(t * 1.7 + a.id) * 0.12; this.pI.rotation.x = Math.sin(t * 3 + a.id) * 0.3; this.pD.rotation.x = -Math.sin(t * 3 + a.id) * 0.3; this.bI.rotation.set(2.9, 0, -0.2); this.bD.rotation.set(2.9, 0, 0.2); this.arma.visible = false; this.chal.visible = this.yel.visible = false; this.pt.forEach(p => (p.visible = false)); return; }
     const w = a.cur < 2 && a.ranuras[a.cur] ? a.ranuras[a.cur].id : 'remo'; if (w !== this.idA) { this.idA = w; this.arma.geometry = geoArma(w); } this.arma.visible = !a.nada && !a.usa; this.chal.visible = a.chaleco > 0; this.yel.visible = a.yelmo; this.pt.forEach(p => (p.visible = a.patas)); if (lejos) { this.pI.rotation.x = 0; }
+    if (a.en) { this.pat = Math.max(0, this.pat - dt * 9); this.sentado = true; sentar(this, a, t, w !== 'remo' && (a.tRec > 0 || this.P.t - (a.visto ?? -9) < 2.2 || !!a.apuntaV)); return; } if (this.sentado) { this.sentado = false; this.torso.rotation.y = 0; this.pI.rotation.set(0, 0, 0); this.pD.rotation.set(0, 0, 0); this.pD.position.y = 0.82; }
     this.f += v * dt * (a.agachado ? 3 : 2.15); this.gol = Math.max(0, this.gol - dt * 3.4); this.pat = Math.max(0, this.pat - dt * 9); this.vig = lerp(this.vig, a.nada ? 1 : 0, Math.min(1, dt * 6)); const adel = v > 0.2 ? (a.vx * -Math.sin(a.yaw) + a.vz * -Math.cos(a.yaw)) / v : 1, am = Math.min(1, v / 6) * 0.95, s = Math.sin(this.f), ag = a.agachado ? 1 : 0; this.ag = lerp(this.ag || 0, ag, Math.min(1, dt * 12)); const G = this.ag, S = this.vig;
     C.rotation.x = -S * 1.15 + (a.corre ? -0.16 : 0); C.rotation.z = 0; C.position.y = -G * 0.36 + S * 0.85 + Math.abs(Math.cos(this.f)) * am * 0.06; this.torso.rotation.x = -G * 0.3; const aire = a.suelo || a.nada ? 0 : 0.5;
     this.pI.rotation.x = s * am * (adel < -0.3 ? -0.8 : 1) * (1 - G * 0.5) + G * 0.95 + aire + S * Math.sin(t * 9) * 0.45; this.pD.rotation.x = -s * am * (adel < -0.3 ? -0.8 : 1) * (1 - G * 0.5) - G * 0.55 - aire * 0.6 - S * Math.sin(t * 9) * 0.45; this.pI.position.y = 0.82; this.cab.rotation.x = a.pitch * 0.6 + S * 0.9;
@@ -32,11 +35,11 @@ class Figura {
     if (w === 'remo') { const g = this.gol; this.hom.rotation.y = g > 0 ? Math.sin(g * 3.14) * 1.4 - 0.5 : -0.35; this.arma.position.set(0.22, -0.18, -0.42); this.arma.rotation.set(0.75 - g * 0.8, 0, 0); this.bD.rotation.set(1.15, 0, -0.05); this.bI.rotation.set(1.1, 0, 0.5); }
     else { const p = this.pat * 0.09; this.hom.rotation.x += p * 0.8; this.arma.position.set(0.17, -0.06, -0.46 + p); this.arma.rotation.set(0, 0, 0); this.bD.rotation.set(1.32, 0, -0.18); this.bI.rotation.set(1.42, 0, 0.62); if (a.tRec > 0) this.bI.rotation.x = 1 + Math.sin(t * 9) * 0.35; }
   }
-  boca(v) { this.arma.updateWorldMatrix(true, false); return this.arma.localToWorld(v.set(0, 0.06, this.idA === 'arponera' ? -1.2 : -0.75)); }
+  boca(v) { this.arma.updateWorldMatrix(true, false); return this.arma.localToWorld(v.set(0, 0.06, BOCA[this.idA] || -0.8)); }
   quitar(e) { e.remove(this.raiz); this.raiz.traverse(o => { if (o.isMesh && o !== this.arma && o !== this.globo) o.geometry.dispose(); }); }
 }
 export class Gente3D {
-  constructor(escena, P) { mat ||= new THREE.MeshLambertMaterial({ vertexColors: true }); globo ||= globoGeo(); globoYo ||= globoGeo(0xffd23e); this.escena = escena; this.l = P.gente.map(a => new Figura(a, escena)); }
+  constructor(escena, P) { mat ||= new THREE.MeshLambertMaterial({ vertexColors: true }); globo ||= globoGeo(); globoYo ||= globoGeo(0xffd23e); this.escena = escena; this.l = P.gente.map(a => { const f = new Figura(a, escena); f.P = P; return f; }); }
   de(a) { return this.l[a.id]; }
   paso(dt, t, agua, cam, ocultar) { for (const f of this.l) { const a = f.a, d = Math.hypot(a.x - cam.x, a.z - cam.z); f.raiz.visible = d < 330; if (d < 330) f.paso(dt, t, agua, d > 90); if (a === ocultar) f.raiz.visible = false; } }
   quitar() { this.l.forEach(f => f.quitar(this.escena)); }

@@ -1,13 +1,14 @@
 // Cerebro de cada rival: mira, escucha, junta cosas, escapa de la marea y pelea.
 import { clamp, hyp, angDiff, yawTo, lerp } from './util.js';
 import { ARMAS, BALAS } from './datos.js';
+import { CALADO } from './vehiculos.js';
 
 // Ajustes de ritmo, elegidos con tools/sim.mjs para que la pelea final caiga con el agua cerca de la cumbre.
 export const AJ = { vista: 14, crece: 0.06, error: 0.105, dano: 0.33 };
 
 export class Mente {
   constructor(a, P) {
-    const R = P.R; this.a = a; this.P = P; this.R = R; this.garra = R.range(0.25, 1); this.pulso = R.range(0.85, 1.25); this.tPensar = R() * 0.2; this.lado = R() < 0.5 ? -1 : 1; this.tLado = 0; this.obj = null; this.tVer = 0; this.visto = null; this.tVisto = -99; this.oido = null; this.ruta = null; this.meta = null; this.metaQue = ''; this.tRuta = 0; this.tTrab = 0; this.rafaga = 0; this.pausa = 0; this.vetos = new Map(); this.tAgacha = 0; this.saltar = 0; this.yawM = a.yaw; this.ctl = { x: 0, z: 0 };
+    const R = P.R; this.a = a; this.P = P; this.R = R; this.garra = R.range(0.25, 1); this.pulso = R.range(0.85, 1.25); this.tPensar = R() * 0.2; this.lado = R() < 0.5 ? -1 : 1; this.tLado = 0; this.obj = null; this.tVer = 0; this.visto = null; this.tVisto = -99; this.oido = null; this.ruta = null; this.meta = null; this.metaQue = ''; this.tRuta = 0; this.tTrab = 0; this.rafaga = 0; this.pausa = 0; this.vetos = new Map(); this.tAgacha = 0; this.saltar = 0; this.yawM = a.yaw; this.ctl = { x: 0, z: 0 }; this.nave = null; this.tNave = 25 + R() * 30; this.pies = R.range(0.3, 1);
   }
   sentir(de) { if (de.fuera) return; if (!this.obj || this.P.t - this.tVisto > 0.6) { this.obj = de; this.visto = [de.x, de.y, de.z]; this.tVisto = this.P.t; this.tVer = Math.min(this.tVer, 0.1); } this.tHeal = this.P.t + 1.5; }
   armado() { const a = this.a; return a.ranuras.some(r => r && r.n + a.balas[ARMAS[r.id].bala] > 0); }
@@ -15,8 +16,8 @@ export class Mente {
 
   mirar() {
     const { a, P } = this, ojo = P.ojos(a), lej = Math.min(a.visor ? 120 : 92, AJ.vista + P.t * AJ.crece + (P.t - a.ultimoDano < 5 ? 40 : 0)); let mejor = null, mv = 1e9; const c = [];
-    for (const b of P.gente) { if (b === a || b.fuera || b.cayendo) continue; const dx = b.x - a.x, dz = b.z - a.z, d = hyp(dx, dz); if (d > lej) continue; const tiro = P.t - b.visto < 1.2; let al = lej; if (b.agachado) al *= 0.55; else if (!b.corre && Math.hypot(b.vx, b.vz) < 1) al *= 0.75; if (tiro) al = lej; if (d > al) continue; if (Math.abs(angDiff(yawTo(dx, dz), a.yaw)) > (d < 7 ? 3 : 1.15) && b !== this.obj) continue; c.push([d * (b === this.obj ? 0.7 : 1) * (b === a.agresor ? 0.7 : 1), b]); }
-    c.sort((p, q) => p[0] - q[0]); for (const [d, b] of c.slice(0, 3)) if (P.fisica.ve(a.x, ojo, a.z, b.x, b.y + (b.agachado ? 0.8 : 1.35), b.z)) { if (d < mv) { mv = d; mejor = b; } break; }
+    for (const b of P.gente) { if (b === a || b.fuera || b.cayendo) continue; const dx = b.x - a.x, dz = b.z - a.z, d = hyp(dx, dz); if (d > lej) continue; const tiro = P.t - b.visto < 1.2; let al = lej; if (b.agachado && !b.en) al *= 0.55; else if (!b.corre && Math.hypot(b.vx, b.vz) < 1) al *= 0.75; if (tiro) al = lej; if (d > al) continue; if (Math.abs(angDiff(yawTo(dx, dz), a.yaw)) > (d < 7 ? 3 : 1.15) && b !== this.obj) continue; c.push([d * (b === this.obj ? 0.7 : 1) * (b === a.agresor ? 0.7 : 1), b]); }
+    c.sort((p, q) => p[0] - q[0]); for (const [d, b] of c.slice(0, 3)) if (P.fisica.ve(a.x, ojo, a.z, b.x, b.y + (b.en ? 0.95 : b.agachado ? 0.8 : 1.35), b.z)) { if (d < mv) { mv = d; mejor = b; } break; }
     if (mejor) { if (mejor !== this.obj) { this.tVer = 0; this.obj = mejor; } this.visto = [mejor.x, mejor.y, mejor.z]; this.tVisto = P.t; this.veo = true; } else this.veo = false;
     for (const r of P.ruidos) if (r.de !== a && P.t - r.t < 0.3) { const d = hyp(r.x - a.x, r.z - a.z); if (d < 45 + P.marea.fase * 18) this.oido = { x: r.x, z: r.z, t: P.t, d }; }
   }
@@ -53,22 +54,25 @@ export class Mente {
   }
 
   pensar(dt) {
-    const { a, P, R } = this, c = this.ctl; c.x = c.z = 0; c.salta = c.corre = c.agacha = c.dispara = c.apunta = c.recarga = c.boya = false; c.usa = null; c.ranura = null; c.mira = null; c.error = 0; c.yaw = undefined; c.pitch = 0;
+    const { a, P, R } = this, c = this.ctl; c.x = c.z = 0; c.salta = c.corre = c.agacha = c.dispara = c.apunta = c.recarga = c.boya = false; c.sube = c.freno = false; c.acel = c.giro = 0; c.usa = null; c.ranura = null; c.mira = null; c.error = 0; c.yaw = undefined; c.pitch = 0;
     if (a.cayendo) return c;
     this.tPensar -= dt; const M = P.marea, h = P.terreno.at(a.x, a.z), T = this.obj && !this.obj.fuera ? this.obj : (this.obj = null);
-    if (this.tPensar <= 0) { this.tPensar = R.range(0.13, 0.22); this.mirar(); this.plan(h); }
+    if (this.tPensar <= 0) { this.tPensar = R.range(0.13, 0.22); this.mirar(); if (!a.en) this.plan(h); }
+    if (a.en) return this.conducir(c, dt);
     const O = this.obj, d = O ? hyp(O.x - a.x, O.z - a.z) : 1e9; if (O && this.veo) this.tVer += dt; else this.tVer = Math.max(0, this.tVer - dt * 0.6); void T;
     const enAgua = a.nada, corriendo = this.modo === 'marea' || this.modo === 'huye';
     if (O && this.veo && !enAgua && d < 130 && (this.armado() || d < 9)) this.pelear(c, O, d, dt, corriendo);
     else {
-      const llego = this.andar(c, dt); c.corre = this.modo !== 'curar' && (corriendo || this.modo === 'cosa' || this.modo === 'caza' || this.modo === 'ronda'); const w = P.arma(a), W = ARMAS[w.id];
+      const llego = this.andar(c, dt); if (this.modo === 'nave' && this.nave && P.garage.afuera(this.nave, a.x, a.z) < 2) c.sube = true; c.corre = this.modo !== 'curar' && (corriendo || this.modo === 'nave' || this.modo === 'cosa' || this.modo === 'caza' || this.modo === 'ronda'); const w = P.arma(a), W = ARMAS[w.id];
       if (!W.golpe && w.n < W.carga * 0.5 && a.balas[W.bala] > 0 && !a.tRec) c.recarga = true; else if (a.cur === 2 || (!w.n && !a.balas[W.bala])) { const i = this.mejorArma(20); if (i !== a.cur) c.ranura = i; }
       if (this.modo === 'curar') { c.x *= 0; c.z *= 0; c.agacha = true; c.usa = a.vida < 45 && a.botiquin ? 'botiquin' : a.mate ? 'mate' : a.botiquin ? 'botiquin' : null; }
       if (O && !this.veo && P.t - this.tVisto < 3 && this.modo !== 'marea') this.yawM = yawTo(this.visto[0] - a.x, this.visto[2] - a.z); else if (llego && this.modo === 'espera') this.yawM += Math.sin(P.t * 0.7 + a.id) * dt * 1.4;
       if (enAgua && !this.ruta && P.cupoRutas > 0) { const s = this.destino(); this.ir(s[0], s[1], 'marea'); }
     }
-    if (c.yaw === undefined) a.yawD = this.yawM; const g = angDiff(a.yawD ?? this.yawM, a.yaw), vel = (O && this.veo ? 7.5 : 5) * dt; c.yaw = a.yaw + clamp(g, -vel, vel); return c;
+    if (c.yaw === undefined) a.yawD = this.yawM; const g = angDiff(a.yawD ?? this.yawM, a.yaw), vel = (O && this.veo ? 7.5 : 5) * dt; c.yaw = a.yaw + clamp(g, -vel, vel); this.apartarse(c); return c;
   }
+  // Si viene un vehículo de frente, corre hacia un costado.
+  apartarse(c) { const { a, P } = this; for (const v of P.garage.l) { if (!v.de || Math.abs(v.v) < 7) continue; const s = Math.sign(v.v), dx = a.x - v.x, dz = a.z - v.z, f = (dx * v.fx + dz * v.fz) * s, l = dx * -v.fz + dz * v.fx; if (f < 0 || f > 16 * this.pies + 4 || Math.abs(l) > 2.6) continue; const q = Math.sign(l) || 1; c.x = -v.fz * q; c.z = v.fx * q; c.corre = true; c.agacha = false; c.usa = null; return; } }
   plan(h) {
     const { a, P, R } = this, M = P.marea, arm = this.armado(); if (P.ganador) return;
     // 1. La marea manda
@@ -77,7 +81,7 @@ export class Mente {
     const seco = arriba || (M.fase >= 5 ? h > M.cima - 2.5 && h > M.nivel : h > M.proximo + 0.6 && P.enSeco(a.x, a.z)); // al final, estar en la cumbre alcanza
     if (!seco || a.nada) {
       if (!this.refugio || this.faseR !== M.fase || !sirve(this.refugio)) { this.refugio = this.destino(); this.faseR = M.fase; }
-      const D = hyp(this.refugio[0] - a.x, this.refugio[1] - a.z) + (this.refugio[2] && a.y < this.refugio[2].y - 1 ? 12 : 0), margen = D / 5.5 + 10 - this.garra * 5; if (a.nada || ((D > 2.5 || (M.fase < 6 && h < M.proximo + 0.2)) && (M.subiendo || M.falta < margen || M.fase >= 5))) { this.modo = 'marea'; this.cosa = null; this.alRefugio(); return; }
+      const D = hyp(this.refugio[0] - a.x, this.refugio[1] - a.z) + (this.refugio[2] && a.y < this.refugio[2].y - 1 ? 12 : 0), margen = D / 5.5 + 10 - this.garra * 5; if (a.nada || ((D > 2.5 || (M.fase < 6 && h < M.proximo + 0.2)) && (M.subiendo || M.falta < margen || M.fase >= 5))) { this.cosa = null; if (this.aLaNave(this.refugio[0], this.refugio[1], D)) return; this.modo = 'marea'; this.alRefugio(); return; }
     }
     // 2. Curarse o escapar
     const heridas = a.vida < 62 && (a.mate || a.botiquin); const pel = this.veo || P.t - a.ultimoDano < 1.6; if (a.usa && !this.veo) { this.modo = 'curar'; return; }
@@ -93,14 +97,41 @@ export class Mente {
     // 5. Ir hacia los tiros o hacia un lugar seco
     if (arm && this.oido && P.t - this.oido.t < 5 && P.t > 40 && this.garra > 0.55 && P.t > (this.tOido || 0)) { this.modo = 'caza'; if (this.ir(this.oido.x, this.oido.z, 'oido', 6)) this.tOido = P.t + 6; return; }
     if (this.ruta && (this.modo === 'ronda' || this.modo === 'caza')) return; if (this.modo === 'espera' && P.t < this.tEspera) return;
-    if (this.modo === 'ronda' && R() < 0.45 - this.garra * 0.35) { this.modo = 'espera'; this.tEspera = P.t + R.range(1.5, 5); return; } const s = this.destino(); this.modo = 'ronda'; this.ir(s[0], s[1], 'ronda', 2);
+    if (this.modo === 'ronda' && R() < 0.45 - this.garra * 0.35) { this.modo = 'espera'; this.tEspera = P.t + R.range(1.5, 5); return; } const s = this.destino(); if (P.t > this.tNave && this.pies < 0.85 && this.aLaNave(s[0], s[1], hyp(s[0] - a.x, s[1] - a.z))) return; this.modo = 'ronda'; this.ir(s[0], s[1], 'ronda', 2);
+  }
+  // ---------- Vehículos ----------
+  // Busca un vehículo cerca que convenga para llegar a (x, z). Si lo encuentra, va a buscarlo. Los botes, solo si ya está nadando.
+  aLaNave(x, z, D) {
+    const { a, P } = this, M = P.marea; if (this.modo === 'nave' && this.nave && !this.nave.de && this.nave.sirve && this.ruta) return true; if (P.t < (this.tVetoN || 0) || (this.veo && !a.nada) || (!a.nada && D < 55)) return false;
+    let r = null, m = a.nada ? 30 : Math.min(46, D * 0.45);
+    for (const v of P.garage.l) { if (v.de || !v.sirve || (this.vetos.get('v' + v.i) || 0) > P.t) continue; const d = hyp(v.x - a.x, v.z - a.z), hondo = M.nivel - P.terreno.at(v.x, v.z); if (d >= m || (v.d.tierra ? a.nada || hondo > 0.3 : !a.nada || hondo < CALADO + 0.1 || v.vida < 25)) continue; m = d; r = v; }
+    if (!r || P.cupoRutas <= 0) return false; const p = r.d.w / 2 + 0.9, s = (a.x - r.x) * -r.fz + (a.z - r.z) * r.fx > 0 ? 1 : -1; this.nave = r; this.fin = [x, z]; this.soltarRuta(); this.modo = 'nave';
+    if (!this.ir(r.x - r.fz * s * p, r.z + r.fx * s * p, 'nave', 0.9) || (!this.ruta.llega && !a.nada)) { this.vetos.set('v' + r.i, P.t + 40); this.soltarRuta(); this.nave = null; return false; } return true;
+  }
+  // Al volante: sigue la ruta, tira si tiene a alguien a la vista y se baja al llegar o cuando algo sale mal.
+  conducir(c, dt) {
+    const { a, P } = this, v = a.en, M = P.marea, tierra = v.d.tierra, O = this.obj, d = O ? hyp(O.x - a.x, O.z - a.z) : 1e9;
+    const baja = () => { if (Math.abs(v.v) > 5 && !v.fuego) { c.acel = -Math.sign(v.v); c.freno = true; } else { c.sube = true; this.tVetoN = P.t + 14; this.nave = null; this.soltarRuta(); this.modo = 'ronda'; } return c; };
+    if (this.vN !== v) { this.vN = v; this.rutaN = null; this.tTrN = 0; this.nTr = 0; this.marcha = 0; this.xN = 1e3; if (!this.fin) this.fin = this.destino(); }
+    if (O && this.veo) this.tVer += dt; else this.tVer = Math.max(0, this.tVer - dt * 0.6); c.yaw = a.yaw + clamp(angDiff(O && this.veo ? yawTo(O.x - a.x, O.z - a.z) : v.yaw, a.yaw), -6 * dt, 6 * dt);
+    const hondo = M.nivel - P.terreno.at(v.x, v.z); if (v.fuego || (tierra ? hondo > 0.7 || v.vida < 35 : v.vida < 6)) return baja();
+    if (M.fase < 6 && P.terreno.at(this.fin[0], this.fin[1]) < M.proximo + 0.4) { const s = this.destino(); this.fin = [s[0], s[1]]; this.rutaN = null; }
+    if (hyp(this.fin[0] - v.x, this.fin[1] - v.z) < 9) return baja();
+    if (!this.rutaN) { if (P.cupoRutas <= 0) return c; P.cupoRutas--; this.rutaN = P.rutas.buscar(v.x, v.z, this.fin[0], this.fin[1], M.nivel, v.y, 42000, tierra ? 'tierra' : 'agua'); this.iN = 0; if (!this.rutaN || (this.rutaN.length < 2 && !this.rutaN.llega)) { this.vetos.set('v' + v.i, P.t + 60); return baja(); } }
+    let w = this.rutaN[this.iN]; while (w && hyp(w[0] - v.x, w[1] - v.z) < (tierra ? 3.2 : 4.5)) w = this.rutaN[++this.iN]; if (!w) return baja();
+    if (O && this.veo && tierra && d < 34 && this.garra > 0.6 && this.armado() && (M.falta > 12 && !M.subiendo) && P.t - a.tNave > 3) return baja(); // los más agresivos se bajan a pelear
+    const g = angDiff(yawTo(w[0] - v.x, w[1] - v.z), v.yaw), q = this.rutaN[this.iN + 1], dw = hyp(w[0] - v.x, w[1] - v.z), curva = q ? Math.abs(angDiff(yawTo(q[0] - w[0], q[1] - w[1]), yawTo(w[0] - v.x, w[1] - v.z))) : 1.2, tope = Math.max(4.5, Math.min(v.d.max * (0.55 + this.garra * 0.35), v.d.max * (1 - Math.abs(g) * 0.75), 5 + dw * (curva > 0.5 ? 0.55 : 1.2)));
+    if (this.marcha > 0) { this.marcha -= dt; c.acel = -1; c.giro = -Math.sign(g || 1); } else { c.giro = clamp(g * 2.4, -1, 1); c.acel = v.v < tope ? 1 : v.v > tope + 2 ? -0.8 : 0; }
+    this.tTrN += dt; if (this.tTrN > 1.4) { const m = hyp(v.x - this.xN, v.z - this.zN); this.xN = v.x; this.zN = v.z; this.tTrN = 0; if (m < 1.2 && this.marcha <= 0) { if (++this.nTr > 3) { this.vetos.set('v' + v.i, P.t + 90); return baja(); } this.marcha = 1.1; } else if (m > 5) this.nTr = 0; }
+    const e = P.arma(a), W = ARMAS[e.id]; if (O && this.veo && d < 70 && this.armado()) { const x = c.acel, y = c.giro; this.pelear(c, O, d, dt, true); c.acel = x; c.giro = y; c.boya = false; c.error = (c.error || 0) * 1.6 + 0.01; c.x = c.z = 0; if (W.golpe) c.dispara = false; } else if (!W.golpe && e.n < W.carga * 0.5 && a.balas[W.bala] > 0 && !a.tRec) c.recarga = true;
+    return c;
   }
   pelear(c, O, d, dt, corriendo) {
     const { a, P, R } = this, yo = O.yo, D = P.modo, reac = (yo ? D.reaccion : 0.42) * this.pulso, i = this.mejorArma(d); if (i !== a.cur && !a.tRec && a.tCad <= 0.05) c.ranura = i;
     const w = P.arma(a), W = ARMAS[w.id], dx = O.x - a.x, dz = O.z - a.z, n = d || 1, ux = dx / n, uz = dz / n; a.yawD = yawTo(dx, dz); this.yawM = a.yawD;
-    const lider = W.vel ? d / W.vel : 0, my = O.y + (O.agachado ? 0.75 : 1.18) + (W.vel ? (W.onda ? -0.5 + d * d * 0.0024 - d * 0.045 : 5 * lider * lider * 0.5) : 0); c.mira = [O.x + O.vx * lider * 0.9, my, O.z + O.vz * lider * 0.9]; c.pitch = Math.atan2(my - P.ojos(a), n);
+    const lider = W.vel ? d / W.vel : 0, my = O.y + (W.onda ? 0.35 : O.en ? 0.95 : O.agachado ? 0.75 : 1.18) + (W.onda ? 2 : 2.5) * lider * lider; c.mira = [O.x + O.vx * lider * 0.9, my, O.z + O.vz * lider * 0.9]; c.pitch = Math.atan2(my - P.ojos(a), n);
     // Movimiento
-    if (corriendo) { this.andar(c, dt); c.corre = d > 30; }
+    if (corriendo) { if (!a.en) this.andar(c, dt); c.corre = d > 30; }
     else {
       this.tLado -= dt; if (this.tLado <= 0 || a.freno) { this.lado *= -1; this.tLado = R.range(0.5, 1.5); if (a.freno && R() < 0.3) c.salta = true; } let av = 0; const pref = W.golpe ? 0.8 : W.pref; if (d > pref * 1.35) av = 1; else if (d < pref * 0.5 && !W.golpe) av = -0.8; if (a.vida < 30 && this.garra < 0.7) av = -1; const s = this.lado * (W.golpe ? 0.25 : 0.85);
       let x = ux * av - uz * s, z = uz * av + ux * s; const l = Math.hypot(x, z) || 1; x /= l; z /= l; const fx = a.x + x * 2, fz = a.z + z * 2, hh = P.terreno.at(fx, fz); if (P.marea.nivel - hh > 0.7 || !P.rutas.libre(fx, fz)) { this.lado *= -1; x = ux * Math.max(0, av) + uz * s; z = uz * Math.max(0, av) - ux * s; } c.x = x; c.z = z; if (P.t > this.tAgacha + 4 && d > 25 && R() < dt * 0.35) this.tAgacha = P.t; c.agacha = P.t - this.tAgacha < 1.4 && d > 18; if (W.golpe) c.corre = d > 3;
