@@ -4802,6 +4802,17 @@ void main() {
       }
       return toco;
     }
+    // Lo más bajo que hay por encima de la altura y sobre un círculo.
+    techoDe(x, z, r, y) {
+      let h = Infinity;
+      const q = (v) => clamp(Math.floor((v + HALF) / G), 0, M - 1);
+      for (let i = q(x - r); i <= q(x + r); i++) for (let j = q(z - r); j <= q(z + r); j++) for (const c of this.celdas[i * M + j]) {
+        if (c.y0 < y || c.y0 >= h) continue;
+        const dx = x - (c.k ? c.x : clamp(x, c.x0, c.x1)), dz = z - (c.k ? c.z : clamp(z, c.z0, c.z1)), R = r + (c.k ? c.r : 0);
+        if (dx * dx + dz * dz < R * R) h = c.y0;
+      }
+      return h;
+    }
     // ¿Entra parado en ese lugar sin tocar nada?
     cabe(a, y, alto) {
       return !this.empujar({ x: a.x, z: a.z, y }, alto);
@@ -5009,6 +5020,7 @@ void main() {
   // src/juego/rutas.js
   var N2 = HALF * 2;
   var D = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
+  var celda = (x, z) => cel(x) * N2 + cel(z);
   var cel = (v) => clamp(Math.floor(v + HALF), 0, N2 - 1);
   var Rutas = class {
     constructor(terreno, fisica) {
@@ -5908,9 +5920,9 @@ void main() {
     awm: { nombre: "AWM", clase: "rifle", art: "un", bala: "magnum", dano: 90, cad: 1.4, carga: 5, recarga: 3, disp: 13e-4, alcance: 280, vel: 230, pref: 64, nivel: 7, patada: 0.05, zoom: 4 },
     barrett: { nombre: "Barrett", clase: "rifle", art: "un", bala: "magnum", dano: 108, cad: 1.9, carga: 5, recarga: 3.6, disp: 18e-4, alcance: 280, vel: 250, pref: 66, nivel: 7, patada: 0.07, zoom: 4, chapa: 1.1 },
     m249: { nombre: "M249", clase: "ametralladora", art: "una", bala: "m556", dano: 18, cad: 0.09, carga: 75, recarga: 4.6, disp: 0.018, alcance: 130, auto: true, pref: 26, nivel: 7, patada: 95e-4 },
-    rpg7: { nombre: "RPG-7", clase: "lanzacohetes", art: "un", bala: "cohetes", dano: 88, cad: 0.9, carga: 1, recarga: 2.4, disp: 8e-3, alcance: 150, vel: 55, onda: 5.5, pref: 24, nivel: 8, patada: 0.05 }
+    rpg7: { nombre: "RPG-7", clase: "lanzacohetes", art: "un", bala: "cohetes", dano: 125, cad: 0.9, carga: 1, recarga: 2.4, disp: 8e-3, alcance: 150, vel: 55, onda: 5.5, pref: 24, nivel: 8, patada: 0.05 }
   };
-  var BALAS = { pistola: { nombre: "Balas de pistola", max: 200, pila: 45 }, cartuchos: { nombre: "Cartuchos", max: 48, pila: 12 }, m556: { nombre: "Balas 5.56", max: 210, pila: 45 }, m762: { nombre: "Balas 7.62", max: 150, pila: 36 }, magnum: { nombre: "Balas Magnum", max: 25, pila: 6 }, cohetes: { nombre: "Cohetes", max: 6, pila: 2 } };
+  var BALAS = { pistola: { nombre: "Balas de pistola", max: 200, pila: 45 }, cartuchos: { nombre: "Cartuchos", max: 48, pila: 12 }, m556: { nombre: "Balas 5.56", max: 210, pila: 45 }, m762: { nombre: "Balas 7.62", max: 150, pila: 36 }, magnum: { nombre: "Balas Magnum", max: 25, pila: 6 }, cohetes: { nombre: "Cohetes", max: 6, pila: 4 } };
   var ITEMS = {
     mate: { nombre: "Termo con mate", max: 5, tarda: 1.8, cura: 30, desc: "Recupera 30 de vida y apura el paso unos segundos." },
     botiquin: { nombre: "Botiquín", max: 2, tarda: 4.2, cura: 100, desc: "Recupera toda la vida." },
@@ -5941,11 +5953,12 @@ void main() {
     chalana: { nombre: "Chalana", art: "la", w: 2, l: 4.8, c: [[1.5, 0.86], [0, 1], [-1.5, 0.95]], y0: -0.3, y1: 0.62, alto: 1.4, asiento: [-1.2, 0.12], vida: 110, max: 13.5, atras: 4, acel: 8.5, freno: 5, giro: 0.6, eje: 3.4, lat: 7, sube: 0, choque: 5, vuelta: 1.35, tierra: false }
   };
   var CALADO = 0.5;
+  var PESO = { catanga: 1, chicharra: 0.25, chalana: 0.7 };
   var AHOGA = 0.95;
   var GOTEO = [1.35, 1.8, 2.4, 3.2, 4.4, 7, 25];
   var Vehiculo = class {
     constructor(i, tipo, x, z, yaw, color) {
-      Object.assign(this, { i, tipo, d: VEHICULOS[tipo], x, y: 0, z, yaw, color, v: 0, vy: 0, giro: 0, cab: 0, rol: 0, de: null, vida: VEHICULOS[tipo].vida, aire: false, ahogado: false, roto: false, fuego: 0, hunde: 0, rueda: 0, acel: 0, tGolpe: -9, ultimo: null });
+      Object.assign(this, { i, tipo, d: VEHICULOS[tipo], x, y: 0, z, yaw, color, v: 0, vy: 0, giro: 0, cab: 0, rol: 0, de: null, vida: VEHICULOS[tipo].vida, aire: false, ahogado: false, roto: false, fuego: 0, hunde: 0, rueda: 0, acel: 0, tGolpe: -9, ultimo: null, ex: 0, ez: 0 });
     }
     get sirve() {
       return !this.roto && !this.ahogado && !this.fuego && !this.hunde;
@@ -6021,7 +6034,7 @@ void main() {
       for (const v of this.l) {
         if (v.de || !v.sirve || Math.abs(v.y - a.y) > 2.2) continue;
         const d = this.afuera(v, a.x, a.z);
-        if (d < m) {
+        if (d < m && this.P.fisica.ve(a.x, Math.max(a.y, this.P.marea.nivel - 0.8) + 1.1, a.z, v.x, v.y + 1.3, v.z)) {
           m = d;
           r = v;
         }
@@ -6071,7 +6084,7 @@ void main() {
       a.vy = tirado ? 3 : 0;
       a.suelo = !tirado && a.y <= F.apoyo(a.x, a.z, a.y) + 0.1;
       this.P.ev("baja", { a, v });
-      if (k > 9 && !a.fuera && v.d.tierra) this.P.danar(a, (k - 9) * 4, null, "choque");
+      if (k > 9 && !a.fuera && v.d.tierra && !v.ahogado) this.P.danar(a, (k - 9) * 4, null, "choque");
     }
     sentar(a, v) {
       const [f, h] = v.d.asiento;
@@ -6090,17 +6103,25 @@ void main() {
     // ---------- Movimiento ----------
     // c.acel y c.giro van de -1 a 1 (giro positivo: izquierda). c.freno: freno de mano.
     mover(v, c, dt) {
-      const { P: P3 } = this, { terreno: T2, fisica: F } = P3, d = v.d, agua = P3.marea.nivel, bote = !d.tierra, suelo = T2.at(v.x, v.z), hondo = agua - suelo;
+      const { P: P3 } = this, { terreno: T2, fisica: F } = P3, d = v.d, agua = P3.marea.nivel, bote = !d.tierra, suelo = T2.at(v.x, v.z), hondo = agua - (bote ? suelo : v.y);
       const acel = c && v.sirve ? clamp(c.acel || 0, -1, 1) : 0, giro = c && v.sirve ? clamp(c.giro || 0, -1, 1) : 0, mano = !!c?.freno;
       v.acel = acel;
-      if (!v.de && !bote && Math.abs(v.v) < 0.05 && !v.aire) {
+      if (v.ex || v.ez) {
+        v.x += v.ex * dt;
+        v.z += v.ez * dt;
+        this.chocar(v);
+        const q = Math.max(0, 1 - (bote ? 3 : 9) * dt / hyp(v.ex, v.ez));
+        v.ex *= q;
+        v.ez *= q;
+      }
+      if (!v.de && !bote && Math.abs(v.v) < 0.05 && !v.aire && !v.ex && !v.ez) {
         v.v = 0;
         return;
       }
       v.giro = lerp(v.giro, giro, Math.min(1, dt * 7));
       let max = d.max;
       if (bote) {
-        const flota = clamp((hondo - 0.15) / (CALADO - 0.15), 0, 1);
+        const y0 = v.y, flota = clamp((hondo - 0.15) / (CALADO - 0.15), 0, 1);
         v.vara = v.de && flota < 0.3;
         if (acel > 0) v.v += d.acel * acel * (1 - v.v / max) * flota * dt;
         else if (acel < 0) v.v += (v.v > 0 ? d.freno : d.acel * (1 + v.v / d.atras)) * acel * flota * dt;
@@ -6108,13 +6129,21 @@ void main() {
           const s = Math.sign(acel), h1 = agua - T2.at(v.x + v.fx * s * 2.5, v.z + v.fz * s * 2.5);
           if (h1 > hondo) v.v = lerp(v.v, 1.4 * s, Math.min(1, dt * 3));
         }
-        v.v -= v.v * Math.min(1, dt * ((acel ? 0.1 : 0.45) + (1 - flota) * 6));
+        v.v -= v.v * Math.min(1, dt * ((acel ? 0.1 : 0.45) + (mano ? 1.5 : 0) + (1 - flota) * 6));
         v.aire = false;
-        v.y = lerp(v.y, Math.max(agua, suelo + 0.05) - (v.hunde ? v.hunde * 1.4 : 0), Math.min(1, dt * 7));
+        v.y = lerp(v.y, Math.max(v.roto ? -99 : agua, suelo + 0.05) - (v.hunde ? v.hunde * 1.4 : 0), Math.min(1, dt * 7));
+        if (v.y > y0) {
+          const t = this.techo(v, y0);
+          if (v.y > t) {
+            v.y = Math.max(y0, t);
+            if (!v.roto && agua - v.y > 0.8) this.hundir(v);
+          }
+        }
       } else if (!v.aire) {
         const nx = this.cuesta(v);
         v.v -= nx * 7 * dt;
         if (hondo > 0.35) max *= 0.55;
+        if (v.v > d.max) v.v -= (v.v - d.max) * 1.5 * dt;
         if (acel > 0) v.v += (v.v < 0 ? d.freno : d.acel * Math.max(0, 1 - v.v / max)) * acel * dt;
         else if (acel < 0) v.v += (v.v > 0 ? d.freno : d.acel * 0.7 * Math.max(0, 1 + v.v / d.atras)) * acel * dt;
         const roce = (acel ? 0.25 : 1.9) + (mano || !v.de ? 9 : 0) + (hondo > 0.35 ? 3 : 0);
@@ -6162,6 +6191,12 @@ void main() {
       this.inclinar(v, Math.min(1, dt * (v.aire ? 1.5 : 10)));
       if (v.de && Math.abs(v.v) > 3) this.arrollar(v);
     }
+    // Hasta dónde puede subir un bote sin meterse en lo que tiene encima.
+    techo(v, y0) {
+      let y = Infinity;
+      for (const [a, r] of v.d.c) y = Math.min(y, this.P.fisica.techoDe(v.x + v.fx * a, v.z + v.fz * a, r, y0 + v.d.alto - 0.03));
+      return y - v.d.alto - 0.01;
+    }
     piso(v, f = 0, s = 0) {
       const x = v.x + v.fx * f - v.fz * s, z = v.z + v.fz * f + v.fx * s;
       return this.P.fisica.apoyo(x, z, v.y - 0.15);
@@ -6175,9 +6210,9 @@ void main() {
       v.vy -= 15 * dt;
       const y1 = v.y + v.vy * dt;
       if (y1 <= h + (v.aire ? 0 : 0.06 + vel * dt * 0.12)) {
-        const cae = -v.vy;
+        const cae = Math.min(0, this.cuesta(v) * v.v) - v.vy;
         v.y = v.aire || h > y0 ? h : Math.max(h, y0 - (4 + vel) * dt);
-        v.vy = clamp((v.y - y0) / dt, -9, 6.5) * 0.92;
+        v.vy = clamp((v.y - y0) / dt, -30, 6.5) * 0.92;
         if (v.aire && cae > 5) {
           this.P.ev("choca", { v, k: cae * 0.6, salto: true });
           if (cae > 11) {
@@ -6201,7 +6236,8 @@ void main() {
       if (v.aire) return;
       const f = v.d.l * 0.38, s = Math.max(0.5, v.d.w * 0.42);
       v.cab = lerp(v.cab, Math.atan((this.piso(v, f) - this.piso(v, -f)) / (2 * f)), k);
-      const r = Math.atan((this.piso(v, 0, s) - this.piso(v, 0, -s)) / (2 * s));
+      const r = clamp(Math.atan((this.piso(v, 0, s) - this.piso(v, 0, -s)) / (2 * s)), -0.6, 0.6);
+      v.rol = lerp(v.rol, v.tipo === "chicharra" ? v.de ? clamp((v.w || 0) * v.v * 0.05, -0.62, 0.62) : r + 0.2 : r - (v.w || 0) * v.v * 7e-3, k);
     }
     // Saca al vehículo de paredes, árboles, rocas y otros vehículos. Devuelve la velocidad que frenó el golpe.
     chocar(v) {
@@ -6224,8 +6260,17 @@ void main() {
         for (const [a, r] of d.c) for (const [b, p] of o.d.c) {
           const dx = v.x + v.fx * a - o.x - o.fx * b, dz = v.z + v.fz * a - o.z - o.fz * b, l = hyp(dx, dz) || 0.01, m2 = r + p - l;
           if (m2 > 0) {
-            suma(dx / l * m2 * 0.5, dz / l * m2 * 0.5, a);
-            const k = -(dx / l * v.fx + dz / l * v.fz) * Math.abs(v.v);
+            const ux = dx / l, uz = dz / l, w = o.de ? 0.5 : PESO[o.tipo] / (PESO[o.tipo] + PESO[v.tipo]), k = -(ux * v.fx + uz * v.fz) * v.v - (o.de ? 0 : -(ux * o.ex + uz * o.ez));
+            if (o.de) suma(ux * m2 * 0.5, uz * m2 * 0.5, a);
+            else {
+              const f0 = f;
+              suma(ux * m2 * w, uz * m2 * w, a);
+              f = Math.max(f0, Math.max(0, k) * w / Math.max(0.1, Math.abs(v.v)));
+              if (k > 0) {
+                o.ex -= ux * k * (1 - w) * 1.1;
+                o.ez -= uz * k * (1 - w) * 1.1;
+              }
+            }
             if (k > 4.5 && this.P.t - o.tGolpe > 0.35) {
               o.tGolpe = this.P.t;
               this.danar(o, (k - 4) * o.d.choque, v.de);
@@ -6281,9 +6326,27 @@ void main() {
         }
       }
     }
+    // Los vehículos sin conductor tapan sus celdas mientras dura una búsqueda de camino, a pie o al volante de n.
+    tapando(f, n = null) {
+      const R = this.P.rutas, mapa = n && n.d.tierra ? R.ancho : R.no, m = n ? n.d.w / 2 + 0.4 : 0.45, t = [];
+      for (const v of this.l) {
+        if (v.de || v === n || v.hunde > 0.4) continue;
+        const r = v.d.l / 2 + m + 0.6;
+        for (let x = Math.floor(v.x - r) + 0.5; x < v.x + r; x++) for (let z = Math.floor(v.z - r) + 0.5; z < v.z + r; z++) {
+          const o = celda(x, z);
+          if (!mapa[o] && this.afuera(v, x, z) < m) {
+            mapa[o] = 1;
+            t.push(o);
+          }
+        }
+      }
+      const q = f();
+      for (const o of t) mapa[o] = 0;
+      return q;
+    }
     // ---------- Daño ----------
-    // Rayo contra la carrocería. Devuelve { v, t } del más cercano.
-    tocar(x, y, z, dx, dy, dz, max, salvo) {
+    // Rayo contra la carrocería (o contra todo el alto, para la cámara). Devuelve { v, t } del más cercano.
+    tocar(x, y, z, dx, dy, dz, max, salvo, entero) {
       let r = null;
       for (const v of this.l) {
         if (v === salvo || v.hunde > 0.5) continue;
@@ -6291,7 +6354,7 @@ void main() {
         if (pr < -3 || pr > max + 3) continue;
         const ox = -ex, oz = -ez, fx = v.fx, fz = v.fz;
         let a = 0, b = max;
-        for (const [o, q, h0, h1] of [[ox * fx + oz * fz, dx * fx + dz * fz, -v.d.l / 2, v.d.l / 2], [-ox * fz + oz * fx, -dx * fz + dz * fx, -v.d.w / 2, v.d.w / 2], [y - v.y, dy, v.d.y0, v.d.y1]]) {
+        for (const [o, q, h0, h1] of [[ox * fx + oz * fz, dx * fx + dz * fz, -v.d.l / 2, v.d.l / 2], [-ox * fz + oz * fx, -dx * fz + dz * fx, -v.d.w / 2, v.d.w / 2], [y - v.y, dy, v.d.y0, entero ? v.d.alto : v.d.y1]]) {
           if (Math.abs(q) < 1e-6) {
             if (o < h0 || o > h1) {
               a = 1;
@@ -6325,13 +6388,17 @@ void main() {
       if (v.d.tierra) {
         v.fuego = 1e-3;
         this.P.ev("arde", { v });
+      } else if (this.P.marea.nivel - this.P.terreno.at(v.x, v.z) < 0.4) {
+        v.roto = true;
+        this.P.ev("choca", { v, k: 10 });
+        if (v.de) this.bajar(v.de);
       } else this.hundir(v);
     }
     hundir(v) {
       if (v.hunde) return;
       v.hunde = 1e-3;
       v.vida = 0;
-      this.P.ev("hunde", { v });
+      this.P.ev("hunde", { v, a: v.de });
       if (v.de) this.bajar(v.de);
     }
     // ---------- Paso general: lo que ocurre haya o no alguien manejando ----------
@@ -6339,7 +6406,7 @@ void main() {
       const { P: P3 } = this, agua = P3.marea.nivel, T2 = P3.terreno;
       for (const v of this.l) {
         if (!v.de) this.mover(v, null, dt);
-        const hondo = agua - T2.at(v.x, v.z);
+        const hondo = agua - (v.d.tierra ? v.y : T2.at(v.x, v.z));
         if (v.fuego) {
           v.fuego += dt;
           if (hondo > 0.9) {
@@ -6361,7 +6428,9 @@ void main() {
           }
           if (v.de && agua - v.y > AHOGA + 0.1) this.bajar(v.de);
         } else if (v.de && !v.hunde && hondo > CALADO) {
-          v.vida -= GOTEO[Math.min(P3.marea.fase, 6)] * dt;
+          const a = v.de;
+          a.tBote = (a.tBote || 0) + dt;
+          v.vida -= GOTEO[Math.min(P3.marea.fase, 6)] * (1 + Math.max(0, a.tBote - 60) / 30) * dt;
           if (v.vida <= 0) this.hundir(v);
         }
       }
@@ -6541,7 +6610,7 @@ void main() {
       this.meta = [x, z];
       this.metaQue = que;
       this.cerca = cerca;
-      this.ruta = P3.rutas.buscar(a.x, a.z, x, z, P3.marea.nivel, a.y);
+      this.ruta = P3.garage.tapando(() => P3.rutas.buscar(a.x, a.z, x, z, P3.marea.nivel, a.y));
       this.ir_ = 0;
       this.tRuta = P3.t;
       this.tTrab = 0;
@@ -6686,7 +6755,10 @@ void main() {
       for (const v of P3.garage.l) {
         if (!v.de || Math.abs(v.v) < 7) continue;
         const s = Math.sign(v.v), dx = a.x - v.x, dz = a.z - v.z, f = (dx * v.fx + dz * v.fz) * s, l = dx * -v.fz + dz * v.fx;
-        if (f < 0 || f > 16 * this.pies + 4 || Math.abs(l) > 2.6) continue;
+        if (f < 0 || f > 24 || Math.abs(l) > 2.6) continue;
+        if (this.susto?.v !== v || P3.t > this.susto.fin) this.susto = { v, t: P3.t + (Math.abs(angDiff(yawTo(-dx, -dz), a.yaw)) < 1.15 ? 0.35 : 0.75) * (1.3 - this.pies * 0.6) };
+        this.susto.fin = P3.t + 1;
+        if (P3.t < this.susto.t) return;
         const q = Math.sign(l) || 1;
         c.x = -v.fz * q;
         c.z = v.fx * q;
@@ -6821,7 +6893,7 @@ void main() {
       for (const v of P3.garage.l) {
         if (v.de || !v.sirve || (this.vetos.get("v" + v.i) || 0) > P3.t) continue;
         const d = hyp(v.x - a.x, v.z - a.z), hondo = M3.nivel - P3.terreno.at(v.x, v.z);
-        if (d >= m || (v.d.tierra ? a.nada || hondo > 0.3 : !a.nada || hondo < CALADO + 0.1 || v.vida < 25)) continue;
+        if (d >= m || (v.d.tierra ? a.nada || hondo > 0.3 || v.vida < 45 : !a.nada || hondo < CALADO + 0.1 || v.vida < 25)) continue;
         m = d;
         r = v;
       }
@@ -6855,8 +6927,8 @@ void main() {
         }
         return c;
       };
-      if (this.vN !== v) {
-        this.vN = v;
+      if (this.vN !== a.tNave) {
+        this.vN = a.tNave;
         this.rutaN = null;
         this.tTrN = 0;
         this.nTr = 0;
@@ -6867,7 +6939,7 @@ void main() {
       if (O && this.veo) this.tVer += dt;
       else this.tVer = Math.max(0, this.tVer - dt * 0.6);
       c.yaw = a.yaw + clamp(angDiff(O && this.veo ? yawTo(O.x - a.x, O.z - a.z) : v.yaw, a.yaw), -6 * dt, 6 * dt);
-      const hondo = M3.nivel - P3.terreno.at(v.x, v.z);
+      const hondo = M3.nivel - (tierra ? v.y : P3.terreno.at(v.x, v.z));
       if (v.fuego || (tierra ? hondo > 0.7 || v.vida < 35 : v.vida < 6)) return baja();
       if (M3.fase < 6 && P3.terreno.at(this.fin[0], this.fin[1]) < M3.proximo + 0.4) {
         const s = this.destino();
@@ -6878,7 +6950,7 @@ void main() {
       if (!this.rutaN) {
         if (P3.cupoRutas <= 0) return c;
         P3.cupoRutas--;
-        this.rutaN = P3.rutas.buscar(v.x, v.z, this.fin[0], this.fin[1], M3.nivel, v.y, 42e3, tierra ? "tierra" : "agua");
+        this.rutaN = P3.garage.tapando(() => P3.rutas.buscar(v.x, v.z, this.fin[0], this.fin[1], M3.nivel, v.y, tierra ? 14e3 : 12e3, tierra ? "tierra" : "agua"), v);
         this.iN = 0;
         if (!this.rutaN || this.rutaN.length < 2 && !this.rutaN.llega) {
           this.vetos.set("v" + v.i, P3.t + 60);
@@ -6893,7 +6965,8 @@ void main() {
       if (this.marcha > 0) {
         this.marcha -= dt;
         c.acel = -1;
-        c.giro = -Math.sign(g || 1);
+        c.giro = this.ladoN;
+        if (this.marcha <= 0) this.rutaN = null;
       } else {
         c.giro = clamp(g * 2.4, -1, 1);
         c.acel = v.v < tope ? 1 : v.v > tope + 2 ? -0.8 : 0;
@@ -6909,7 +6982,8 @@ void main() {
             this.vetos.set("v" + v.i, P3.t + 90);
             return baja();
           }
-          this.marcha = 1.1;
+          this.marcha = 1.5;
+          this.ladoN = Math.abs(g) > 0.35 ? -Math.sign(g) : this.nTr % 2 ? 1 : -1;
         } else if (m > 5) this.nTr = 0;
       }
       const e = P3.arma(a), W2 = ARMAS[e.id];
@@ -10326,7 +10400,10 @@ void main() {
     if (modo === "juego" && !Q2.has("prueba")) pausar(true);
   });
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden && modo === "juego") pausar(true);
+    if (document.hidden) {
+      if (modo === "juego") pausar(true);
+      son.motores([]);
+    }
   });
   var piezas = () => [...document.querySelectorAll("#tacto > button:not(#tToma):not(#tSube):not([data-t=pausa]):not([data-t=freno]), #palanca")];
   var clave = (b) => (innerWidth > innerHeight ? "h" : "v") + (b.id || b.dataset.t);
@@ -10354,7 +10431,7 @@ void main() {
       soltar();
       $("pausa").hidden = $("portada").hidden = true;
       $("hud").hidden = $("tacto").hidden = $("acomodar").hidden = false;
-      $("hud").classList.remove("mirando", "cae", "zoom");
+      $("hud").classList.remove("mirando", "cae", "zoom", "maneja");
       $("hud").classList.add("acomoda");
       acomodo();
       return;
@@ -10595,6 +10672,10 @@ void main() {
       const l = clamp(cam.l, -dL, dR);
       W.set(ulCam.x + rx * l, ulCam.y, ulCam.z + rz * l);
       let b = F.rayo(W.x, W.y, W.z, -D2.x, -D2.y, -D2.z, dist + 0.25) - 0.25;
+      if (!nave && !a.fuera) {
+        const q2 = P2.garage.tocar(W.x, W.y, W.z, -D2.x, -D2.y, -D2.z, b + 0.25, null, true);
+        if (q2) b = q2.t - 0.25;
+      }
       b = clamp(b, 0.25, dist);
       cam.dist = !(b >= cam.dist) ? b : lerp(cam.dist, b, Math.min(1, dt * 7));
       cam.position.copy(W).addScaledVector(D2, -cam.dist);
@@ -10653,6 +10734,7 @@ void main() {
       const mio = e.a === yo && !!yo && !yo.fuera;
       switch (e.t) {
         case "tiro": {
+          if (e.a.en) gente.de(e.a).paso(0, tSeg, P2.marea.nivel);
           const p = gente.de(e.a).boca(V2);
           if (e.a === f && $("hud").classList.contains("zoom")) p.set(e.a.x, P2.ojos(e.a) - 0.15, e.a.z);
           const b = { x: p.x, y: p.y, z: p.z };
@@ -10758,7 +10840,8 @@ void main() {
             tMira = tSeg - 1;
             boton.apunta = boton.agacha = boton.freno = false;
             document.querySelectorAll("#tacto [data-t=apunta],#tacto [data-t=agacha],#tacto [data-t=freno]").forEach((b) => b.classList.remove("on"));
-            if (!sabe[e.v.tipo]) {
+            if (!e.v.d.tierra && P2.terreno.at(e.v.x, e.v.z) > P2.marea.nivel) tab.cartel("La Chalana está en seco", "Flota cuando suba el agua.", 2.8);
+            else if (!sabe[e.v.tipo]) {
               sabe[e.v.tipo] = 1;
               tab.cartel(`Subiste a la ${e.v.d.nombre}`, { catanga: "Aguanta golpes. En el agua honda se ahoga.", chicharra: "La más rápida. Vas al descubierto.", chalana: "Te salva del frío, hasta que hace agua." }[e.v.tipo], 2.8);
             }
@@ -10786,12 +10869,18 @@ void main() {
           break;
         case "ahoga":
           if (hyp(e.v.x - cam.position.x, e.v.z - cam.position.z) < 60) efec.salpica(e.v.x, P2.marea.nivel, e.v.z, 0.5);
-          if (yo && e.v.de === yo) tab.cartel(`Se ahogó la ${e.v.d.nombre}`, "Ya no arranca.", 2);
+          if (yo && e.v.de === yo) {
+            tab.cartel(`Se ahogó la ${e.v.d.nombre}`, "Ya no arranca. Salí a tierra.", 2.4);
+            yo.tAviso = P2.t;
+          }
           break;
         case "hunde":
           son.hacer("hunde", lugarDe(e.v));
           efec.salpica(e.v.x, P2.marea.nivel, e.v.z, 1.3);
-          if (yo && e.v.de === yo) tab.cartel("Se hundió la Chalana", "", 2);
+          if (mio) {
+            tab.cartel("Se hundió la Chalana", "Salí a tierra: en el agua perdés vida.", 2.6);
+            yo.tAviso = P2.t;
+          }
           break;
         case "toma":
           if (e.a === yo) {
@@ -10812,7 +10901,7 @@ void main() {
         case "chapuzon":
           efec.salpica(e.a.x, P2.marea.nivel, e.a.z, 1.2);
           son.hacer("chapuzon", lugarDe(e.a), mio);
-          if (mio) tab.cartel("Agua helada", "Salí a tierra: acá perdés vida.", 1.8);
+          if (mio && !(P2.t - (yo.tAviso ?? -9) < 2.6)) tab.cartel("Agua helada", "Salí a tierra: acá perdés vida.", 1.8);
           break;
         case "aterriza":
           son.hacer("cae", lugarDe(e.a), mio);
@@ -10958,6 +11047,7 @@ void main() {
         golpe.usa = c.usa = null;
         tab.toma = { t: 1.4, h: "Frená para curarte" };
       }
+      if (nave?.vara && c.acel && P2.terreno.at(nave.x, nave.z) > P2.marea.nivel && !(tab.toma?.t > 0)) tab.toma = { t: 1.4, h: "Está en seco" };
       if (golpe.usa && !yo[golpe.usa]) tab.toma = { t: 1.4, h: golpe.usa === "mate" ? "No tenés mate" : "No tenés botiquín" };
       else if (golpe.usa && yo.vida >= 100) tab.toma = { t: 1.4, h: "Ya tenés la vida completa" };
       if (golpe.toma && !nave) {

@@ -43,6 +43,8 @@ export class Fisica {
       if (d2 > 1e-8) { const d = Math.sqrt(d2); a.x = px + dx / d * R; a.z = pz + dz / d * R; } else { const l = a.x - c.x0, q = c.x1 - a.x, n = a.z - c.z0, f = c.z1 - a.z, m = Math.min(l, q, n, f); if (m === l) a.x = c.x0 - r; else if (m === q) a.x = c.x1 + r; else if (m === n) a.z = c.z0 - r; else a.z = c.z1 + r; }
     } return toco;
   }
+  // Lo más bajo que hay por encima de la altura y sobre un círculo.
+  techoDe(x, z, r, y) { let h = Infinity; const q = v => clamp(Math.floor((v + HALF) / G), 0, M - 1); for (let i = q(x - r); i <= q(x + r); i++) for (let j = q(z - r); j <= q(z + r); j++) for (const c of this.celdas[i * M + j]) { if (c.y0 < y || c.y0 >= h) continue; const dx = x - (c.k ? c.x : clamp(x, c.x0, c.x1)), dz = z - (c.k ? c.z : clamp(z, c.z0, c.z1)), R = r + (c.k ? c.r : 0); if (dx * dx + dz * dz < R * R) h = c.y0; } return h; }
   // ¿Entra parado en ese lugar sin tocar nada?
   cabe(a, y, alto) { return !this.empujar({ x: a.x, z: a.z, y }, alto); }
   // Quien baja en globo sobre algo liso se corre de a poco hacia afuera.

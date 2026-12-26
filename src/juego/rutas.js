@@ -2,6 +2,7 @@
 import { clamp } from './util.js';
 import { HALF } from './terreno.js';
 const N = HALF * 2, D = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
+export const celda = (x, z) => cel(x) * N + cel(z);
 const cel = v => clamp(Math.floor(v + HALF), 0, N - 1);
 
 export class Rutas {

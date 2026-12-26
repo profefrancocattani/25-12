@@ -35,7 +35,7 @@ export class Mente {
   }
   ir(x, z, que, cerca = 1) {
     const P = this.P, a = this.a; if (this.meta && this.metaQue === que && hyp(this.meta[0] - x, this.meta[1] - z) < 2.5 && this.ruta) return true;
-    if (P.cupoRutas <= 0) return false; P.cupoRutas--; this.meta = [x, z]; this.metaQue = que; this.cerca = cerca; this.ruta = P.rutas.buscar(a.x, a.z, x, z, P.marea.nivel, a.y); this.ir_ = 0; this.tRuta = P.t; this.tTrab = 0; if (!this.ruta) { this.meta = null; return false; } return true;
+    if (P.cupoRutas <= 0) return false; P.cupoRutas--; this.meta = [x, z]; this.metaQue = que; this.cerca = cerca; this.ruta = P.garage.tapando(() => P.rutas.buscar(a.x, a.z, x, z, P.marea.nivel, a.y)); this.ir_ = 0; this.tRuta = P.t; this.tTrab = 0; if (!this.ruta) { this.meta = null; return false; } return true;
   }
   // Al refugio: si es un techo con escalera, primero al pie y después peldaño a peldaño.
   alRefugio() { const r = this.refugio, t = r[2]; if (!t) return this.ir(r[0], r[1], 'marea', 1.5); if (this.metaQue === 'techo' && this.ruta) return true; if (this.ir(t.pie[0], t.pie[1], 'techo', 0.8) && this.ruta.llega) this.ruta.push(...t.sube); return true; }
@@ -72,7 +72,13 @@ export class Mente {
     if (c.yaw === undefined) a.yawD = this.yawM; const g = angDiff(a.yawD ?? this.yawM, a.yaw), vel = (O && this.veo ? 7.5 : 5) * dt; c.yaw = a.yaw + clamp(g, -vel, vel); this.apartarse(c); return c;
   }
   // Si viene un vehículo de frente, corre hacia un costado.
-  apartarse(c) { const { a, P } = this; for (const v of P.garage.l) { if (!v.de || Math.abs(v.v) < 7) continue; const s = Math.sign(v.v), dx = a.x - v.x, dz = a.z - v.z, f = (dx * v.fx + dz * v.fz) * s, l = dx * -v.fz + dz * v.fx; if (f < 0 || f > 16 * this.pies + 4 || Math.abs(l) > 2.6) continue; const q = Math.sign(l) || 1; c.x = -v.fz * q; c.z = v.fx * q; c.corre = true; c.agacha = false; c.usa = null; return; } }
+  apartarse(c) {
+    const { a, P } = this; for (const v of P.garage.l) {
+      if (!v.de || Math.abs(v.v) < 7) continue; const s = Math.sign(v.v), dx = a.x - v.x, dz = a.z - v.z, f = (dx * v.fx + dz * v.fz) * s, l = dx * -v.fz + dz * v.fx; if (f < 0 || f > 24 || Math.abs(l) > 2.6) continue;
+      if (this.susto?.v !== v || P.t > this.susto.fin) this.susto = { v, t: P.t + (Math.abs(angDiff(yawTo(-dx, -dz), a.yaw)) < 1.15 ? 0.35 : 0.75) * (1.3 - this.pies * 0.6) }; this.susto.fin = P.t + 1; if (P.t < this.susto.t) return; // tarda en reaccionar, y más si viene de atrás
+      const q = Math.sign(l) || 1; c.x = -v.fz * q; c.z = v.fx * q; c.corre = true; c.agacha = false; c.usa = null; return;
+    }
+  }
   plan(h) {
     const { a, P, R } = this, M = P.marea, arm = this.armado(); if (P.ganador) return;
     // 1. La marea manda
@@ -104,7 +110,7 @@ export class Mente {
   aLaNave(x, z, D) {
     const { a, P } = this, M = P.marea; if (this.modo === 'nave' && this.nave && !this.nave.de && this.nave.sirve && this.ruta) return true; if (P.t < (this.tVetoN || 0) || (this.veo && !a.nada) || (!a.nada && D < 55)) return false;
     let r = null, m = a.nada ? 30 : Math.min(46, D * 0.45);
-    for (const v of P.garage.l) { if (v.de || !v.sirve || (this.vetos.get('v' + v.i) || 0) > P.t) continue; const d = hyp(v.x - a.x, v.z - a.z), hondo = M.nivel - P.terreno.at(v.x, v.z); if (d >= m || (v.d.tierra ? a.nada || hondo > 0.3 : !a.nada || hondo < CALADO + 0.1 || v.vida < 25)) continue; m = d; r = v; }
+    for (const v of P.garage.l) { if (v.de || !v.sirve || (this.vetos.get('v' + v.i) || 0) > P.t) continue; const d = hyp(v.x - a.x, v.z - a.z), hondo = M.nivel - P.terreno.at(v.x, v.z); if (d >= m || (v.d.tierra ? a.nada || hondo > 0.3 || v.vida < 45 : !a.nada || hondo < CALADO + 0.1 || v.vida < 25)) continue; m = d; r = v; }
     if (!r || P.cupoRutas <= 0) return false; const p = r.d.w / 2 + 0.9, s = (a.x - r.x) * -r.fz + (a.z - r.z) * r.fx > 0 ? 1 : -1; this.nave = r; this.fin = [x, z]; this.soltarRuta(); this.modo = 'nave';
     if (!this.ir(r.x - r.fz * s * p, r.z + r.fx * s * p, 'nave', 0.9) || (!this.ruta.llega && !a.nada)) { this.vetos.set('v' + r.i, P.t + 40); this.soltarRuta(); this.nave = null; return false; } return true;
   }
@@ -112,17 +118,17 @@ export class Mente {
   conducir(c, dt) {
     const { a, P } = this, v = a.en, M = P.marea, tierra = v.d.tierra, O = this.obj, d = O ? hyp(O.x - a.x, O.z - a.z) : 1e9;
     const baja = () => { if (Math.abs(v.v) > 5 && !v.fuego) { c.acel = -Math.sign(v.v); c.freno = true; } else { c.sube = true; this.tVetoN = P.t + 14; this.nave = null; this.soltarRuta(); this.modo = 'ronda'; } return c; };
-    if (this.vN !== v) { this.vN = v; this.rutaN = null; this.tTrN = 0; this.nTr = 0; this.marcha = 0; this.xN = 1e3; if (!this.fin) this.fin = this.destino(); }
+    if (this.vN !== a.tNave) { this.vN = a.tNave; this.rutaN = null; this.tTrN = 0; this.nTr = 0; this.marcha = 0; this.xN = 1e3; if (!this.fin) this.fin = this.destino(); }
     if (O && this.veo) this.tVer += dt; else this.tVer = Math.max(0, this.tVer - dt * 0.6); c.yaw = a.yaw + clamp(angDiff(O && this.veo ? yawTo(O.x - a.x, O.z - a.z) : v.yaw, a.yaw), -6 * dt, 6 * dt);
-    const hondo = M.nivel - P.terreno.at(v.x, v.z); if (v.fuego || (tierra ? hondo > 0.7 || v.vida < 35 : v.vida < 6)) return baja();
+    const hondo = M.nivel - (tierra ? v.y : P.terreno.at(v.x, v.z)); if (v.fuego || (tierra ? hondo > 0.7 || v.vida < 35 : v.vida < 6)) return baja();
     if (M.fase < 6 && P.terreno.at(this.fin[0], this.fin[1]) < M.proximo + 0.4) { const s = this.destino(); this.fin = [s[0], s[1]]; this.rutaN = null; }
     if (hyp(this.fin[0] - v.x, this.fin[1] - v.z) < 9) return baja();
-    if (!this.rutaN) { if (P.cupoRutas <= 0) return c; P.cupoRutas--; this.rutaN = P.rutas.buscar(v.x, v.z, this.fin[0], this.fin[1], M.nivel, v.y, 42000, tierra ? 'tierra' : 'agua'); this.iN = 0; if (!this.rutaN || (this.rutaN.length < 2 && !this.rutaN.llega)) { this.vetos.set('v' + v.i, P.t + 60); return baja(); } }
+    if (!this.rutaN) { if (P.cupoRutas <= 0) return c; P.cupoRutas--; this.rutaN = P.garage.tapando(() => P.rutas.buscar(v.x, v.z, this.fin[0], this.fin[1], M.nivel, v.y, tierra ? 14000 : 12000, tierra ? 'tierra' : 'agua'), v); this.iN = 0; if (!this.rutaN || (this.rutaN.length < 2 && !this.rutaN.llega)) { this.vetos.set('v' + v.i, P.t + 60); return baja(); } }
     let w = this.rutaN[this.iN]; while (w && hyp(w[0] - v.x, w[1] - v.z) < (tierra ? 3.2 : 4.5)) w = this.rutaN[++this.iN]; if (!w) return baja();
     if (O && this.veo && tierra && d < 34 && this.garra > 0.6 && this.armado() && (M.falta > 12 && !M.subiendo) && P.t - a.tNave > 3) return baja(); // los más agresivos se bajan a pelear
     const g = angDiff(yawTo(w[0] - v.x, w[1] - v.z), v.yaw), q = this.rutaN[this.iN + 1], dw = hyp(w[0] - v.x, w[1] - v.z), curva = q ? Math.abs(angDiff(yawTo(q[0] - w[0], q[1] - w[1]), yawTo(w[0] - v.x, w[1] - v.z))) : 1.2, tope = Math.max(4.5, Math.min(v.d.max * (0.55 + this.garra * 0.35), v.d.max * (1 - Math.abs(g) * 0.75), 5 + dw * (curva > 0.5 ? 0.55 : 1.2)));
-    if (this.marcha > 0) { this.marcha -= dt; c.acel = -1; c.giro = -Math.sign(g || 1); } else { c.giro = clamp(g * 2.4, -1, 1); c.acel = v.v < tope ? 1 : v.v > tope + 2 ? -0.8 : 0; }
-    this.tTrN += dt; if (this.tTrN > 1.4) { const m = hyp(v.x - this.xN, v.z - this.zN); this.xN = v.x; this.zN = v.z; this.tTrN = 0; if (m < 1.2 && this.marcha <= 0) { if (++this.nTr > 3) { this.vetos.set('v' + v.i, P.t + 90); return baja(); } this.marcha = 1.1; } else if (m > 5) this.nTr = 0; }
+    if (this.marcha > 0) { this.marcha -= dt; c.acel = -1; c.giro = this.ladoN; if (this.marcha <= 0) this.rutaN = null; } else { c.giro = clamp(g * 2.4, -1, 1); c.acel = v.v < tope ? 1 : v.v > tope + 2 ? -0.8 : 0; }
+    this.tTrN += dt; if (this.tTrN > 1.4) { const m = hyp(v.x - this.xN, v.z - this.zN); this.xN = v.x; this.zN = v.z; this.tTrN = 0; if (m < 1.2 && this.marcha <= 0) { if (++this.nTr > 3) { this.vetos.set('v' + v.i, P.t + 90); return baja(); } this.marcha = 1.5; this.ladoN = Math.abs(g) > 0.35 ? -Math.sign(g) : this.nTr % 2 ? 1 : -1; } else if (m > 5) this.nTr = 0; }
     const e = P.arma(a), W = ARMAS[e.id]; if (O && this.veo && d < 70 && this.armado()) { const x = c.acel, y = c.giro; this.pelear(c, O, d, dt, true); c.acel = x; c.giro = y; c.boya = false; c.error = (c.error || 0) * 1.6 + 0.01; c.x = c.z = 0; if (W.golpe) c.dispara = false; } else if (!W.golpe && e.n < W.carga * 0.5 && a.balas[W.bala] > 0 && !a.tRec) c.recarga = true;
     return c;
   }

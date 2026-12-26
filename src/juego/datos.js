@@ -16,9 +16,9 @@ export const ARMAS = {
   awm: { nombre: 'AWM', clase: 'rifle', art: 'un', bala: 'magnum', dano: 90, cad: 1.4, carga: 5, recarga: 3, disp: 0.0013, alcance: 280, vel: 230, pref: 64, nivel: 7, patada: 0.05, zoom: 4 },
   barrett: { nombre: 'Barrett', clase: 'rifle', art: 'un', bala: 'magnum', dano: 108, cad: 1.9, carga: 5, recarga: 3.6, disp: 0.0018, alcance: 280, vel: 250, pref: 66, nivel: 7, patada: 0.07, zoom: 4, chapa: 1.1 },
   m249: { nombre: 'M249', clase: 'ametralladora', art: 'una', bala: 'm556', dano: 18, cad: 0.09, carga: 75, recarga: 4.6, disp: 0.018, alcance: 130, auto: true, pref: 26, nivel: 7, patada: 0.0095 },
-  rpg7: { nombre: 'RPG-7', clase: 'lanzacohetes', art: 'un', bala: 'cohetes', dano: 88, cad: 0.9, carga: 1, recarga: 2.4, disp: 0.008, alcance: 150, vel: 55, onda: 5.5, pref: 24, nivel: 8, patada: 0.05 },
+  rpg7: { nombre: 'RPG-7', clase: 'lanzacohetes', art: 'un', bala: 'cohetes', dano: 125, cad: 0.9, carga: 1, recarga: 2.4, disp: 0.008, alcance: 150, vel: 55, onda: 5.5, pref: 24, nivel: 8, patada: 0.05 },
 };
-export const BALAS = { pistola: { nombre: 'Balas de pistola', max: 200, pila: 45 }, cartuchos: { nombre: 'Cartuchos', max: 48, pila: 12 }, m556: { nombre: 'Balas 5.56', max: 210, pila: 45 }, m762: { nombre: 'Balas 7.62', max: 150, pila: 36 }, magnum: { nombre: 'Balas Magnum', max: 25, pila: 6 }, cohetes: { nombre: 'Cohetes', max: 6, pila: 2 } };
+export const BALAS = { pistola: { nombre: 'Balas de pistola', max: 200, pila: 45 }, cartuchos: { nombre: 'Cartuchos', max: 48, pila: 12 }, m556: { nombre: 'Balas 5.56', max: 210, pila: 45 }, m762: { nombre: 'Balas 7.62', max: 150, pila: 36 }, magnum: { nombre: 'Balas Magnum', max: 25, pila: 6 }, cohetes: { nombre: 'Cohetes', max: 6, pila: 4 } };
 export const ITEMS = {
   mate: { nombre: 'Termo con mate', max: 5, tarda: 1.8, cura: 30, desc: 'Recupera 30 de vida y apura el paso unos segundos.' },
   botiquin: { nombre: 'Botiquín', max: 2, tarda: 4.2, cura: 100, desc: 'Recupera toda la vida.' },

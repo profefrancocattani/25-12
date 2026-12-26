@@ -1,6 +1,7 @@
 // Vehículos: la Catanga (auto abierto), la Chicharra (moto) y la Chalana (bote). Manejo, choques, daño y dónde aparecen.
 import { makeRng, clamp, lerp, hyp, yawTo } from './util.js';
 import { HALF } from './terreno.js';
+import { celda } from './rutas.js';
 
 // w, l: ancho y largo. c: círculos de choque a lo largo del eje [distancia hacia adelante, radio]. y0, y1: chapa que frena tiros. asiento: [adelante, alto].
 export const VEHICULOS = {
@@ -9,10 +10,10 @@ export const VEHICULOS = {
   chalana: { nombre: 'Chalana', art: 'la', w: 2, l: 4.8, c: [[1.5, 0.86], [0, 1], [-1.5, 0.95]], y0: -0.3, y1: 0.62, alto: 1.4, asiento: [-1.2, 0.12], vida: 110, max: 13.5, atras: 4, acel: 8.5, freno: 5, giro: 0.6, eje: 3.4, lat: 7, sube: 0, choque: 5, vuelta: 1.35, tierra: false },
 };
 export const CALADO = 0.5; // agua que necesita la Chalana para flotar
-const AHOGA = 0.95, GOTEO = [1.35, 1.8, 2.4, 3.2, 4.4, 7, 25]; // casco que pierde por segundo la Chalana en cada tramo de la marea, con alguien a bordo
+const PESO = { catanga: 1, chicharra: 0.25, chalana: 0.7 }, AHOGA = 0.95, GOTEO = [1.35, 1.8, 2.4, 3.2, 4.4, 7, 25]; // casco que pierde por segundo la Chalana en cada tramo de la marea, con alguien a bordo
 
 export class Vehiculo {
-  constructor(i, tipo, x, z, yaw, color) { Object.assign(this, { i, tipo, d: VEHICULOS[tipo], x, y: 0, z, yaw, color, v: 0, vy: 0, giro: 0, cab: 0, rol: 0, de: null, vida: VEHICULOS[tipo].vida, aire: false, ahogado: false, roto: false, fuego: 0, hunde: 0, rueda: 0, acel: 0, tGolpe: -9, ultimo: null }); }
+  constructor(i, tipo, x, z, yaw, color) { Object.assign(this, { i, tipo, d: VEHICULOS[tipo], x, y: 0, z, yaw, color, v: 0, vy: 0, giro: 0, cab: 0, rol: 0, de: null, vida: VEHICULOS[tipo].vida, aire: false, ahogado: false, roto: false, fuego: 0, hunde: 0, rueda: 0, acel: 0, tGolpe: -9, ultimo: null, ex: 0, ez: 0 }); }
   get sirve() { return !this.roto && !this.ahogado && !this.fuego && !this.hunde; }
   get fx() { return -Math.sin(this.yaw); } get fz() { return -Math.cos(this.yaw); }
 }
@@ -35,30 +36,31 @@ export class Garage {
   }
 
   // ---------- Subir y bajar ----------
-  cerca(a, m = 2.5) { let r = null; for (const v of this.l) { if (v.de || !v.sirve || Math.abs(v.y - a.y) > 2.2) continue; const d = this.afuera(v, a.x, a.z); if (d < m) { m = d; r = v; } } return r; }
+  cerca(a, m = 2.5) { let r = null; for (const v of this.l) { if (v.de || !v.sirve || Math.abs(v.y - a.y) > 2.2) continue; const d = this.afuera(v, a.x, a.z); if (d < m && this.P.fisica.ve(a.x, Math.max(a.y, this.P.marea.nivel - 0.8) + 1.1, a.z, v.x, v.y + 1.3, v.z)) { m = d; r = v; } } return r; }
   // Distancia desde un punto hasta la carrocería (0 si está adentro).
   afuera(v, x, z) { const dx = x - v.x, dz = z - v.z, s = Math.abs(dx * v.fx + dz * v.fz), l = Math.abs(dx * -v.fz + dz * v.fx); return hyp(Math.max(0, s - v.d.l / 2), Math.max(0, l - v.d.w / 2)); }
   subir(a, v) { if (v.de || !v.sirve || a.en || a.fuera || a.cayendo) return false; v.de = a; a.en = v; a.usa = null; a.tNave = this.P.t; a.nada = false; a.cambia = 0; this.sentar(a, v); this.P.ev('sube', { a, v }); return true; }
   bajar(a, tirado = false) {
     const v = a.en, F = this.P.fisica; if (!v) return; a.en = null; v.de = null; v.acel = 0; a.tNave = this.P.t; a.agachado = false; const sx = -v.fz, sz = v.fx, W = v.d.w / 2 + 0.55, L = v.d.l / 2 + 0.55, y = Math.max(v.y, this.P.marea.nivel - 1.15);
     for (const [s, f] of [[-W, 0], [W, 0], [-W, -1.2], [W, -1.2], [0, -L], [0, L], [0, 0]]) { const x = v.x + sx * s + v.fx * f, z = v.z + sz * s + v.fz * f, p = F.apoyo(x, z, y + 0.3); if (s || f) { if (!F.cabe({ x, z }, Math.max(p, y), 1.78) || Math.max(p, this.P.marea.nivel - 1.15) < y - 3) continue; if (!F.ve(v.x, y + 1.2, v.z, x, y + 1.2, z)) continue; } a.x = x; a.z = z; a.y = Math.max(p, y); break; }
-    const k = Math.abs(v.v); a.vx = v.fx * v.v * 0.6; a.vz = v.fz * v.v * 0.6; a.vy = tirado ? 3 : 0; a.suelo = !tirado && a.y <= F.apoyo(a.x, a.z, a.y) + 0.1; this.P.ev('baja', { a, v }); if (k > 9 && !a.fuera && v.d.tierra) this.P.danar(a, (k - 9) * 4, null, 'choque');
+    const k = Math.abs(v.v); a.vx = v.fx * v.v * 0.6; a.vz = v.fz * v.v * 0.6; a.vy = tirado ? 3 : 0; a.suelo = !tirado && a.y <= F.apoyo(a.x, a.z, a.y) + 0.1; this.P.ev('baja', { a, v }); if (k > 9 && !a.fuera && v.d.tierra && !v.ahogado) this.P.danar(a, (k - 9) * 4, null, 'choque');
   }
   sentar(a, v) { const [f, h] = v.d.asiento; a.x = v.x + v.fx * f; a.z = v.z + v.fz * f; a.y = v.y + h; a.vx = v.fx * v.v; a.vz = v.fz * v.v; a.vy = 0; a.suelo = true; a.nada = false; a.agachado = true; a.corre = false; a.apunta = false; }
 
   // ---------- Movimiento ----------
   // c.acel y c.giro van de -1 a 1 (giro positivo: izquierda). c.freno: freno de mano.
   mover(v, c, dt) {
-    const { P } = this, { terreno: T, fisica: F } = P, d = v.d, agua = P.marea.nivel, bote = !d.tierra, suelo = T.at(v.x, v.z), hondo = agua - suelo; const acel = c && v.sirve ? clamp(c.acel || 0, -1, 1) : 0, giro = c && v.sirve ? clamp(c.giro || 0, -1, 1) : 0, mano = !!c?.freno; v.acel = acel;
-    if (!v.de && !bote && Math.abs(v.v) < 0.05 && !v.aire) { v.v = 0; return; }
+    const { P } = this, { terreno: T, fisica: F } = P, d = v.d, agua = P.marea.nivel, bote = !d.tierra, suelo = T.at(v.x, v.z), hondo = agua - (bote ? suelo : v.y); const acel = c && v.sirve ? clamp(c.acel || 0, -1, 1) : 0, giro = c && v.sirve ? clamp(c.giro || 0, -1, 1) : 0, mano = !!c?.freno; v.acel = acel;
+    if (v.ex || v.ez) { v.x += v.ex * dt; v.z += v.ez * dt; this.chocar(v); const q = Math.max(0, 1 - (bote ? 3 : 9) * dt / hyp(v.ex, v.ez)); v.ex *= q; v.ez *= q; } // empujado
+    if (!v.de && !bote && Math.abs(v.v) < 0.05 && !v.aire && !v.ex && !v.ez) { v.v = 0; return; }
     v.giro = lerp(v.giro, giro, Math.min(1, dt * 7)); let max = d.max;
     if (bote) {
-      const flota = clamp((hondo - 0.15) / (CALADO - 0.15), 0, 1); v.vara = v.de && flota < 0.3;
+      const y0 = v.y, flota = clamp((hondo - 0.15) / (CALADO - 0.15), 0, 1); v.vara = v.de && flota < 0.3;
       if (acel > 0) v.v += d.acel * acel * (1 - v.v / max) * flota * dt; else if (acel < 0) v.v += (v.v > 0 ? d.freno : d.acel * (1 + v.v / d.atras)) * acel * flota * dt;
       if (acel && flota < 0.5) { const s = Math.sign(acel), h1 = agua - T.at(v.x + v.fx * s * 2.5, v.z + v.fz * s * 2.5); if (h1 > hondo) v.v = lerp(v.v, 1.4 * s, Math.min(1, dt * 3)); } // varada: se la empuja hacia lo hondo
-      v.v -= v.v * Math.min(1, dt * ((acel ? 0.1 : 0.45) + (1 - flota) * 6)); v.aire = false; v.y = lerp(v.y, Math.max(agua, suelo + 0.05) - (v.hunde ? v.hunde * 1.4 : 0), Math.min(1, dt * 7));
+      v.v -= v.v * Math.min(1, dt * ((acel ? 0.1 : 0.45) + (mano ? 1.5 : 0) + (1 - flota) * 6)); v.aire = false; v.y = lerp(v.y, Math.max(v.roto ? -99 : agua, suelo + 0.05) - (v.hunde ? v.hunde * 1.4 : 0), Math.min(1, dt * 7)); if (v.y > y0) { const t = this.techo(v, y0); if (v.y > t) { v.y = Math.max(y0, t); if (!v.roto && agua - v.y > 0.8) this.hundir(v); } }
     } else if (!v.aire) {
-      const nx = this.cuesta(v); v.v -= nx * 7 * dt; if (hondo > 0.35) max *= 0.55;
+      const nx = this.cuesta(v); v.v -= nx * 7 * dt; if (hondo > 0.35) max *= 0.55; if (v.v > d.max) v.v -= (v.v - d.max) * 1.5 * dt;
       if (acel > 0) v.v += (v.v < 0 ? d.freno : d.acel * Math.max(0, 1 - v.v / max)) * acel * dt; else if (acel < 0) v.v += (v.v > 0 ? d.freno : d.acel * 0.7 * Math.max(0, 1 + v.v / d.atras)) * acel * dt;
       const roce = (acel ? 0.25 : 1.9) + (mano || !v.de ? 9 : 0) + (hondo > 0.35 ? 3 : 0); v.v -= Math.sign(v.v) * Math.min(Math.abs(v.v), roce * dt);
     }
@@ -77,23 +79,26 @@ export class Garage {
     if (!bote) this.apoyar(v, dt, hyp(v.x - x0, v.z - z0) / dt);
     this.inclinar(v, Math.min(1, dt * (v.aire ? 1.5 : 10))); if (v.de && Math.abs(v.v) > 3) this.arrollar(v);
   }
+  // Hasta dónde puede subir un bote sin meterse en lo que tiene encima.
+  techo(v, y0) { let y = Infinity; for (const [a, r] of v.d.c) y = Math.min(y, this.P.fisica.techoDe(v.x + v.fx * a, v.z + v.fz * a, r, y0 + v.d.alto - 0.03)); return y - v.d.alto - 0.01; }
   piso(v, f = 0, s = 0) { const x = v.x + v.fx * f - v.fz * s, z = v.z + v.fz * f + v.fx * s; return this.P.fisica.apoyo(x, z, v.y - 0.15); }
   cuesta(v) { const f = v.d.l * 0.38; return (this.piso(v, f) - this.piso(v, -f)) / (2 * f); }
   apoyar(v, dt, vel) {
     const f = v.d.l * 0.38, h = Math.max((this.piso(v, f) + this.piso(v, -f)) / 2, this.piso(v)), y0 = v.y; v.vy -= 15 * dt; const y1 = v.y + v.vy * dt;
-    if (y1 <= h + (v.aire ? 0 : 0.06 + vel * dt * 0.12)) { const cae = -v.vy; v.y = v.aire || h > y0 ? h : Math.max(h, y0 - (4 + vel) * dt); v.vy = clamp((v.y - y0) / dt, -9, 6.5) * 0.92; if (v.aire && cae > 5) { this.P.ev('choca', { v, k: cae * 0.6, salto: true }); if (cae > 11) { this.danar(v, (cae - 11) * 9, null); if (v.de) this.P.danar(v.de, Math.max(0, cae - 14) * 6, null, 'choque'); } } v.aire = false; }
+    if (y1 <= h + (v.aire ? 0 : 0.06 + vel * dt * 0.12)) { const cae = Math.min(0, this.cuesta(v) * v.v) - v.vy; v.y = v.aire || h > y0 ? h : Math.max(h, y0 - (4 + vel) * dt); v.vy = clamp((v.y - y0) / dt, -30, 6.5) * 0.92; if (v.aire && cae > 5) { this.P.ev('choca', { v, k: cae * 0.6, salto: true }); if (cae > 11) { this.danar(v, (cae - 11) * 9, null); if (v.de) this.P.danar(v.de, Math.max(0, cae - 14) * 6, null, 'choque'); } } v.aire = false; }
     else { v.y = y1; v.aire = true; }
   }
   inclinar(v, k) {
     if (!v.d.tierra) { const T = this.P.terreno, seco = T.at(v.x, v.z) > this.P.marea.nivel - 0.3; v.cab = lerp(v.cab, seco ? Math.atan((T.at(v.x + v.fx * 1.6, v.z + v.fz * 1.6) - T.at(v.x - v.fx * 1.6, v.z - v.fz * 1.6)) / 3.2) : clamp(v.v / v.d.max, 0, 1) * 0.1, k); v.rol = lerp(v.rol, seco ? 0.1 : (v.w || 0) * 0.16, k); return; }
-    if (v.aire) return; const f = v.d.l * 0.38, s = Math.max(0.5, v.d.w * 0.42); v.cab = lerp(v.cab, Math.atan((this.piso(v, f) - this.piso(v, -f)) / (2 * f)), k); const r = Math.atan((this.piso(v, 0, s) - this.piso(v, 0, -s)) / (2 * s)); // positivo: lado izquierdo más bajo v.rol = lerp(v.rol, v.tipo === 'chicharra' ? (v.de ? clamp((v.w || 0) * v.v * 0.05, -0.62, 0.62) : r + 0.2) : r - (v.w || 0) * v.v * 0.007, k);
+    if (v.aire) return; const f = v.d.l * 0.38, s = Math.max(0.5, v.d.w * 0.42); v.cab = lerp(v.cab, Math.atan((this.piso(v, f) - this.piso(v, -f)) / (2 * f)), k); const r = clamp(Math.atan((this.piso(v, 0, s) - this.piso(v, 0, -s)) / (2 * s)), -0.6, 0.6); // positivo: lado izquierdo más bajo
+    v.rol = lerp(v.rol, v.tipo === 'chicharra' ? (v.de ? clamp((v.w || 0) * v.v * 0.05, -0.62, 0.62) : r + 0.2) : r - (v.w || 0) * v.v * 0.007, k);
   }
   // Saca al vehículo de paredes, árboles, rocas y otros vehículos. Devuelve la velocidad que frenó el golpe.
   chocar(v) {
     const F = this.P.fisica, d = v.d, y0 = v.y + (d.tierra ? 0.36 : -0.3), y1 = v.y + d.alto; let mx = 0, mz = 0, par = 0, f = 0; const s = Math.sign(v.v) || 1;
     const suma = (dx, dz, adel) => { mx += dx; mz += dz; const l = hyp(dx, dz) || 1; f = Math.max(f, -(dx / l * v.fx + dz / l * v.fz) * s); par += adel * (dx * -v.fz + dz * v.fx); };
     for (const [a, r] of d.c) { const q = { x: v.x + v.fx * a, z: v.z + v.fz * a }, x = q.x, z = q.z; if (F.sacar(q, r, y0, y1)) suma(q.x - x, q.z - z, a); }
-    for (const o of this.l) { if (o === v || Math.abs(o.y - v.y) > 1.4 || hyp(o.x - v.x, o.z - v.z) > 5.5 || o.hunde > 0.4) continue; for (const [a, r] of d.c) for (const [b, p] of o.d.c) { const dx = v.x + v.fx * a - o.x - o.fx * b, dz = v.z + v.fz * a - o.z - o.fz * b, l = hyp(dx, dz) || 0.01, m = r + p - l; if (m > 0) { suma(dx / l * m * 0.5, dz / l * m * 0.5, a); const k = -(dx / l * v.fx + dz / l * v.fz) * Math.abs(v.v); if (k > 4.5 && this.P.t - o.tGolpe > 0.35) { o.tGolpe = this.P.t; this.danar(o, (k - 4) * o.d.choque, v.de); } } } }
+    for (const o of this.l) { if (o === v || Math.abs(o.y - v.y) > 1.4 || hyp(o.x - v.x, o.z - v.z) > 5.5 || o.hunde > 0.4) continue; for (const [a, r] of d.c) for (const [b, p] of o.d.c) { const dx = v.x + v.fx * a - o.x - o.fx * b, dz = v.z + v.fz * a - o.z - o.fz * b, l = hyp(dx, dz) || 0.01, m = r + p - l; if (m > 0) { const ux = dx / l, uz = dz / l, w = o.de ? 0.5 : PESO[o.tipo] / (PESO[o.tipo] + PESO[v.tipo]), k = -(ux * v.fx + uz * v.fz) * v.v - (o.de ? 0 : -(ux * o.ex + uz * o.ez)); if (o.de) suma(ux * m * 0.5, uz * m * 0.5, a); else { const f0 = f; suma(ux * m * w, uz * m * w, a); f = Math.max(f0, Math.max(0, k) * w / Math.max(0.1, Math.abs(v.v))); if (k > 0) { o.ex -= ux * k * (1 - w) * 1.1; o.ez -= uz * k * (1 - w) * 1.1; } } if (k > 4.5 && this.P.t - o.tGolpe > 0.35) { o.tGolpe = this.P.t; this.danar(o, (k - 4) * o.d.choque, v.de); } } } }
     if (!mx && !mz) return 0; const m = Math.min(1, 0.6 / (hyp(mx, mz) || 1)); v.x += mx * m; v.z += mz * m; v.yaw -= clamp(par * 0.05, -0.05, 0.05); return Math.max(0, f) * Math.abs(v.v);
   }
   // Gente en el camino
@@ -108,30 +113,37 @@ export class Garage {
     for (const v of this.l) { if (v === a.en || v.hunde > 0.4 || Math.abs(v.y - a.y) > 1.4 || hyp(v.x - a.x, v.z - a.z) > 3.6) continue; const dx = a.x - v.x, dz = a.z - v.z, f = dx * v.fx + dz * v.fz, s = dx * -v.fz + dz * v.fx, L = v.d.l / 2 + 0.32 - Math.abs(f), W = v.d.w / 2 + 0.32 - Math.abs(s); if (L <= 0 || W <= 0) continue; const x = a.x, z = a.z, mx = Math.min(0.25, Math.min(L, W)); if (W < L) { const q = Math.sign(s) || 1; a.x -= v.fz * q * mx; a.z += v.fx * q * mx; } else { const q = Math.sign(f) || 1; a.x += v.fx * q * mx; a.z += v.fz * q * mx; } if (!this.P.fisica.cabe(a, a.y, a.agachado ? 1.22 : 1.78)) { a.x = x; a.z = z; } }
   }
 
+  // Los vehículos sin conductor tapan sus celdas mientras dura una búsqueda de camino, a pie o al volante de n.
+  tapando(f, n = null) {
+    const R = this.P.rutas, mapa = n && n.d.tierra ? R.ancho : R.no, m = n ? n.d.w / 2 + 0.4 : 0.45, t = [];
+    for (const v of this.l) { if (v.de || v === n || v.hunde > 0.4) continue; const r = v.d.l / 2 + m + 0.6; for (let x = Math.floor(v.x - r) + 0.5; x < v.x + r; x++) for (let z = Math.floor(v.z - r) + 0.5; z < v.z + r; z++) { const o = celda(x, z); if (!mapa[o] && this.afuera(v, x, z) < m) { mapa[o] = 1; t.push(o); } } }
+    const q = f(); for (const o of t) mapa[o] = 0; return q;
+  }
+
   // ---------- Daño ----------
-  // Rayo contra la carrocería. Devuelve { v, t } del más cercano.
-  tocar(x, y, z, dx, dy, dz, max, salvo) {
+  // Rayo contra la carrocería (o contra todo el alto, para la cámara). Devuelve { v, t } del más cercano.
+  tocar(x, y, z, dx, dy, dz, max, salvo, entero) {
     let r = null; for (const v of this.l) {
       if (v === salvo || v.hunde > 0.5) continue; const ex = v.x - x, ez = v.z - z, pr = ex * dx + ez * dz; if (pr < -3 || pr > max + 3) continue; const ox = -ex, oz = -ez, fx = v.fx, fz = v.fz; let a = 0, b = max;
-      for (const [o, q, h0, h1] of [[ox * fx + oz * fz, dx * fx + dz * fz, -v.d.l / 2, v.d.l / 2], [-ox * fz + oz * fx, -dx * fz + dz * fx, -v.d.w / 2, v.d.w / 2], [y - v.y, dy, v.d.y0, v.d.y1]]) { if (Math.abs(q) < 1e-6) { if (o < h0 || o > h1) { a = 1; b = 0; break; } continue; } let p = (h0 - o) / q, w = (h1 - o) / q; if (p > w) [p, w] = [w, p]; if (p > a) a = p; if (w < b) b = w; }
+      for (const [o, q, h0, h1] of [[ox * fx + oz * fz, dx * fx + dz * fz, -v.d.l / 2, v.d.l / 2], [-ox * fz + oz * fx, -dx * fz + dz * fx, -v.d.w / 2, v.d.w / 2], [y - v.y, dy, v.d.y0, entero ? v.d.alto : v.d.y1]]) { if (Math.abs(q) < 1e-6) { if (o < h0 || o > h1) { a = 1; b = 0; break; } continue; } let p = (h0 - o) / q, w = (h1 - o) / q; if (p > w) [p, w] = [w, p]; if (p > a) a = p; if (w < b) b = w; }
       if (a <= b && a > 0 && a < max) { max = a; r = { v, t: a }; }
     } return r;
   }
   danar(v, n, de) {
     if (v.roto || v.hunde || n <= 0) return; if (de) { v.ultimo = de; v.tUltimo = this.P.t; if (v.de && de !== v.de && v.de.mente) v.de.mente.sentir(de); } v.vida -= n; if (v.vida > 0 || v.fuego) return; v.vida = 0;
-    if (v.d.tierra) { v.fuego = 0.001; this.P.ev('arde', { v }); } else this.hundir(v);
+    if (v.d.tierra) { v.fuego = 0.001; this.P.ev('arde', { v }); } else if (this.P.marea.nivel - this.P.terreno.at(v.x, v.z) < 0.4) { v.roto = true; this.P.ev('choca', { v, k: 10 }); if (v.de) this.bajar(v.de); } else this.hundir(v);
   }
-  hundir(v) { if (v.hunde) return; v.hunde = 0.001; v.vida = 0; this.P.ev('hunde', { v }); if (v.de) this.bajar(v.de); }
+  hundir(v) { if (v.hunde) return; v.hunde = 0.001; v.vida = 0; this.P.ev('hunde', { v, a: v.de }); if (v.de) this.bajar(v.de); }
 
   // ---------- Paso general: lo que ocurre haya o no alguien manejando ----------
   paso(dt) {
     const { P } = this, agua = P.marea.nivel, T = P.terreno;
     for (const v of this.l) {
-      if (!v.de) this.mover(v, null, dt); const hondo = agua - T.at(v.x, v.z);
+      if (!v.de) this.mover(v, null, dt); const hondo = agua - (v.d.tierra ? v.y : T.at(v.x, v.z));
       if (v.fuego) { v.fuego += dt; if (hondo > 0.9) { v.fuego = 0; v.roto = v.ahogado = true; if (v.de) this.bajar(v.de); } else if (v.fuego > 2.6) { v.fuego = 0; v.roto = true; if (v.de) this.bajar(v.de, true); P.explotar(v.x, v.y + 0.7, v.z, 6, 70, P.t - (v.tUltimo ?? -99) < 12 ? v.ultimo : null, 'estalla', v); } }
       if (v.hunde) v.hunde = Math.min(3, v.hunde + dt * 0.5);
       if (v.d.tierra) { if (!v.ahogado && agua - v.y > AHOGA) { v.ahogado = true; if (!v.roto) P.ev('ahoga', { v }); } if (v.de && agua - v.y > AHOGA + 0.1) this.bajar(v.de); }
-      else if (v.de && !v.hunde && hondo > CALADO) { v.vida -= GOTEO[Math.min(P.marea.fase, 6)] * dt; if (v.vida <= 0) this.hundir(v); }
+      else if (v.de && !v.hunde && hondo > CALADO) { const a = v.de; a.tBote = (a.tBote || 0) + dt; v.vida -= GOTEO[Math.min(P.marea.fase, 6)] * (1 + Math.max(0, a.tBote - 60) / 30) * dt; if (v.vida <= 0) this.hundir(v); }
     }
   }
 }
