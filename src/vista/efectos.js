@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { MODELOS, cajonGeo, globoGeo } from './objetos.js';
 import { punto } from './isla3d.js';
-const MAX = 900, V = new THREE.Vector3();
+const MAX = 900, V = new THREE.Vector3(), C = new THREE.Color();
 export class Efectos {
   constructor(escena) {
     this.g = new THREE.Group(); escena.add(this.g); this.escena = escena; this.p = []; const n = MAX, g = new THREE.BufferGeometry(); this.pos = new Float32Array(n * 3); this.col = new Float32Array(n * 4); this.tam = new Float32Array(n); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(this.col, 4)); g.setAttribute('tam', new THREE.BufferAttribute(this.tam, 1));
@@ -18,6 +18,8 @@ export class Efectos {
   salpica(x, y, z, k = 1) { for (let i = 0; i < 16 * k; i++) { const a = Math.random() * 6.28, v = 1 + Math.random() * 2.2; this.part(x, y, z, Math.cos(a) * v, 2 + Math.random() * 3.2 * k, Math.sin(a) * v, 0.93, 1, 0.98, 0.8, 0.2, 0.7, { gr: 10 }); } }
   polvo(x, y, z) { this.part(x, y + 0.08, z, (Math.random() - 0.5) * 0.6, 0.5, (Math.random() - 0.5) * 0.6, 0.82, 0.72, 0.52, 0.28, 0.22, 0.55, { cre: 0.7 }); }
   explosion(e) { const agua = e.agua; for (let i = 0; i < 46; i++) { const a = Math.random() * 6.28, b = Math.random() * 1.5, v = 3 + Math.random() * 8, c = agua ? [0.75, 0.97, 0.96] : i % 3 ? [1, 0.62, 0.22] : [0.96, 0.92, 0.84]; this.part(e.x, e.y, e.z, Math.cos(a) * Math.cos(b) * v, Math.sin(b) * v, Math.sin(a) * Math.cos(b) * v, ...c, 0.9, 0.45, 0.8, { gr: 9, fr: 1.5 }); } for (let i = 0; i < 12; i++) this.part(e.x, e.y + 0.4, e.z, (Math.random() - 0.5) * 3, 1 + Math.random() * 1.5, (Math.random() - 0.5) * 3, agua ? 0.9 : 0.62, agua ? 1 : 0.58, agua ? 1 : 0.55, 0.5, 1.1, 1.5, { cre: 1.9, fr: 1 }); const mt = this.oM.clone(); mt.color.set(agua ? 0x9ff0ea : 0xffc27a); mt.opacity = 0.55; const m = new THREE.Mesh(this.oG, mt); m.position.set(e.x, e.y, e.z); this.g.add(m); this.onda.push({ m, t: 0, r: e.r }); }
+  // Chispas del color del botín cuando lo agarrás; más cuanto mejor es.
+  toma(p, y, col, k = 1) { const c = C.set(col); for (let i = 0; i < 9 + 7 * k; i++) { const a = i * 2.4, v = 1.3 + (i % 3) * 0.7; this.part(p.x + Math.cos(a) * 0.35, y + 0.12, p.z + Math.sin(a) * 0.35, Math.cos(a) * v, 1.5 + (i % 4) * 0.7, Math.sin(a) * v, c.r, c.g, c.b, 0.95, 0.09 + (i % 3) * 0.03, 0.42 + (i % 4) * 0.06, { gr: 5, fr: 2 }); } for (let i = 0; i < 3 * k; i++) this.part(p.x, y + 0.3 + i * 0.2, p.z, 0, 0.6, 0, c.r, c.g, c.b, 0.5, 0.5, 0.2, { cre: 3.5 }); }
   cura(a) { for (let i = 0; i < 12; i++) { const g = Math.random() * 6.28; this.part(a.x + Math.cos(g) * 0.5, a.y + 0.4 + Math.random(), a.z + Math.sin(g) * 0.5, 0, 1.1, 0, 0.6, 0.95, 0.6, 0.9, 0.13, 0.9); } }
   paso(dt, P, t, cam) {
     let n = 0; const vivos = []; for (const p of this.p) { p.v -= dt; if (p.v <= 0) continue; p.vy -= p.gr * dt; if (p.fr) { const k = Math.exp(-p.fr * dt); p.vx *= k; p.vy *= k; p.vz *= k; } p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.s += p.cre * dt; const o = n * 3, q = n * 4; this.pos[o] = p.x; this.pos[o + 1] = p.y; this.pos[o + 2] = p.z; this.col[q] = p.r; this.col[q + 1] = p.g; this.col[q + 2] = p.b; this.col[q + 3] = p.a * Math.min(1, p.v / p.v0 * 1.6); this.tam[n++] = p.s; vivos.push(p); } this.p = vivos; const A = this.pts.geometry; A.setDrawRange(0, n); for (const k in A.attributes) A.attributes[k].needsUpdate = true;

@@ -32,6 +32,7 @@ export class Isla {
   constructor(seed) {
     const R = this.R = makeRng(seed); this.seed = seed;
     this.cajas = []; this.cils = []; this.formas = []; this.loot = []; this.arboles = []; this.rocas = []; this.matas = []; this.altos = [];
+    this.adorno = []; this.adornos = []; this.vidrios = []; this.luces = []; this.humos = []; this.carteles = []; this.guirnaldas = []; // solo dibujo: no chocan ni tapan tiros
     // En cada partida cambia cuál de las tres cimas es la más alta: ahí termina todo.
     const alturas = R.shuffle([46, 31, 27]);
     const cimas = LUGARES.filter(l => l.cima).map((l, i) => ({ id: l.id, x: l.x, z: l.z, H: alturas[i], base: 72 + alturas[i] * 0.55 }));
@@ -40,7 +41,7 @@ export class Isla {
     this.cumbre = cimas.reduce((a, b) => (this.terreno.at(b.x, b.z) > this.terreno.at(a.x, a.z) ? b : a));
     this.lugares = LUGARES;
     for (const o of obras) { this.o = o; this.y = this.terreno.at(o.x, o.z); this[o.t](o); }
-    this.naturaleza();
+    this.naturaleza(); this.senales();
     this.fisica = new Fisica(this.terreno, this.cajas.filter(c => c.solido !== false), this.cils);
     this.rutas = new Rutas(this.terreno, this.fisica);
     this.loot = this.loot.filter(l => l.libre || this.rutas.cerca(Math.floor(l.x + HALF), Math.floor(l.z + HALF)) >= 0);
@@ -85,19 +86,32 @@ export class Isla {
     const [a, b] = this.mundo(x0, z0), [p, q] = this.mundo(x1, z1);
     const k = { x0: Math.min(a, p), x1: Math.max(a, p), y0: this.y + y0, y1: this.y + y1, z0: Math.min(b, q), z1: Math.max(b, q), c, ...op }; this.cajas.push(k); return k;
   }
+  // Detalles que solo se dibujan. Van aparte para que no cambien ni los choques ni el azar de la isla.
+  ador(x0, x1, y0, y1, z0, z1, c) { const [a, b] = this.mundo(x0, z0), [p, q] = this.mundo(x1, z1); this.adorno.push({ x0: Math.min(a, p), x1: Math.max(a, p), y0: this.y + y0, y1: this.y + y1, z0: Math.min(b, q), z1: Math.max(b, q), c }); }
+  luz(lx, y, lz, r = 1) { const [x, z] = this.mundo(lx, lz); this.luces.push({ x, y: this.y + y, z, r }); }
+  suerte(k = 0) { const q = Math.sin(this.o.x * 12.9898 + this.o.z * 78.233 + k * 37.719) * 43758.5453; return q - Math.floor(q); } // azar fijo por edificio
   cil(lx, lz, r, y0, y1, c, op = {}) { const [x, z] = this.mundo(lx, lz); if (op.solido !== false) this.cils.push({ x, z, r, y0: this.y + y0, y1: this.y + y1, liso: op.liso }); if (op.ver !== false) this.forma('cil', lx, y0, lz, { r, r2: op.r2 ?? r, h: y1 - y0, c, n: op.n || 10 }); }
   forma(t, lx, y, lz, p) { const [x, z] = this.mundo(lx, lz); this.formas.push({ t, x, y: this.y + y, z, giro: this.o.g, ...p }); }
   botin(lx, lz, nivel = 1, y = 0.14) { const [x, z] = this.mundo(lx, lz); this.loot.push({ x, y: this.y + y, z, nivel, lugar: this.o }); }
   // Muro recto con aberturas [{a, b, y0, y1}] en metros a lo largo del muro.
   muro(eje, desde, hasta, en, alto, c, ab = [], e = 0.24, y = 0) {
-    const put = (a, b, y0, y1, col = c, g = e) => { if (b - a < 0.02 || y1 - y0 < 0.02) return; eje === 'x' ? this.caja(a, b, y0, y1, en - g / 2, en + g / 2, col, { muro: 1 }) : this.caja(en - g / 2, en + g / 2, y0, y1, a, b, col, { muro: 1 }); };
+    const put = (a, b, y0, y1, col = c, g = e) => { if (b - a < 0.02 || y1 - y0 < 0.02) return; eje === 'x' ? this.caja(a, b, y0, y1, en - g / 2, en + g / 2, col, { muro: this.tabla ? 2 : 1 }) : this.caja(en - g / 2, en + g / 2, y0, y1, a, b, col, { muro: this.tabla ? 2 : 1 }); };
     let x = desde; for (const o of [...ab].sort((p, q) => p.a - q.a)) {
       put(x, o.a, y, alto); put(o.a, o.b, y, o.y0); put(o.a, o.b, o.y1, alto); x = o.b;
       const M = 0.09, col = o.marco ?? 0xf1ece0; // marcos: solo dibujo
       const m = (a, b, y0, y1) => (eje === 'x' ? this.caja(a, b, y0, y1, en - e / 2 - 0.05, en + e / 2 + 0.05, col, { solido: false }) : this.caja(en - e / 2 - 0.05, en + e / 2 + 0.05, y0, y1, a, b, col, { solido: false }));
-      m(o.a - M, o.a, o.y0, o.y1 + M); m(o.b, o.b + M, o.y0, o.y1 + M); m(o.a, o.b, o.y1, o.y1 + M); if (o.y0 > 0.3) m(o.a - M, o.b + M, o.y0 - M, o.y0);
+      m(o.a - M, o.a, o.y0, o.y1 + M); m(o.b, o.b + M, o.y0, o.y1 + M); m(o.a, o.b, o.y1, o.y1 + M); if (o.y0 > 0.3) { m(o.a - M, o.b + M, o.y0 - M, o.y0); this.abertura(eje, o, en, e); }
     } put(x, hasta, y, alto);
   }
+  // Ventana: vidrio que se enciende al oscurecer y, en las casas, postigos y a veces una maceta con flores.
+  abertura(eje, o, en, e) {
+    const s = Math.sign(en) || 1, x = (o.a + o.b) / 2, X = eje === 'x', [wx, wz] = X ? this.mundo(x, en) : this.mundo(en, x); this.vidrios.push({ x: wx, y: this.y + (o.y0 + o.y1) / 2, z: wz, w: o.b - o.a, h: o.y1 - o.y0, eje: (this.o.g % 2 === 0) === X ? 'x' : 'z' }); if (!this.post) return;
+    const p = (a, b, y0, y1, f0, f1, c) => { const u = en + s * (e / 2 + f0), v = en + s * (e / 2 + f1); X ? this.ador(a, b, y0, y1, Math.min(u, v), Math.max(u, v), c) : this.ador(Math.min(u, v), Math.max(u, v), y0, y1, a, b, c); }, L = 0.46;
+    for (const [a, b] of [[o.a - 0.1 - L, o.a - 0.1], [o.b + 0.1, o.b + 0.1 + L]]) { p(a, b, o.y0 - 0.06, o.y1 + 0.06, 0, 0.06, this.post); for (const y of [o.y0 + 0.12, (o.y0 + o.y1) / 2, o.y1 - 0.12]) p(a + 0.06, b - 0.06, y - 0.05, y + 0.05, 0.06, 0.09, this.post2); }
+    if (this.suerte(en * 3 + x) < 0.6) { p(o.a - 0.05, o.b + 0.05, o.y0 - 0.32, o.y0 - 0.1, 0.02, 0.32, MADERA2); const n = 5; for (let i = 0; i < n; i++) { const q = o.a + 0.12 + i * (o.b - o.a - 0.24) / (n - 1), k = this.suerte(i * 7 + en + x), [fx, fz] = X ? this.mundo(q, en + s * (e / 2 + 0.17)) : this.mundo(en + s * (e / 2 + 0.17), q); this.adornos.push({ t: 'flor', x: fx, y: this.y + o.y0 - 0.02 + k * 0.06, z: fz, giro: 0, c: [0xe8436a, 0xffd23e, 0xfff6e6, 0x8a5bc8, 0xff7a35][Math.floor(k * 5)] }); } }
+  }
+  esquinas(w, d, h, c) { for (const a of [-1, 1]) for (const b of [-1, 1]) this.ador(a * w / 2 + (a > 0 ? -0.1 : -0.17), a * w / 2 + (a > 0 ? 0.17 : 0.1), 0.12, h, b * d / 2 + (b > 0 ? -0.1 : -0.17), b * d / 2 + (b > 0 ? 0.17 : 0.1), c); }
+  faroles(lx, lz, s = 1) { this.ador(lx - 0.05, lx + 0.05, 2.5, 2.56, Math.min(lz, lz + s * 0.3), Math.max(lz, lz + s * 0.3), HIERRO); this.ador(lx - 0.13, lx + 0.13, 2.42, 2.5, lz + s * 0.2 - 0.13, lz + s * 0.2 + 0.13, HIERRO); this.luz(lx, 2.32, lz + s * 0.2, 0.8); }
   puerta(c, w = 2) { return { a: c - w / 2, b: c + w / 2, y0: 0.12, y1: 2.35 }; }
   ventana(c, w = 1.4) { return { a: c - w / 2, b: c + w / 2, y0: 1.02, y1: 2.05 }; }
   base(w, d, c = HORM) { this.caja(-w / 2, w / 2, -2.2, 0.12, -d / 2, d / 2, c); }
@@ -112,13 +126,14 @@ export class Isla {
 
   // ---------- Obras ----------
   casa(o) {
-    const { w, d } = o, R = this.R, h = 2.95, dx = R.pick([-1, 0, 1]) * (w / 2 - 2.2); this.base(w, d);
+    const { w, d } = o, R = this.R, h = 2.95, dx = R.pick([-1, 0, 1]) * (w / 2 - 2.2); this.base(w, d); const claro = [BLANCO, 0xd9d2c0].includes(o.col), C2 = claro ? [0x2f6b66, 0x8f2f27, 0x3f5f68] : [BLANCO, 0xfff0d0, 0xe2a93b], i2 = Math.floor(this.suerte(1) * 3); this.post = C2[i2] === o.col ? BLANCO : C2[i2]; this.post2 = this.post === BLANCO || this.post === 0xfff0d0 ? 0xd6cbb2 : claro ? 0x1f4a48 : 0xb98a2c; this.tabla = this.suerte(2) < 0.45;
     this.muro('x', -w / 2, w / 2, d / 2, h, o.col, [this.puerta(dx), ...(Math.abs(dx) > 1 ? [this.ventana(-dx * 0.8)] : [])]);
     this.muro('x', -w / 2, w / 2, -d / 2, h, o.col, o.fondo ? [this.puerta(-dx || 1.6), this.ventana(dx || -2)] : [this.ventana(-w / 4), this.ventana(w / 4)]);
     this.muro('z', -d / 2, d / 2, -w / 2, h, o.col, [this.ventana(0)]); this.muro('z', -d / 2, d / 2, w / 2, h, o.col, [this.ventana(0)]);
+    this.post = null; this.tabla = false; this.esquinas(w, d, h, claro ? 0xd9d2c0 : BLANCO); this.faroles(dx + (dx > 0 ? -1.4 : 1.4), d / 2 + 0.12); this.luz(-w / 4, 2.62, 0, 1.1); if (w > 7) this.luz(w / 4, 2.62, 0, 1.1);
     this.caja(dx - 1.1, dx + 1.1, -0.5, 0.06, d / 2, d / 2 + 0.9, HORM);
     this.techoDosAguas(w, d, h + 0.14, 1.7, o.techo, R() < 0.75 ? 'x' : 'z');
-    if (R() < 0.7) { const cx = (R() < 0.5 ? -1 : 1) * (w / 2 - 1.2); this.caja(cx - 0.28, cx + 0.28, h, h + 2.5, -d / 4 - 0.28, -d / 4 + 0.28, 0x8a5a48); }
+    if (R() < 0.7) { const cx = (R() < 0.5 ? -1 : 1) * (w / 2 - 1.2); this.caja(cx - 0.28, cx + 0.28, h, h + 2.5, -d / 4 - 0.28, -d / 4 + 0.28, 0x8a5a48); this.ador(cx - 0.38, cx + 0.38, h + 2.32, h + 2.52, -d / 4 - 0.38, -d / 4 + 0.38, 0x6e4638); if (this.suerte(5) < 0.62) { const [hx, hz] = this.mundo(cx, -d / 4); this.humos.push({ x: hx, y: this.y + h + 2.7, z: hz }); } }
     if (w > 8.5) this.muro('z', -d / 2, 0.2, 0.9 * Math.sign(-dx || 1), h, 0xd8cdb4, [], 0.18);
     this.mesa(-w / 2 + 1.5, -d / 2 + 1.1); if (R() < 0.6) this.cajon(w / 2 - 0.8, -d / 2 + 0.8);
     this.botin(-w / 2 + 1.5, -d / 2 + 2.2, o.nivel); this.botin(w / 2 - 1.4, d / 2 - 1.3, o.nivel); if (R() < 0.7) this.botin(w / 2 - 1.8, -d / 2 + 1.7, o.nivel);
@@ -127,6 +142,7 @@ export class Isla {
     const { w, d } = o, h = 3.4, c = o.col || 0x4f7fa8; this.base(w, d);
     this.muro('x', -w / 2, w / 2, d / 2, h, c, [this.puerta(-w / 4, 2.4), this.ventana(w / 4, 2.2)]); this.muro('x', -w / 2, w / 2, -d / 2, h, c, [this.puerta(w / 4)]);
     this.muro('z', -d / 2, d / 2, -w / 2, h, c, [this.ventana(0)]); this.muro('z', -d / 2, d / 2, w / 2, h, c, [this.ventana(-1)]);
+    this.esquinas(w, d, h, BLANCO); this.luz(-w / 4, 3, 0, 1.2); this.luz(w / 4, 3, 0, 1.2); this.faroles(-w / 4 + 1.7, d / 2 + 0.12);
     // Techo plano con baranda y escalera afuera: el techo es un buen puesto de vigía.
     this.caja(-w / 2, w / 2, h, h + 0.2, -d / 2, d / 2, 0x8b979a); const n = 12, zx = w / 2 + 0.75;
     this.escalera(w / 2 + 0.12, w / 2 + 1.4, d / 2 - 0.2, -1, n, 0); const zt = d / 2 - 0.2 - n * 0.42 + 0.2;
@@ -141,6 +157,7 @@ export class Isla {
     this.muro('z', -d / 2, d / 2, -w / 2, h, o.col, [porton]); this.muro('z', -d / 2, d / 2, w / 2, h, o.col, [porton]);
     this.muro('x', -w / 2, w / 2, d / 2, h, o.col, [this.puerta(w / 5), { a: -w / 3 - 1, b: -w / 3 + 1.4, y0: 1.1, y1: 2.2 }]); this.muro('x', -w / 2, w / 2, -d / 2, h, o.col, [{ a: -2, b: 0.4, y0: 1.1, y1: 2.2 }]);
     this.techoDosAguas(w, d, h + 0.16, 1.9, o.techo, 'x');
+    this.esquinas(w, d, h, o.col === BLANCO ? 0x3f5f68 : BLANCO); for (const x of [-w / 4, w / 4]) this.luz(x, 4.3, 0, 1.6); this.faroles(w / 5 + 1.5, d / 2 + 0.12); for (const s of [-1, 1]) for (const [y0, y1, z0, z1] of [[3.4, 3.62, -2.12, 2.12], [0.12, 3.4, -2.12, -1.9], [0.12, 3.4, 1.9, 2.12]]) this.ador(s * w / 2 + (s > 0 ? 0.1 : -0.2), s * w / 2 + (s > 0 ? 0.2 : -0.1), y0, y1, z0, z1, BLANCO);
     // Entrepiso con escalera
     this.caja(-w / 2 + 0.2, -w / 2 + 6, 2.72, 2.88, -d / 2 + 0.2, -d / 2 + 3, MADERA); this.escalera(-w / 2 + 6, -w / 2 + 7.2, -d / 2 + 3.95, -1, 9, 0.12); this.caja(-w / 2 + 5.9, -w / 2 + 6.1, 0.12, 2.72, -d / 2 + 0.2, -d / 2 + 0.4, MADERA2);
     this.botin(-w / 2 + 2.4, -d / 2 + 1.6, 3, 2.92); this.loot[this.loot.length - 1].alto = true;
@@ -151,7 +168,7 @@ export class Isla {
   barraca(o) { // refugio abierto de un lado
     const { w, d } = o, h = 2.7; this.base(w, d, MADERA2); this.muro('x', -w / 2, w / 2, -d / 2, h, MADERA, [this.ventana(0, 1.8)]); this.muro('z', -d / 2, d / 2, -w / 2, h, MADERA); this.muro('z', -d / 2, d / 2, w / 2, h, MADERA, [this.ventana(0)]);
     this.muro('x', -w / 2, -w / 2 + 2.2, d / 2, h, MADERA); this.caja(-w / 2 - 0.3, w / 2 + 0.3, h, h + 0.18, -d / 2 - 0.3, d / 2 + 0.5, 0x6d7f86);
-    this.cajon(-w / 2 + 0.9, -d / 2 + 0.9); this.cajon(w / 2 - 0.8, -d / 2 + 0.8, 0.8); this.botin(0.5, -0.4, o.nivel); if (this.R() < 0.7) this.botin(-w / 2 + 2, 0.6, o.nivel);
+    this.luz(0, 2.4, 0.4, 1); this.cajon(-w / 2 + 0.9, -d / 2 + 0.9); this.cajon(w / 2 - 0.8, -d / 2 + 0.8, 0.8); this.botin(0.5, -0.4, o.nivel); if (this.R() < 0.7) this.botin(-w / 2 + 2, 0.6, o.nivel);
   }
   contenedor(o) {
     const { w, d } = o, h = 2.7, c = o.col; if (!o.abierto) { this.caja(-w / 2, w / 2, 0, h, -d / 2, d / 2, c, { chapa: 1 }); return; }
@@ -161,7 +178,7 @@ export class Isla {
   muelle() {
     const y = 1.55; this.y = 0; const L = 42; for (let i = 0; i < L; i += 3) this.caja(-10 + i, -10 + i + 2.92, y, y + 0.22, -2, 2, i % 2 ? MADERA : 0xa5764e); this.caja(-10, L - 10, y - 0.25, y, -1.7, -1.4, MADERA2); this.caja(-10, L - 10, y - 0.25, y, 1.4, 1.7, MADERA2);
     for (let i = -6; i < L - 10; i += 6) for (const z of [-1.9, 1.9]) this.cil(i, z, 0.18, -9, y + 0.9, MADERA2, { n: 6 });
-    this.caja(L - 16, L - 10, y, y + 0.22, -5, 5, MADERA); this.cajon(L - 11.5, 3.8, 1.1, y + 0.22); this.cajon(L - 13, -4, 0.9, y + 0.22); this.botin(L - 13, 1.5, 3, y + 0.25); this.botin(L - 15, -2, 3, y + 0.25); this.loot.slice(-2).forEach(l => (l.libre = true));
+    this.caja(L - 16, L - 10, y, y + 0.22, -5, 5, MADERA); for (let i = -6; i < L - 10; i += 12) for (const z of [-1.9, 1.9]) this.luz(i, y + 1.05, z, 0.8); this.cajon(L - 11.5, 3.8, 1.1, y + 0.22); this.cajon(L - 13, -4, 0.9, y + 0.22); this.botin(L - 13, 1.5, 3, y + 0.25); this.botin(L - 15, -2, 3, y + 0.25); this.loot.slice(-2).forEach(l => (l.libre = true));
   }
   grua() {
     for (const [x, z] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]]) this.caja(x - 0.18, x + 0.18, 0, 8, z - 0.18, z + 0.18, 0xe2a93b);
@@ -174,7 +191,7 @@ export class Isla {
   capilla(o) {
     const { w, d } = o, h = 4, c = BLANCO; this.base(w, d); this.muro('x', -w / 2, w / 2, d / 2, h, c, [this.puerta(0, 2.2)]); this.muro('x', -w / 2, w / 2, -d / 2, h, c, [this.ventana(-2.2), this.ventana(2.2)]);
     for (const s of [-1, 1]) this.muro('z', -d / 2, d / 2, s * w / 2, h, c, [this.ventana(-3), s < 0 ? this.puerta(0.6) : this.ventana(0), this.ventana(3.4)]);
-    this.techoDosAguas(w, d, h + 0.16, 2.5, 0x2f6b66, 'z'); this.caja(-1.3, 1.3, h, h + 4.4, d / 2 - 2.4, d / 2 + 0.2, c, { liso: 1 }); this.forma('piramide', 0, h + 4.4, d / 2 - 1.1, { r: 2.1, h: 2.4, c: 0x2f6b66 });
+    this.esquinas(w, d, h, 0x2f6b66); this.luz(0, 3.4, -2, 1.5); this.luz(0, 3.4, 2, 1.5); this.faroles(1.5, d / 2 + 0.12); this.techoDosAguas(w, d, h + 0.16, 2.5, 0x2f6b66, 'z'); this.caja(-1.3, 1.3, h, h + 4.4, d / 2 - 2.4, d / 2 + 0.2, c, { liso: 1 }); this.forma('piramide', 0, h + 4.4, d / 2 - 1.1, { r: 2.1, h: 2.4, c: 0x2f6b66 });
     for (let i = 0; i < 3; i++) for (const s of [-1, 1]) this.caja(s > 0 ? 0.95 : -3, s > 0 ? 3 : -0.95, 0.12, 0.6, 1.8 - i * 1.9, 2.2 - i * 1.9, MADERA2); this.caja(-1.1, 1.1, 0.12, 1.1, -d / 2 + 1.2, -d / 2 + 1.9, MADERA);
     this.botin(0, -d / 2 + 2.8, 2); this.botin(-2.9, 4.4, 1); this.botin(2.9, -2.6, 1);
   }
@@ -243,9 +260,22 @@ export class Isla {
     const { w, d } = o, h = 2.5; this.base(w, d, 0x8a7a58); for (let i = 0; i < 5; i++) { const y0 = 0.12 + i * h / 5, y1 = y0 + h / 5, x = w / 2 * (1 - i / 5); if (i < 3) for (const s of [-1, 1]) this.caja(Math.min(s * x, s * (x - 0.15)), Math.max(s * x, s * (x - 0.15)), y0, y1, -d / 2, d / 2, 0, { ver: false }); } // choca solo lo bajo: se entra parado
     this.forma('lona', 0, 0.12, 0, { w, d, h, c: o.col }); this.caja(-0.05, 0.05, 0.12, h + 0.15, d / 2 - 0.12, d / 2 - 0.02, MADERA2, { solido: false }); this.caja(-0.05, 0.05, 0.12, h + 0.15, -d / 2 + 0.02, -d / 2 + 0.12, MADERA2, { solido: false }); this.botin(0, 0, 1); if (this.R() < 0.5) this.botin(0, -1.3, 1);
   }
-  fogon() { for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; this.caja(Math.cos(a) * 1.1 - 0.22, Math.cos(a) * 1.1 + 0.22, -0.2, 0.28, Math.sin(a) * 1.1 - 0.22, Math.sin(a) * 1.1 + 0.22, 0x7f7a86, { piedra: 1 }); } this.forma('cono', 0, 0, 0, { r: 0.55, h: 0.8, c: 0x4b3a30 }); for (const [x0, x1, z0, z1] of [[-3.4, -2.8, -1.4, 1.4], [2.8, 3.4, -1.4, 1.4], [-1.4, 1.4, 2.8, 3.4]]) this.caja(x0, x1, -0.3, 0.5, z0, z1, MADERA2); this.botin(0, -2.4, 2); this.botin(2, 4.4, 1); }
+  fogon() { this.humos.push({ x: this.o.x, y: this.y + 0.35, z: this.o.z, fuego: 1 }); this.luz(0, 0.7, 0, 2.2); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; this.caja(Math.cos(a) * 1.1 - 0.22, Math.cos(a) * 1.1 + 0.22, -0.2, 0.28, Math.sin(a) * 1.1 - 0.22, Math.sin(a) * 1.1 + 0.22, 0x7f7a86, { piedra: 1 }); } this.forma('cono', 0, 0, 0, { r: 0.55, h: 0.8, c: 0x4b3a30 }); for (const [x0, x1, z0, z1] of [[-3.4, -2.8, -1.4, 1.4], [2.8, 3.4, -1.4, 1.4], [-1.4, 1.4, 2.8, 3.4]]) this.caja(x0, x1, -0.3, 0.5, z0, z1, MADERA2); this.botin(0, -2.4, 2); this.botin(2, 4.4, 1); }
   pircas() { // tapias bajas de piedra: sirven de parapeto
     const T = this.terreno, R = this.R; for (let k = 0; k < 4; k++) { const a = (k - 1.5) * 9 + R.range(-2, 2), b = R.range(-6, 6), n = R.int(3, 5); for (let i = 0; i < n; i++) { const lx = a + i * 1.15, [wx, wz] = this.mundo(lx, b); this.y = T.at(wx, wz) - 0.25; this.caja(lx - 0.6, lx + 0.6, 0, 1.2 + R() * 0.18, b - 0.35, b + 0.35, [0x8d8791, 0x9b959c, 0x7f7a86][i % 3], { piedra: 1 }); } } for (const [a, b] of [[0, 2], [-8, -3]]) { this.y = T.at(...this.mundo(a, b)); this.botin(a, b, 1); }
+  }
+
+  // ---------- Carteles y guirnaldas (después de la vegetación, para no moverla) ----------
+  senales() {
+    const T = this.terreno; for (const l of LUGARES) {
+      const s = SENDAS.find(q => q.includes(l.id)), o = LUGARES.find(q => q.id === (s[0] === l.id ? s[1] : s[0])), D = hyp(o.x - l.x, o.z - l.z), dx = (o.x - l.x) / D, dz = (o.z - l.z) / D, X = Math.abs(dz) > Math.abs(dx); // el cartel cruza el camino
+      for (let k = 0; k < 24; k++) { const r = l.r * 0.95 + Math.floor(k / 2) * 1.6, e = k % 2 ? 3.4 : -3.4, x = l.x + dx * r - dz * e, z = l.z + dz * r + dx * e, y = T.at(x, z); if (y < 1.1 || T.pend(x, z) > 0.5 || this.ocupado(x, z, 2.1)) continue;
+        this.o = { x, z, g: X ? 0 : 1 }; this.y = y; for (const q of [-1.35, 1.35]) this.caja(q - 0.09, q + 0.09, -0.8, 2.5, -0.09, 0.09, MADERA2); this.caja(-1.75, 1.75, 1.35, 2.2, -0.05, 0.05, MADERA); this.carteles.push({ x, y: y + 1.775, z, giro: X ? 0 : Math.PI / 2, nombre: l.nombre }); break; }
+    }
+    for (const [id, cx, cz, w, d, h, eje] of [['chapas', -1, 0, 6.4, 5.4, 4.5, 4.7], ['campamento', 0, 0, 5.2, 5.2, 3.6, 0]]) {
+      const l = LUGARES.find(q => q.id === id), x = l.x + cx, z = l.z + cz, P = []; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { this.o = { x: x + a * w, z: z + b * d, g: 0 }; this.y = T.at(this.o.x, this.o.z); if (this.ocupado(this.o.x, this.o.z, 0.25)) continue; this.cil(0, 0, 0.08, -0.6, h + 0.15, MADERA2, { n: 6 }); P.push([this.o.x, this.y + h, this.o.z]); }
+      for (let i = 0; i < P.length; i++) { this.guirnaldas.push([P[i], P[(i + 1) % P.length]]); if (eje) this.guirnaldas.push([P[i], [x, T.at(x, z) + eje, z]]); }
+    }
   }
 
   // ---------- Vegetación y piedras ----------

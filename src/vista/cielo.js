@@ -1,38 +1,60 @@
-// Cielo, luces, niebla y mar. Todo cambia de a poco: arranca una mañana clara y termina en tormenta.
+// Cielo, luces, niebla y mar. Todo cambia de a poco: arranca una mañana clara y termina en tormenta, con el sol contra el horizonte.
 import * as THREE from 'three';
-import { lerp, clamp } from '../juego/util.js';
+import { lerp, clamp, smooth } from '../juego/util.js';
 import { HALF, N } from '../juego/terreno.js';
+import { RUIDO, TINTE, RUMBO } from './aire.js';
+import { punto } from './isla3d.js';
 
-const CLIMAS = [ // cenit, horizonte, sol, sombra del cielo, suelo, mar hondo, mar playo, densidad, fuerza del sol
-  { cen: 0x2f8fae, hor: 0xffdcb4, sol: 0xfff0d0, amb: 0xbfe3ee, tie: 0xb99a63, hon: 0x0d5560, pla: 0x37b3a4, den: 0.0036, luz: 2.9, nub: 0.35 },
-  { cen: 0x4a7f98, hor: 0xffb98a, sol: 0xffd2a0, amb: 0xb4cfdb, tie: 0xa5835c, hon: 0x124a55, pla: 0x3b9d95, den: 0.0046, luz: 2.6, nub: 0.6 },
-  { cen: 0x4b5c7a, hor: 0xe58f83, sol: 0xffb08a, amb: 0xa9b1cb, tie: 0x7d6a68, hon: 0x183f50, pla: 0x3f8288, den: 0.0062, luz: 2.1, nub: 0.9 },
+const CLIMAS = [ // cenit, horizonte, sol, sombra del cielo, suelo, mar hondo, mar playo, densidad, fuerza del sol, nubes, altura del sol
+  { cen: 0x1b78ad, hor: 0xffd8ac, sol: 0xffe4b4, amb: 0xa6cdf0, tie: 0xc99a5c, hon: 0x0a4c62, pla: 0x33c4ae, den: 0.0031, luz: 3.3, nub: 0.3, alt: 0.66 },
+  { cen: 0x36699a, hor: 0xffac74, sol: 0xffbd7c, amb: 0xa3bbe2, tie: 0xb47e55, hon: 0x0f4258, pla: 0x38a89c, den: 0.0041, luz: 3.2, nub: 0.52, alt: 0.45 },
+  { cen: 0x232c52, hor: 0xd96a5c, sol: 0xff8a52, amb: 0x8490c4, tie: 0x6a5262, hon: 0x16374f, pla: 0x3b8090, den: 0.0056, luz: 2.1, nub: 0.86, alt: 0.29 },
 ];
-const RUIDO = `float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);} float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*ns(p);p=p*2.03+7.1;a*=.5;}return s;}`;
 
 export class Cielo {
   constructor(escena) {
-    this.escena = escena; this.dirSol = new THREE.Vector3(-0.55, 0.62, 0.42).normalize(); this.niebla = escena.fog = new THREE.FogExp2(0xffdcb4, 0.004);
+    this.escena = escena; this.dirSol = new THREE.Vector3(RUMBO[0], 0.8, RUMBO[1]).normalize(); this.niebla = escena.fog = new THREE.FogExp2(0xffdcb4, 0.004); this.bruma = new THREE.Color();
     this.u = { cen: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sol: { value: new THREE.Color() }, dir: { value: this.dirSol }, t: { value: 0 }, nub: { value: 0.4 }, rayo: { value: 0 } };
     this.domo = new THREE.Mesh(new THREE.SphereGeometry(900, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: this.u, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-      fragmentShader: `uniform vec3 cen,hor,sol,dir; uniform float t,nub,rayo; varying vec3 d; ${RUIDO}
-      void main(){ vec3 v=normalize(d); float up=max(v.y,0.); vec3 c=mix(hor,cen,pow(smoothstep(0.,.62,up),.62)); float s=max(dot(v,dir),0.); c+=sol*(pow(s,14.)*.26+pow(s,260.)*1.4+smoothstep(.9988,.9993,s)*2.5);
-      if(v.y>.015){ vec2 q=v.xz/(v.y+.16)*1.25+t*.006; float n=fb(q)+.35*fb(q*2.7+4.); float k=smoothstep(.86-nub*.42,1.02-nub*.24,n)*smoothstep(.015,.16,v.y); vec3 lu=mix(hor,vec3(1.),.42)+sol*pow(s,4.)*.3; vec3 so=mix(cen,hor,.42)*(.92-nub*.2); c=mix(c,mix(so,lu,smoothstep(1.16,.82,n)),k*.86); }
-      c+=vec3(.75,.8,1.)*rayo*(.35+.65*up); gl_FragColor=vec4(c,1.);
+      fragmentShader: `uniform vec3 cen,hor,sol,dir; uniform float t,nub,rayo; varying vec3 d; ${RUIDO} ${TINTE}
+      // Un plato de nube: borde de arriba redondo, panza chata. Apilados forman las nubes de lente que deja el viento de la cordillera.
+      void plato(inout vec3 c, vec2 a, vec2 o, vec2 r, vec3 lu, vec3 so, float op){ vec2 q=(a-o)/r; q.y+=.16*sin(q.x*1.7+o.x*9.); float y=q.y; q.y*=q.y<0.?2.3:1.; float e=1.-dot(q,q)+(ns(a*vec2(11.,70.)+o*7.)-.5)*.3; c=mix(c,mix(so,lu,smoothstep(-.42,.5,y-q.x*.22)),smoothstep(0.,.16,e)*op); }
+      void main(){ vec3 v=normalize(d); float up=max(v.y,0.), s=max(dot(v,dir),0.); vec3 h=tinte(hor,v), c=mix(h,cen,pow(smoothstep(0.,.52,up),.6)); c=mix(c,cen*.62,smoothstep(.35,1.,up)*.6);
+      c+=sol*(pow(s,5.)*.13+pow(s,34.)*.26+pow(s,420.)*1.1+smoothstep(.9980,.9987,s)*3.2);
+      vec3 lu=mix(h,vec3(1.),.5)+sol*(.08+pow(s,5.)*.75), so=mix(cen,h,.46)*mix(1.,.46,nub);
+      if(v.y>.012){ vec2 q=v.xz/(v.y+.2)*vec2(.55,1.5)+vec2(t*.007,t*.001); float n=fb(q), m=ns(q*3.1+n*2.)*.6+ns(q*7.3-n)*.4, f=n+.2*m, um=mix(.86,.45,nub), k=smoothstep(um,um+.075,f)*smoothstep(.012,.13,v.y);
+        float li=smoothstep(-.045,.085,f-(fb(q+vec2(dir.x,dir.z)*.17)+.2*m)); c=mix(c,mix(so,lu,li*mix(1.,.62,nub)),k*.9); }
+      float op=(1.-smoothstep(.55,.8,nub))*.94; if(op>.01&&v.y>.07&&v.y<.6){ vec2 a=vec2(atan(v.z,v.x),asin(v.y)); a.x+=.012*sin(t*.02);
+        plato(c,a,vec2(.95,.235),vec2(.46,.030),lu,so,op); plato(c,a,vec2(1.02,.285),vec2(.33,.034),lu,so,op); plato(c,a,vec2(.98,.335),vec2(.17,.026),lu,so,op);
+        plato(c,a,vec2(-.62,.20),vec2(.38,.024),lu,so,op); plato(c,a,vec2(-.55,.242),vec2(.23,.026),lu,so,op); plato(c,a,vec2(-2.15,.30),vec2(.42,.034),lu,so,op); plato(c,a,vec2(-2.08,.352),vec2(.24,.028),lu,so,op); }
+      c*=1.+.035*(ns(vec2(atan(v.z,v.x)*26.,v.y*150.))-.5); c+=vec3(.75,.8,1.)*rayo*(.3+.6*up); gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }` })); this.domo.renderOrder = -10; this.domo.frustumCulled = false; escena.add(this.domo);
     this.sol = new THREE.DirectionalLight(0xffffff, 3); this.sol.castShadow = true; this.sol.shadow.bias = -0.0006; this.sol.shadow.normalBias = 0.06; const c = this.sol.shadow.camera; c.near = 1; escena.add(this.sol, this.sol.target);
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x998877, 1.5); escena.add(this.hemi); this.c = new THREE.Color(); this.rayo = 0; this.alcance(62, 2048);
+    // Resplandor: el sol encandila un poco cuando lo mirás de frente y se apaga si algo lo tapa.
+    this.brillo = new THREE.Sprite(new THREE.SpriteMaterial({ map: punto(), color: 0xffd9a0, transparent: true, opacity: 0, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); this.brillo.scale.setScalar(330); this.brillo.renderOrder = 8; escena.add(this.brillo); this.ve = 1; this.tVe = 0;
+    // Rayo: una tira quebrada que se rehace en cada descarga.
+    this.ram = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(26 * 18), 3)), new THREE.MeshBasicMaterial({ color: 0xe8ecff, transparent: true, side: THREE.DoubleSide, depthWrite: false, fog: false, toneMapped: false })); this.ram.frustumCulled = false; this.ram.visible = false; escena.add(this.ram);
+  }
+  truena(fuerza = 1) {
+    this.rayo = fuerza; const p = this.ram.geometry.attributes.position, a = Math.random() * 6.283, L = []; let x = 0, y = 250, g = 4.2; const tira = (x0, y0, x1, y1, w) => L.push(x0 - w, y0, 0, x0 + w, y0, 0, x1 - w * 0.8, y1, 0, x0 + w, y0, 0, x1 + w * 0.8, y1, 0, x1 - w * 0.8, y1, 0);
+    for (let i = 0; i < 16; i++) { const nx = x + (Math.random() - 0.5) * 30, ny = y - 16; tira(x, y, nx, ny, g * 0.5); if (i === 5 || i === 9) { let u = nx, w = ny; const s = Math.random() < 0.5 ? -1 : 1; for (let j = 0; j < 5; j++) { const q = u + s * (6 + Math.random() * 14), z = w - 11; tira(u, w, q, z, 0.9); u = q; w = z; } } x = nx; y = ny; g *= 0.95; }
+    p.array.fill(0); p.array.set(L.slice(0, p.array.length)); p.needsUpdate = true; this.ram.userData = { x: Math.cos(a) * 620, z: Math.sin(a) * 620 }; this.ram.rotation.y = -a - Math.PI / 2;
   }
   alcance(r, px) { const c = this.sol.shadow.camera; this.lej = Math.max(130, r * 0.8); c.far = this.lej * 2; c.left = c.bottom = -r; c.right = c.top = r; c.updateProjectionMatrix(); this.r = r; if (this.sol.shadow.mapSize.x !== px) { this.sol.shadow.mapSize.set(px, px); this.sol.shadow.map?.dispose(); this.sol.shadow.map = null; } }
-  // k: avance de la partida, de 0 a 1
-  poner(k, t, cam, foco, mar) {
-    const f = clamp(k, 0, 1) * (CLIMAS.length - 1), i = Math.min(CLIMAS.length - 2, Math.floor(f)), u = f - i, A = CLIMAS[i], B = CLIMAS[i + 1], mix = (o, q) => o.set(A[q]).lerp(this.c.set(B[q]), u);
-    mix(this.u.cen.value, 'cen'); mix(this.u.hor.value, 'hor'); mix(this.u.sol.value, 'sol'); mix(this.sol.color, 'sol'); mix(this.hemi.color, 'amb'); mix(this.hemi.groundColor, 'tie'); this.niebla.color.copy(this.u.hor.value).lerp(this.u.cen.value, 0.3); this.niebla.density = lerp(A.den, B.den, u); this.u.nub.value = lerp(A.nub, B.nub, u); this.u.t.value = t;
-    this.rayo = Math.max(0, this.rayo - 0.045); this.u.rayo.value = this.rayo * 0.8; this.sol.intensity = lerp(A.luz, B.luz, u); this.hemi.intensity = lerp(1.55, 1.75, u) + this.rayo * 2.4; this.domo.position.copy(cam.position);
+  // k: avance de la partida, de 0 a 1. fisica sirve para saber si algo tapa el sol.
+  poner(k, t, cam, foco, mar, fisica, dt = 0.016) {
+    const f = clamp(k, 0, 1) * (CLIMAS.length - 1), i = Math.min(CLIMAS.length - 2, Math.floor(f)), u = f - i, A = CLIMAS[i], B = CLIMAS[i + 1], mix = (o, q) => o.set(A[q]).lerp(this.c.set(B[q]), u), al = lerp(A.alt, B.alt, u), co = Math.cos(al); this.k = k;
+    this.dirSol.set(RUMBO[0] * co, Math.sin(al), RUMBO[1] * co).normalize(); mix(this.u.cen.value, 'cen'); mix(this.u.hor.value, 'hor'); mix(this.u.sol.value, 'sol'); mix(this.sol.color, 'sol'); mix(this.hemi.color, 'amb'); mix(this.hemi.groundColor, 'tie'); this.bruma.copy(this.u.hor.value).lerp(this.u.cen.value, 0.22);
+    this.niebla.color.copy(this.bruma).convertSRGBToLinear(); // Three.js pasa este color ya convertido para pantalla: se compensa acá
+    this.niebla.density = lerp(A.den, B.den, u); this.u.nub.value = lerp(A.nub, B.nub, u); this.u.t.value = t;
+    this.rayo = Math.max(0, this.rayo - dt * 2.7); this.u.rayo.value = this.rayo * 0.8; this.sol.intensity = lerp(A.luz, B.luz, u); this.hemi.intensity = lerp(1.7, 1.75, k) + this.rayo * 2.4; this.domo.position.copy(cam.position);
+    const R = this.ram; R.visible = this.rayo > 0.42 && (this.rayo > 0.8 || Math.sin(t * 70) > -0.2); if (R.visible) R.position.set(cam.position.x + (R.userData.x || 0), 10, cam.position.z + (R.userData.z || 0));
+    if ((this.tVe -= dt) < 0) { this.tVe = 0.12; const p = cam.position, D = this.dirSol; this.libre = !fisica || fisica.rayo(p.x, p.y, p.z, D.x, D.y, D.z, 160) >= 159 ? 1 : 0; } this.ve = lerp(this.ve, this.libre ?? 1, Math.min(1, dt * 7)); this.brillo.position.copy(cam.position).addScaledVector(this.dirSol, 500); this.brillo.material.color.copy(this.sol.color); this.brillo.material.opacity = 0.26 * this.ve * (1 - smooth(0.5, 0.95, this.u.nub.value) * 0.55);
     const s = this.r * 2 / this.sol.shadow.mapSize.x * 4, x = Math.round(foco.x / s) * s, z = Math.round(foco.z / s) * s; this.sol.target.position.set(x, foco.y, z); this.sol.position.set(x + this.dirSol.x * this.lej, foco.y + this.dirSol.y * this.lej, z + this.dirSol.z * this.lej);
-    if (mar) { mix(mar.u.hon.value, 'hon'); mix(mar.u.pla.value, 'pla'); mar.u.cie.value.copy(this.u.hor.value).lerp(this.u.cen.value, 0.55); mar.u.solc.value.copy(this.sol.color); mar.u.fogc.value.copy(this.niebla.color); mar.u.den.value = this.niebla.density; mar.u.t.value = t; }
+    if (mar) { mix(mar.u.hon.value, 'hon'); mix(mar.u.pla.value, 'pla'); mar.u.cen.value.copy(this.u.cen.value); mar.u.hor.value.copy(this.u.hor.value); mar.u.solc.value.copy(this.sol.color); mar.u.fogc.value.copy(this.bruma); mar.u.den.value = this.niebla.density; mar.u.t.value = t; mar.u.nub.value = this.u.nub.value; }
   }
 }
 
@@ -41,16 +63,26 @@ export class Mar {
   constructor(escena, terreno, dirSol) {
     const d = new Float32Array(N * N); for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) d[j * N + i] = terreno.h[i * N + j];
     const half = new Uint16Array(N * N); for (let i = 0; i < d.length; i++) half[i] = THREE.DataUtils.toHalfFloat(d[i]); this.tex = new THREE.DataTexture(half, N, N, THREE.RedFormat, THREE.HalfFloatType); this.tex.magFilter = this.tex.minFilter = THREE.LinearFilter; this.tex.needsUpdate = true;
-    this.u = { alt: { value: this.tex }, t: { value: 0 }, niv: { value: 0 }, hon: { value: new THREE.Color() }, pla: { value: new THREE.Color() }, cie: { value: new THREE.Color() }, solc: { value: new THREE.Color() }, fogc: { value: new THREE.Color() }, den: { value: 0.004 }, dir: { value: dirSol } };
+    const col = () => ({ value: new THREE.Color() }); this.u = { alt: { value: this.tex }, t: { value: 0 }, niv: { value: 0 }, hon: col(), pla: col(), cen: col(), hor: col(), solc: col(), fogc: col(), den: { value: 0.004 }, nub: { value: 0.4 }, llu: { value: 0 }, dir: { value: dirSol } };
     const g = new THREE.PlaneGeometry(1800, 1800, 1, 1).rotateX(-Math.PI / 2);
     this.malla = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.u, vertexShader: 'varying vec3 w; void main(){ vec4 p = modelMatrix*vec4(position,1.); w = p.xyz; gl_Position = projectionMatrix*viewMatrix*p; }',
-      fragmentShader: `uniform sampler2D alt; uniform float t,niv,den; uniform vec3 hon,pla,cie,solc,fogc,dir; varying vec3 w; ${RUIDO}
-      float ola(vec2 p){ return ns(p*.34+vec2(t*.5,t*.22))*.55+ns(p*.9-vec2(t*.4,-t*.55))*.3+ns(p*2.3+vec2(-t*.8,t*.6))*.15; }
+      fragmentShader: `uniform sampler2D alt; uniform float t,niv,den,nub,llu; uniform vec3 hon,pla,cen,hor,solc,fogc,dir; varying vec3 w; ${RUIDO} ${TINTE}
+      float ola(vec2 p){ return ns(p*.30+vec2(t*.5,t*.22))*.55+ns(p*.85-vec2(t*.4,-t*.55))*.3+ns(p*2.3+vec2(-t*.8,t*.6))*.15; }
       void main(){ vec2 uv=(w.xz+${HALF.toFixed(1)})/${(HALF * 2).toFixed(1)}; uv=(uv*${(N - 1).toFixed(1)}+.5)/${N.toFixed(1)}; float h=(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)?-11.:texture2D(alt,uv).r; float pr=max(niv-h,0.);
-      vec3 V=cameraPosition-w; float D=length(V); V/=D; float det=exp(-D*.012); float e=.35; float a=ola(w.xz); vec3 n=normalize(vec3((a-ola(w.xz+vec2(e,0.)))*1.5*det,1.,(a-ola(w.xz+vec2(0.,e)))*1.5*det));
-      vec3 c=mix(pla,hon,1.-exp(-pr*.42)); c*=.86+.3*a; float fr=pow(1.-max(dot(n,V),0.),4.); c=mix(c,cie,clamp(fr*.72,0.,.8)); vec3 H=normalize(V+dir); c+=solc*pow(max(dot(n,H),0.),220.)*1.6*(.4+.6*det);
-      float b=sin(pr*5.2-t*1.7+ns(w.xz*.5)*4.)*.5+.5; float es=smoothstep(.34,.0,pr)+smoothstep(.72,.95,b)*smoothstep(1.7,.25,pr)*.75; es*=.55+.75*ns(w.xz*2.6+t*.3); float cr=smoothstep(.76,.86,a)*det*.55; es=clamp(es+cr,0.,1.); c=mix(c,vec3(.95,1.,.97)*(.72+.28*solc),es);
-      float al=clamp(.42+pr*.24+es*.6,0.,.96); float f=1.-exp(-den*den*D*D); c=mix(c,fogc,f); al=mix(al,1.,f); gl_FragColor=vec4(c,al);
+      vec3 V=cameraPosition-w; float D=length(V); V/=D; float det=exp(-D*.011), e=.35, a=ola(w.xz); vec2 gr=vec2(a-ola(w.xz+vec2(e,0.)),a-ola(w.xz+vec2(0.,e))); gr+=llu*det*(vec2(ns(w.xz*7.+t*9.),ns(w.xz*7.3-t*9.))-.5)*.16; vec3 n=normalize(vec3(gr.x*1.9*(.12+.88*det),1.,gr.y*1.9*(.12+.88*det)));
+      // Color del agua: turquesa playo, petróleo hondo, y rachas de viento que la oscurecen de a manchones
+      float rac=ns(w.xz*.021+vec2(t*.05,-t*.02)); vec3 c=mix(pla,hon,1.-exp(-pr*.40)); c*=.80+.34*a+.16*rac; c+=pla*smoothstep(.56,.86,a)*.30*det;
+      // Luz que baila en el fondo playo
+      float ca=1.-abs(ns(w.xz*1.15+vec2(t*.42,-t*.2))*2.-1.), cb=1.-abs(ns(w.xz*1.5-vec2(t*.3,t*.36)+4.)*2.-1.); c+=solc*pow(ca*cb,5.)*.85*smoothstep(3.4,.4,pr)*det;
+      // Reflejo del cielo, con sus nubes
+      vec3 R=reflect(-V,n); R.y=abs(R.y)+.02; vec3 ci=mix(tinte(hor,R),cen,pow(smoothstep(0.,.52,R.y),.6)); vec2 q=R.xz/(R.y+.2)*vec2(.55,1.5)+vec2(t*.007,0.); ci=mix(ci,mix(hor,vec3(1.),.35)*mix(1.,.62,nub),smoothstep(mix(.62,.36,nub),mix(.80,.60,nub),ns(q)*.65+ns(q*2.1)*.35)*.6);
+      float fr=.03+.97*pow(1.-max(dot(n,V),0.),4.6); c=mix(c,ci,clamp(fr*.86,0.,.86));
+      // Camino del sol: brillo ancho y chispas sueltas
+      vec3 H=normalize(V+dir); float sp=max(dot(n,H),0.); c+=solc*(pow(sp,170.)*1.5+pow(sp,26.)*.13)*(1.-nub*.45); c+=solc*step(.86,ns(w.xz*5.+vec2(t*1.6,-t*1.1)))*pow(sp,34.)*2.2*det*(1.-nub*.5);
+      // Espuma: borde que va y viene, líneas que siguen la costa y pinceladas de cresta
+      float vai=pr+.16*sin(t*.75+ns(w.xz*.06)*9.), ro=ns(w.xz*1.9+vec2(t*.25,0.))*.6+ns(w.xz*4.7-t*.2)*.4, b=sin(pr*4.6-t*1.45+ns(w.xz*.32)*5.)*.5+.5;
+      float es=smoothstep(.40,.16,vai+(ro-.5)*.42)+smoothstep(.80,.90,b*.72+ro*.42)*smoothstep(2.1,.35,pr)*.85; float cr=smoothstep(.76,.84,ns(vec2(w.x*.35+t*.5,w.z*1.5))*.5+a*.62)*smoothstep(1.2,3.2,pr)*(.22+.6*nub)*det; es=clamp(es+cr,0.,1.); c=mix(c,vec3(.93,1.,.98)*(.62+.42*solc),es*.94);
+      float al=clamp(.40+pr*.25+es*.6+fr*.4,0.,.97), f=1.-exp(-den*den*D*D); c=mix(c,tinte(fogc,-V),f); al=mix(al,1.,f); gl_FragColor=vec4(c,al);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }` })); this.malla.renderOrder = 2; escena.add(this.malla); this.escena = escena;

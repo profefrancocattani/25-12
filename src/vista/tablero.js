@@ -67,6 +67,8 @@ export class Tablero {
     const u = yo.usa ? [ITEMS[yo.usa.k].nombre, yo.usa.t / yo.usa.d] : yo.tRec > 0 && yo.ranuras[yo.cur] ? ['Recargando', 1 - yo.tRec / ARMAS[yo.ranuras[yo.cur].id].recarga] : null; const U = $('uso'); if (u) { U.style.display = 'block'; U.firstElementChild.textContent = u[0]; U.lastElementChild.style.transform = `scaleX(${clamp(u[1], 0, 1)})`; } else if (this.v.uso !== 0) U.style.display = 'none'; this.v.uso = u ? 1 : 0; this.clase('hud', 'en-uso', !!u);
     this.clase('borde', 'frio', yo.nada); this.clase('borde', 'poca', !yo.nada && v < 35);
   }
+  // La ranura que cambió da un salto corto.
+  salta(i) { const q = $('armas'); q.removeAttribute('data-n'); void q.offsetWidth; q.dataset.n = i; clearTimeout(this.tSal); this.tSal = setTimeout(() => q.removeAttribute('data-n'), 420); }
   aviso(h) { if (h) this.html('aviso', h); this.clase('aviso', 'v', !!h); }
 }
 void BALAS;

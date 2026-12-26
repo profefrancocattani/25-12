@@ -1,5 +1,6 @@
 // Modelos de armas, ítems, cajones y globos.
 import * as THREE from 'three';
+import { ARMAS } from '../juego/datos.js';
 import { pintar, poner, plano, caja, cil, bola, cono, toro, juntar } from './malla.js';
 const HI = 0x54606a, HO = 0x39434b, MA = 0x9a6b45, NA = 0xff6a2b, AM = 0xf2b632, BL = 0xf1ece0, BR = 0xb98a3a, TU = 0x2f8f8a, RO = 0xcf3a2b, PL = 0xb9c4c4, AR = 0xb79a6c, VE = 0x64784e, PIZ = 0x4a5f6b;
 const zc = (r1, r2, h, n, c, x, y, z) => cil(r1, r2, h, n, c, x, y, z, Math.PI / 2);
@@ -39,7 +40,10 @@ export const MODELOS = {
   visor: () => juntar([zc(0.07, 0.05, 0.3, 9, BR, -0.08, 0.14, 0), zc(0.07, 0.05, 0.3, 9, BR, 0.08, 0.14, 0), caja(0.12, 0.05, 0.1, HO, 0, 0.15, 0)]),
   boya: () => juntar([bola(0.17, 1, VE, 0, 0.18, 0, 0, 0, 0, 1, 1.18, 1), cil(0.172, 0.172, 0.05, 12, NA, 0, 0.18, 0), cil(0.055, 0.075, 0.1, 7, HO, 0, 0.4, 0), poner(caja(0.05, 0.24, 0.02, PL), 0.11, 0.35, 0, 0, 0, 0.35), toro(0.05, 0.012, 4, 8, PL, -0.09, 0.43, 0)]),
 };
-const COL = { arma: 0xffd23e, bala: 0xf1ece0, mate: 0x7ed08a, botiquin: 0x7ed08a, chaleco: 0x6ec6e8, yelmo: 0x6ec6e8, patas: 0x6ec6e8, visor: 0x6ec6e8, boya: 0xff6a2b };
+// Color del aro según lo buena que es el arma: hueso, agua, amarillo, naranja.
+export const RANGO = n => (n >= 7 ? 0xff5a1f : n >= 6 ? 0xffd23e : n >= 4 ? 0x5fe0cc : 0xf1ece0);
+export const colorBotin = b => (b.k === 'arma' ? RANGO(ARMAS[b.id].nivel) : COL[b.k]);
+const COL = { bala: 0xf1ece0, mate: 0x7ed08a, botiquin: 0x7ed08a, chaleco: 0x6ec6e8, yelmo: 0x6ec6e8, patas: 0x6ec6e8, visor: 0x6ec6e8, boya: 0xd63a26 };
 export const cajonGeo = () => { const P = [caja(1.5, 1, 1.5, 0xd98a3a, 0, 0.5, 0)]; for (const s of [-1, 1]) { P.push(caja(1.56, 0.14, 1.56, 0x7b4a2a, 0, 0.5 + s * 0.43, 0), caja(0.14, 1, 1.56, 0x7b4a2a, s * 0.7, 0.5, 0), caja(1.56, 1, 0.14, 0x7b4a2a, 0, 0.5, s * 0.7)); } P.push(toro(0.42, 0.13, 7, 14, NA, 0, 0.5, 0.82), toro(0.42, 0.13, 7, 14, NA, 0, 0.5, -0.82), caja(0.16, 0.3, 0.3, BL, 0, 0.92, 0.82)); return juntar(P); };
 export const globoGeo = (c = NA) => { const P = [poner(bola(1.5, 2, c), 0, 0, 0, 0, 0, 0, 1, 1.12, 1), cono(0.3, 0.4, 8, c, 0, -1.72, 0)]; for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.78; P.push(caja(0.025, 1.5, 0.025, 0xf1ece0, Math.cos(a) * 0.13, -2.55, Math.sin(a) * 0.13, Math.sin(a) * 0.1, 0, -Math.cos(a) * 0.1)); } return juntar(P); };
 
@@ -47,14 +51,26 @@ export class Botin3D {
   constructor(escena) {
     this.g = new THREE.Group(); escena.add(this.g); this.escena = escena; this.mat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x332a20 }); this.t = {}; this.o = new THREE.Object3D(); for (const k in MODELOS) if (k !== 'remo' && k !== 'bala' && k !== 'cohete') { const m = new THREE.InstancedMesh(MODELOS[k](), this.mat, 160); m.count = 0; m.frustumCulled = false; m.castShadow = true; this.g.add(m); this.t[k] = m; }
     const aro = new THREE.RingGeometry(0.42, 0.56, 20).rotateX(-Math.PI / 2); this.aro = new THREE.InstancedMesh(aro, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.75, depthWrite: false }), 700); this.aro.frustumCulled = false; this.aro.renderOrder = 3; this.g.add(this.aro); this.c = new THREE.Color();
+    // Columna de luz sobre las mejores armas, para verlas desde lejos
+    const hg = new THREE.CylinderGeometry(0.3, 0.42, 3.4, 12, 1, true).translate(0, 1.7, 0); this.luz = new THREE.InstancedMesh(hg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: (this.uL = { t: { value: 0 } }), vertexShader: 'varying float h; varying vec3 w; void main(){ h=position.y/3.4; vec4 p=modelMatrix*instanceMatrix*vec4(position,1.); w=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }', fragmentShader: 'uniform float t; varying float h; varying vec3 w; void main(){ float d=distance(w.xz,cameraPosition.xz); float a=pow(1.-h,1.6)*(.32+.08*sin(t*2.6+w.x))*smoothstep(1.2,4.,d)*smoothstep(90.,55.,d); gl_FragColor=vec4(vec3(1.,.42,.14)*a,1.); }' }), 60); this.luz.frustumCulled = false; this.luz.renderOrder = 3; this.luz.count = 0; this.g.add(this.luz);
+    this.vue = Array.from({ length: 6 }, () => { const m = new THREE.Mesh(this.t.mate.geometry, this.mat); m.visible = false; this.g.add(m); return m; }); this.V = new THREE.Vector3();
   }
-  paso(P, t, cam) {
-    for (const k in this.t) this.t[k].count = 0; let n = 0; const o = this.o; for (const b of P.botin) {
+  // Lo que agarrás vuela del suelo a tu mano.
+  vuela(b, y, a) { const g = this.t[b.k === 'arma' || b.k === 'bala' ? b.id : b.k]?.geometry; if (!g) return; const m = this.vue.find(q => !q.visible) || this.vue[0]; m.geometry = g; m.visible = true; m.q = 0; m.a = a; m.x0 = b.x; m.y0 = y + (b.k === 'arma' ? 0.55 : 0.2); m.z0 = b.z; m.gi = Math.random() * 6; m.dur = b.k === 'arma' ? 0.2 : 0.17; }
+  paso(P, t, cam, dt = 0.016) {
+    for (const m of this.vue) if (m.visible) { m.q += dt / m.dur; if (m.q >= 1) { m.visible = false; continue; } const e = m.q * m.q * (3 - 2 * m.q), a = m.a, fx = -Math.sin(a.yaw) * 0.3, fz = -Math.cos(a.yaw) * 0.3; m.position.set(m.x0 + (a.x + fx - m.x0) * e, m.y0 + (a.y + 1.2 - m.y0) * e + Math.sin(e * Math.PI) * 0.35, m.z0 + (a.z + fz - m.z0) * e); m.rotation.set(e * 2, m.gi + e * 5, 0); m.scale.setScalar(1.25 - e * 0.55); }
+    this.uL.t.value = t; let nl = 0; for (const k in this.t) this.t[k].count = 0; let n = 0; const o = this.o; for (const b of P.botin) {
       const k = b.k === 'arma' || b.k === 'bala' ? b.id : b.k, m = this.t[k], dx = b.x - cam.x, dz = b.z - cam.z; if (!m || m.count >= 160 || dx * dx + dz * dz > 8100) continue; const y = P.altura(b), arma = b.k === 'arma';
-      o.position.set(b.x, y + (arma ? 0.55 : 0.18) + Math.sin(t * 2 + b.i) * 0.06, b.z); o.rotation.set(arma ? 0.2 : 0, t * 0.9 + b.i, 0); o.scale.setScalar(arma ? 1.25 : 1.15); o.updateMatrix(); m.setMatrixAt(m.count++, o.matrix);
-      if (n < 700) { o.position.set(b.x, y + 0.06, b.z); o.rotation.set(0, 0, 0); o.scale.setScalar(arma ? 1.25 : 0.85); o.updateMatrix(); this.aro.setMatrixAt(n, o.matrix); this.aro.setColorAt(n++, this.c.set(COL[b.k])); }
-    } for (const k in this.t) this.t[k].instanceMatrix.needsUpdate = true; this.aro.count = n; this.aro.instanceMatrix.needsUpdate = true; if (this.aro.instanceColor) this.aro.instanceColor.needsUpdate = true;
+      const cae = arma && b.de ? Math.min(1, (P.t - b.nuevo) / 0.42) : 1; /* la que dejás cae dando una vuelta */ o.position.set(b.x, y + (arma ? 0.55 : 0.18) + (cae < 1 ? (1 - cae * cae) * 0.75 + Math.sin(cae * Math.PI) * 0.35 : Math.sin(t * 2 + b.i) * 0.06), b.z); o.rotation.set(arma ? 0.2 + (1 - cae) * 6.28 : 0, t * 0.9 + b.i, 0); o.scale.setScalar(arma ? 1.25 : 1.15); o.updateMatrix(); m.setMatrixAt(m.count++, o.matrix);
+      if (n < 700) { o.position.set(b.x, y + 0.06, b.z); o.rotation.set(0, 0, 0); o.scale.setScalar(arma ? 1.25 : 0.85); o.updateMatrix(); this.aro.setMatrixAt(n, o.matrix); this.aro.setColorAt(n++, this.c.set(colorBotin(b))); }
+      if (arma && cae >= 1 && nl < 60 && ARMAS[b.id].nivel >= 7) { o.position.set(b.x, y, b.z); o.rotation.set(0, 0, 0); o.scale.setScalar(1); o.updateMatrix(); this.luz.setMatrixAt(nl++, o.matrix); }
+    } for (const k in this.t) this.t[k].instanceMatrix.needsUpdate = true; this.luz.count = nl; this.luz.instanceMatrix.needsUpdate = true; this.aro.count = n; this.aro.instanceMatrix.needsUpdate = true; if (this.aro.instanceColor) this.aro.instanceColor.needsUpdate = true;
   }
-  quitar() { this.escena.remove(this.g); this.g.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); this.mat.dispose(); this.aro.material.dispose(); }
+  quitar() { this.escena.remove(this.g); this.g.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); this.mat.dispose(); this.aro.material.dispose(); this.luz.material.dispose(); }
+}
+// Silueta de perfil para los avisos, sacada del mismo modelo.
+const SIL = {}; export function silueta(id) {
+  if (SIL[id] !== undefined) return SIL[id]; if (!MODELOS[id]) return (SIL[id] = ''); const p = MODELOS[id]().attributes.position, cv = document.createElement('canvas'); let a = 9, b = -9, c = 9, d = -9; for (let i = 0; i < p.count; i++) { a = Math.min(a, -p.getZ(i)); b = Math.max(b, -p.getZ(i)); c = Math.min(c, p.getY(i)); d = Math.max(d, p.getY(i)); }
+  const H = 48, e = Math.min(H / (d - c), 150 / (b - a)); cv.width = Math.ceil((b - a) * e) + 4; cv.height = Math.ceil((d - c) * e) + 4; const g = cv.getContext('2d'); g.fillStyle = g.strokeStyle = '#0e2f36'; g.lineWidth = 1; for (let i = 0; i < p.count; i += 3) { g.beginPath(); for (let j = 0; j < 3; j++) g.lineTo((-p.getZ(i + j) - a) * e + 2, (d - p.getY(i + j)) * e + 2); g.closePath(); g.fill(); g.stroke(); } return (SIL[id] = cv.toDataURL());
 }
 void pintar; void plano;

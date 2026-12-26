@@ -210,16 +210,16 @@ export class Partida {
   altura(b) { return Math.max(b.y, this.marea.nivel - 0.05); }
   // Intenta recoger. Las armas solo entran solas si hay una ranura libre (o si un rival mejora lo que tiene).
   tomar(a, b, pedido) {
-    const ok = q => { b.ido = true; this.ev('toma', { a, b, q }); return true; };
+    const ok = (q, mas) => { b.ido = true; this.ev('toma', { a, b, q, ...mas }); return true; };
     if (b.k === 'arma') {
-      const i = a.ranuras.findIndex(r => r && r.id === b.id); if (i >= 0 && !pedido) { const bl = ARMAS[b.id].bala; if (b.n > 0 && a.balas[bl] < BALAS[bl].max) { a.balas[bl] = Math.min(BALAS[bl].max, a.balas[bl] + b.n); b.n = 0; } return a.mente ? ok('arma') : false; }
+      const i = a.ranuras.findIndex(r => r && r.id === b.id); if (i >= 0 && !pedido) { const bl = ARMAS[b.id].bala; if (b.n > 0 && a.balas[bl] < BALAS[bl].max) { const q = Math.min(b.n, BALAS[bl].max - a.balas[bl]); a.balas[bl] += q; b.n = 0; if (!a.mente) this.ev('toma', { a, b: { ...b, k: 'bala', id: bl, n: q }, q: 'bala' }); } return a.mente ? ok('arma') : false; }
       let s = a.ranuras.indexOf(null); if (s < 0) { if (pedido) s = a.cur < 2 ? a.cur : 0; else if (a.mente) { const [p, q] = a.ranuras, v = r => ARMAS[r.id].nivel + (a.balas[ARMAS[r.id].bala] + r.n > 0 ? 0 : -5); s = v(p) <= v(q) ? 0 : 1; if (v(a.ranuras[s]) >= v(b)) return false; } else return false; }
-      const v = a.ranuras[s]; if (v) { const n = this.soltar('arma', v.id, v.n, a.x, this.fisica.apoyo(a.x, a.z, a.y), a.z); n.de = a; } a.ranuras[s] = { id: b.id, n: b.n }; if (a.cur === 2 || s === a.cur) { a.cur = s; a.tRec = 0; a.nRaf = 0; } return ok('arma');
+      const v = a.ranuras[s]; if (v) { const n = this.soltar('arma', v.id, v.n, a.x, this.fisica.apoyo(a.x, a.z, a.y), a.z); n.de = a; } a.ranuras[s] = { id: b.id, n: b.n }; if (a.cur === 2 || s === a.cur) { a.cur = s; a.tRec = 0; a.nRaf = 0; } return ok('arma', { vieja: v?.id, mano: a.cur === s, s });
     }
     if (b.k === 'bala') { const m = BALAS[b.id].max, q = Math.min(b.n, m - a.balas[b.id]); if (q <= 0) return false; a.balas[b.id] += q; b.n -= q; this.ev('toma', { a, b: { ...b, n: q }, q: 'bala' }); return (b.ido = b.n <= 0); }
     if (b.k === 'chaleco') { const v = b.n * 100; if (a.chaleco >= v - 5) return false; a.chaleco = v; return ok('chaleco'); }
     if (b.k === 'yelmo' || b.k === 'patas' || b.k === 'visor') { if (a[b.k]) return false; a[b.k] = true; return ok(b.k); }
-    const m = ITEMS[b.k].max, q = Math.min(b.n, m - a[b.k]); if (q <= 0) return false; a[b.k] += q; b.n -= q; if (b.n <= 0) return ok(b.k); return false;
+    const m = ITEMS[b.k].max, q = Math.min(b.n, m - a[b.k]); if (q <= 0) return false; a[b.k] += q; b.n -= q; this.ev('toma', { a, b: { ...b, n: q }, q: b.k }); return (b.ido = b.n <= 0);
   }
   armaCerca(a) { let r = null, m = 2.4; for (const b of this.botin) if (b.k === 'arma') { const d = hyp(b.x - a.x, b.z - a.z); if (d < m && Math.abs(this.altura(b) - a.y) < 1.9 && !a.ranuras.some(s => s && s.id === b.id)) { m = d; r = b; } } return r; }
 }
