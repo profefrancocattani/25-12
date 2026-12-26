@@ -137,7 +137,7 @@ export class Partida {
     if (c.dispara && a.tCad <= 0 && !a.usa && a.tRec <= 0 && (d.auto || d.golpe || !a.gatillo) && !(a.en && d.golpe)) {
       if (d.golpe) { a.tCad = d.cad; this.remazo(a, d); }
       else if (w.n > 0) { a.tCad = d.cad; this.tirar(a, w, d, c); if (d.rafaga) { a.nRaf = d.rafaga - 1; a.tRaf = d.cadR; } } else if (!a.gatillo && !(a.balas[d.bala] > 0)) this.ev('seco', { a });
-    } a.gatillo = !!c.dispara;
+    } a.gatillo = !!c.dispara && (a.gatillo || a.tRec <= 0); /* apretar mientras recarga vale: tira apenas queda lista */
     if (c.boya && a.boya > 0 && a.tBoya <= 0) { a.boya--; a.tBoya = 0.9; const p = c.mira || [a.x, a.y, a.z], dx = p[0] - a.x, dz = p[2] - a.z, D = clamp(hyp(dx, dz), 3, 30), n = hyp(dx, dz) || 1, T = 0.45 + D * 0.03; this.vuelo.push({ i: ++this.ids, k: 'boya', de: a, x: a.x, y: a.y + 1.6, z: a.z, vx: dx / n * D / T, vz: dz / n * D / T, vy: clamp((p[1] - a.y - 1.6) / T, -6, 9) + 6 * T, t: 2 }); this.ev('lanza', { a }); }
   }
   ojos(a) { return a.y + (a.agachado ? 1.02 : a.nada ? 1.5 : 1.56); }
@@ -191,7 +191,7 @@ export class Partida {
       v.t -= dt; const d = ARMAS[v.k];
       if (v.k === 'boya') {
         v.vy -= 12 * dt; const l = Math.hypot(v.vx, v.vy, v.vz), D = l * dt; if (l > 0.3) { const t = this.fisica.rayo(v.x, v.y, v.z, v.vx / l, v.vy / l, v.vz / l, D + 0.18); if (t < D + 0.18) { const F = this.fisica, q = v.vx * F.nx + v.vy * F.ny + v.vz * F.nz; v.vx = (v.vx - 2 * q * F.nx) * 0.45; v.vy = (v.vy - 2 * q * F.ny) * 0.45; v.vz = (v.vz - 2 * q * F.nz) * 0.45; if (l > 2) this.ev('rebota', { x: v.x, y: v.y, z: v.z }); } else { v.x += v.vx * dt; v.y += v.vy * dt; v.z += v.vz * dt; } }
-        const s = Math.max(this.terreno.at(v.x, v.z), this.marea.nivel) + 0.16; if (v.y < s) { v.y = s; v.vy = Math.abs(v.vy) * 0.3; v.vx *= 0.8; v.vz *= 0.8; } if (v.t <= 0) { v.fin = true; this.explotar(v.x, v.y + 0.3, v.z, 6.5, 85, v.de, 'boya'); } continue;
+        const s = Math.max(this.terreno.at(v.x, v.z), this.marea.nivel) + 0.16; if (v.y < s) { if (v.vy < -2) this.ev('rebota', { x: v.x, y: v.y, z: v.z, agua: this.marea.nivel > this.terreno.at(v.x, v.z) }); v.y = s; v.vy = Math.abs(v.vy) * 0.3; v.vx *= 0.8; v.vz *= 0.8; } if (v.t <= 0) { v.fin = true; this.explotar(v.x, v.y + 0.3, v.z, 6.5, 85, v.de, 'boya'); } continue;
       }
       const l = Math.hypot(v.vx, v.vy, v.vz), D = l * dt, dx = v.vx / l, dy = v.vy / l, dz = v.vz / l, t = this.fisica.rayo(v.x, v.y, v.z, dx, dy, dz, D), que = this.fisica.que, h = this.tocar(v.de, v.x, v.y, v.z, dx, dy, dz, Math.min(D, t)), chapa = this.garage.tocar(v.x, v.y, v.z, dx, dy, dz, h ? h.t : Math.min(D, t), v.de.en);
       const T = chapa ? chapa.t : h ? h.t : t; v.x += dx * T; v.y += dy * T; v.z += dz * T; v.vy -= (d.onda ? 4 : 5) * dt; const agua = v.y < this.marea.nivel && v.y > this.marea.nivel - 3;

@@ -24,7 +24,7 @@ export const LUGARES = [
 ];
 // De qué está hecha una pieza según su pintura: así suenan los pasos y las balas.
 const DE_PIEDRA = new Set([0xb9b4a8, 0xc9bfa9, 0xcfc4ae, 0x8d8791, 0x9b959c, 0xa8a1a4, 0x7f7a86, 0x9a9294, 0x8a5a48, 0xb8a890, 0x8b979a]), DE_CHAPA = new Set([0x54606a, 0x9c4a2e, 0xb9c2c0, 0x6b7a80, 0x6d7f86, 0xe2a93b, 0xcf3a2b, 0x8f2f27, 0x3f5f68, 0x6e3b32, 0x2f6b66, 0x5a5560]);
-export const materia = c => c.piedra !== undefined ? 'piedra' : c.fardo ? 'pasto' : c.cajon || c.grada || c.muro === 2 ? 'madera' : c.chapa || c.muro === 1 || DE_CHAPA.has(c.c) ? 'chapa' : DE_PIEDRA.has(c.c) ? 'piedra' : 'madera';
+export const materia = c => c.m ? c.m : c.piedra !== undefined ? 'piedra' : c.fardo ? 'pasto' : c.cajon || c.grada || c.muro === 2 ? 'madera' : c.c === 0x9a6b45 ? 'madera' : c.chapa || c.muro === 1 || DE_CHAPA.has(c.c) ? 'chapa' : DE_PIEDRA.has(c.c) ? 'piedra' : 'madera';
 export const SENDAS = [['chapas', 'boyas'], ['boyas', 'puerto'], ['chapas', 'faro'], ['chapas', 'cantera'], ['cantera', 'observatorio'], ['chapas', 'esquila'], ['chapas', 'antenas'], ['chapas', 'bosque'], ['bosque', 'varado'], ['faro', 'campamento'], ['campamento', 'bosque'], ['esquila', 'secadero'], ['secadero', 'observatorio'], ['esquila', 'astillero'], ['astillero', 'antenas'], ['antenas', 'molinos'], ['molinos', 'puerto'], ['puerto', 'salina'], ['salina', 'faro'], ['cantera', 'secadero'], ['observatorio', 'varado']];
 
 const CHAPA = [0xc8452f, 0x2f8f8a, 0xe2a93b, 0x4f7fa8, 0xd9d2c0, 0x7a9a58, 0xb5607a];
@@ -43,7 +43,7 @@ export class Isla {
     this.terreno = new Terreno(cimas, LUGARES.map(l => ({ x: l.x, z: l.z, r: l.r * 0.62, h: l.h })), pisos);
     this.cumbre = cimas.reduce((a, b) => (this.terreno.at(b.x, b.z) > this.terreno.at(a.x, a.z) ? b : a));
     this.lugares = LUGARES;
-    for (const o of obras) { this.o = o; this.y = this.terreno.at(o.x, o.z); this[o.t](o); }
+    for (const o of obras) { this.o = o; this.y = this.terreno.at(o.x, o.z); const n = this.cajas.length, k = this.cils.length, M = { camioneta: 'chapa', contenedor: 'chapa', eolico: 'chapa', salina: 'arena' }[o.t]; this[o.t](o); if (M) { for (const c of this.cajas.slice(n)) if (!DE_PIEDRA.has(c.c)) c.m = M; for (const c of this.cils.slice(k)) if (c.m !== 'piedra') c.m = M; } }
     this.naturaleza(); this.senales();
     for (const c of this.cajas) c.m = materia(c); this.fisica = new Fisica(this.terreno, this.cajas.filter(c => c.solido !== false), this.cils);
     // Postigos, macetas y aleros no frenan a la gente, pero la cámara los esquiva.

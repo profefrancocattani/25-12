@@ -70,14 +70,14 @@ Todo se genera por código, sin grabaciones: el juego sigue siendo un solo archi
 - **Disparos:** cada arma tiene su receta: estallido, cuerpo, mecanismo y rebote en el suelo. Cada una guarda tres variantes para que una ráfaga no suene a copia.
 - **Distancia:** cerca se oye el golpe seco; lejos llega un retumbo grave, más tarde y sin agudos. Una pared en el medio lo apaga.
 - **Eco:** cambia si estás a campo abierto, entre árboles, entre casas, bajo techo o en La Cantera.
-- **Avisos útiles:** las balas que te pasan cerca chasquean antes de que llegue el estampido, los últimos tiros del cargador suenan más metálicos y los pasos ajenos cambian según el piso.
+- **Avisos útiles:** las balas que te pasan cerca chasquean antes de que llegue el estampido, los últimos tiros del cargador suenan más metálicos, la granada se oye al picar y los pasos ajenos cambian según el piso.
 - **Materiales:** los impactos y los pasos distinguen tierra, arena, pasto, madera, chapa, piedra y agua.
 - **Volumen:** Apagado, Bajo o Alto, en Opciones.
 
 ## Archivos
 
 - `src/juego/`: la partida (relieve, choques, rutas, rivales, marea). No depende de los gráficos.
-- `src/sonido/`: recetas de cada sonido, en JavaScript puro. Generan la onda muestra por muestra y se pueden medir sin navegador.
+- `src/sonido/`: recetas de cada sonido, en JavaScript puro. Generan la onda muestra por muestra y se pueden medir sin navegador. `obrero.js` las prepara en otro hilo para que la partida no se trabe.
 - `src/vista/`: dibujo con Three.js, mezcla de sonido e interfaz.
 - `src/main.js`: cámara, controles y bucle.
 - `tools/`: armado y pruebas.
