@@ -51,7 +51,7 @@ export class Garage {
   // c.acel y c.giro van de -1 a 1 (giro positivo: izquierda). c.freno: freno de mano.
   mover(v, c, dt) {
     const { P } = this, { terreno: T, fisica: F } = P, d = v.d, agua = P.marea.nivel, bote = !d.tierra, suelo = T.at(v.x, v.z), hondo = agua - (bote ? suelo : v.y); const acel = c && v.sirve ? clamp(c.acel || 0, -1, 1) : 0, giro = c && v.sirve ? clamp(c.giro || 0, -1, 1) : 0, mano = !!c?.freno; v.acel = acel;
-    if (v.ex || v.ez) { v.x += v.ex * dt; v.z += v.ez * dt; this.chocar(v); const q = Math.max(0, 1 - (bote ? 3 : 9) * dt / hyp(v.ex, v.ez)); v.ex *= q; v.ez *= q; } // empujado
+    if (v.ex || v.ez) { const x = v.x, z = v.z, g = v.yaw; v.x += v.ex * dt; v.z += v.ez * dt; this.chocar(v); const l = hyp(v.x - x, v.z - z), h = T.at(v.x, v.z), s = l > 1e-4 && h > v.y - 0.3 ? (h - suelo) / l : 0; if (this.clavado(v, x, z) || s > (d.sube || 0.6)) { v.x = x; v.z = z; v.yaw = g; v.ex = v.ez = 0; v.tope = P.t; } else { const q = Math.max(0, 1 - ((bote && hondo > CALADO ? 3 : 9) + Math.max(0, s) * 7) * dt / (hyp(v.ex, v.ez) || 1)); v.ex *= q; v.ez *= q; } } // empujado
     if (!v.de && !bote && Math.abs(v.v) < 0.05 && !v.aire && !v.ex && !v.ez) { v.v = 0; return; }
     v.giro = lerp(v.giro, giro, Math.min(1, dt * 7)); let max = d.max;
     if (bote) {
@@ -93,12 +93,14 @@ export class Garage {
     if (v.aire) return; const f = v.d.l * 0.38, s = Math.max(0.5, v.d.w * 0.42); v.cab = lerp(v.cab, Math.atan((this.piso(v, f) - this.piso(v, -f)) / (2 * f)), k); const r = clamp(Math.atan((this.piso(v, 0, s) - this.piso(v, 0, -s)) / (2 * s)), -0.6, 0.6); // positivo: lado izquierdo más bajo
     v.rol = lerp(v.rol, v.tipo === 'chicharra' ? (v.de ? clamp((v.w || 0) * v.v * 0.05, -0.62, 0.62) : r + 0.2) : r - (v.w || 0) * v.v * 0.007, k);
   }
+  // Empujado desde (x, z): ¿quedó metido en una pared o del otro lado?
+  clavado(v, x, z) { const F = this.P.fisica, y0 = v.y + (v.d.tierra ? 0.36 : -0.3), y1 = v.y + v.d.alto; return v.d.c.some(([a, r]) => [0.5, 1].some(k => F.sacar({ x: x + (v.x - x) * k + v.fx * a, z: z + (v.z - z) * k + v.fz * a }, r * 0.6, y0, y1))); }
   // Saca al vehículo de paredes, árboles, rocas y otros vehículos. Devuelve la velocidad que frenó el golpe.
   chocar(v) {
     const F = this.P.fisica, d = v.d, y0 = v.y + (d.tierra ? 0.36 : -0.3), y1 = v.y + d.alto; let mx = 0, mz = 0, par = 0, f = 0; const s = Math.sign(v.v) || 1;
     const suma = (dx, dz, adel) => { mx += dx; mz += dz; const l = hyp(dx, dz) || 1; f = Math.max(f, -(dx / l * v.fx + dz / l * v.fz) * s); par += adel * (dx * -v.fz + dz * v.fx); };
     for (const [a, r] of d.c) { const q = { x: v.x + v.fx * a, z: v.z + v.fz * a }, x = q.x, z = q.z; if (F.sacar(q, r, y0, y1)) suma(q.x - x, q.z - z, a); }
-    for (const o of this.l) { if (o === v || Math.abs(o.y - v.y) > 1.4 || hyp(o.x - v.x, o.z - v.z) > 5.5 || o.hunde > 0.4) continue; for (const [a, r] of d.c) for (const [b, p] of o.d.c) { const dx = v.x + v.fx * a - o.x - o.fx * b, dz = v.z + v.fz * a - o.z - o.fz * b, l = hyp(dx, dz) || 0.01, m = r + p - l; if (m > 0) { const ux = dx / l, uz = dz / l, w = o.de ? 0.5 : PESO[o.tipo] / (PESO[o.tipo] + PESO[v.tipo]), k = -(ux * v.fx + uz * v.fz) * v.v - (o.de ? 0 : -(ux * o.ex + uz * o.ez)); if (o.de) suma(ux * m * 0.5, uz * m * 0.5, a); else { const f0 = f; suma(ux * m * w, uz * m * w, a); f = Math.max(f0, Math.max(0, k) * w / Math.max(0.1, Math.abs(v.v))); if (k > 0) { o.ex -= ux * k * (1 - w) * 1.1; o.ez -= uz * k * (1 - w) * 1.1; } } if (k > 4.5 && this.P.t - o.tGolpe > 0.35) { o.tGolpe = this.P.t; this.danar(o, (k - 4) * o.d.choque, v.de); } } } }
+    for (const o of this.l) { if (o === v || Math.abs(o.y - v.y) > 1.4 || hyp(o.x - v.x, o.z - v.z) > 5.5 || o.hunde > 0.4) continue; for (const [a, r] of d.c) for (const [b, p] of o.d.c) { const dx = v.x + v.fx * a - o.x - o.fx * b, dz = v.z + v.fz * a - o.z - o.fz * b, l = hyp(dx, dz) || 0.01, m = r + p - l; if (m > 0) { const ux = dx / l, uz = dz / l, w = o.de ? 0.5 : this.P.t - (o.tope ?? -9) < 0.1 ? 1 : PESO[o.tipo] / (PESO[o.tipo] + PESO[v.tipo]), g = -(ux * v.fx + uz * v.fz) * v.v, k = o.de ? Math.min(g, g + (ux * o.fx + uz * o.fz) * o.v) : g + ux * o.ex + uz * o.ez, f0 = f; suma(ux * m * w, uz * m * w, a); f = Math.max(f0, Math.max(0, k) * (o.de ? 1 : w) / Math.max(0.1, Math.abs(v.v))); if (k > 0 && !o.de) { o.ex -= ux * k * (1 - w) * 1.1; o.ez -= uz * k * (1 - w) * 1.1; } if (k > 4.5 && this.P.t - o.tGolpe > 0.35) { o.tGolpe = this.P.t; this.danar(o, (k - 4) * o.d.choque, v.de); } } } }
     if (!mx && !mz) return 0; const m = Math.min(1, 0.6 / (hyp(mx, mz) || 1)); v.x += mx * m; v.z += mz * m; v.yaw -= clamp(par * 0.05, -0.05, 0.05); return Math.max(0, f) * Math.abs(v.v);
   }
   // Gente en el camino

@@ -35,7 +35,7 @@ const RUEDAS = { catanga: [[-0.86, 0.42, -1.25, 1], [0.86, 0.42, -1.25, 1], [-0.
 
 export class Vehiculos3D {
   constructor(escena, P) {
-    this.escena = escena; this.P = P; this.g = new THREE.Group(); escena.add(this.g); this.geo = {}; this.mat = new THREE.MeshLambertMaterial({ vertexColors: true }); this.quem = new THREE.MeshLambertMaterial({ vertexColors: true, color: 0x4a433f }); const L = P.garage.l, n = t => L.filter(v => v.tipo === t).length, inst = (g, k) => { const m = new THREE.InstancedMesh(g, this.mat, Math.max(1, k)); m.frustumCulled = false; m.castShadow = true; m.count = 0; this.g.add(m); return m; };
+    this.escena = escena; this.P = P; this.g = new THREE.Group(); escena.add(this.g); this.geo = {}; this.mat = new THREE.MeshLambertMaterial({ vertexColors: true }); this.quem = new THREE.MeshLambertMaterial({ vertexColors: true, color: 0x4a433f }); this.nuevo = new THREE.Color(1, 1, 1); const L = P.garage.l, n = t => L.filter(v => v.tipo === t).length, inst = (g, k) => { const m = new THREE.InstancedMesh(g, this.mat, Math.max(1, k)); m.frustumCulled = false; m.castShadow = true; m.count = 0; this.g.add(m); return m; };
     this.r = { catanga: inst(rueda(0.42, 0.28), n('catanga') * 4), chicharra: inst(rueda(0.32, 0.14), n('chicharra') * 2) }; this.frente = inst(MOLDE.frente(), n('chicharra')); this.o = new THREE.Object3D(); this.m4 = new THREE.Matrix4();
     this.l = L.map(v => { const c = COLOR[v.color], m = new THREE.Mesh((this.geo[v.tipo + v.color] ||= MOLDE[v.tipo](c)), this.mat); m.castShadow = true; m.rotation.order = 'YXZ'; m.v = v; this.g.add(m); v.malla = m; m.t = 0; return m; });
   }
@@ -44,7 +44,7 @@ export class Vehiculos3D {
     for (const m of this.l) {
       const v = m.v, D = Math.hypot(v.x - cam.x, v.z - cam.z); m.visible = D < 340 && v.hunde < 2.9; if (!m.visible) continue; if (v.roto && m.material !== this.quem) m.material = this.quem;
       const bote = !v.d.tierra, flota = bote && !v.hunde && agua - P.terreno.at(v.x, v.z) > 0.4; m.position.set(v.x, v.y + (flota ? Math.sin(t * 1.5 + v.i) * 0.045 : v.de && !v.aire ? Math.sin(t * 38) * 0.006 : 0), v.z); m.rotation.set(v.cab + v.hunde * 0.35 + (flota ? Math.sin(t * 1.1 + v.i * 2) * 0.025 : 0), v.yaw, v.rol + v.hunde * 0.15 + (flota ? Math.sin(t * 0.9 + v.i) * 0.035 : 0)); m.updateMatrixWorld();
-      if (RUEDAS[v.tipo]) { const w = this.r[v.tipo]; for (const [x, y, z, gira] of RUEDAS[v.tipo]) { o.position.set(x, y, z); o.rotation.set(-v.rueda, gira ? v.giro * 0.5 : 0, 0, 'YXZ'); o.updateMatrix(); w.setMatrixAt(w.count++, this.m4.multiplyMatrices(m.matrixWorld, o.matrix)); } if (v.tipo === 'chicharra') { o.position.set(0, 0.32, -0.72); o.rotation.set(0, v.giro * 0.5, 0); o.updateMatrix(); this.frente.setMatrixAt(this.frente.count++, this.m4.multiplyMatrices(m.matrixWorld, o.matrix)); } }
+      if (RUEDAS[v.tipo]) { const w = this.r[v.tipo], tono = v.roto ? this.quem.color : this.nuevo; for (const [x, y, z, gira] of RUEDAS[v.tipo]) { o.position.set(x, y, z); o.rotation.set(-v.rueda, gira ? v.giro * 0.5 : 0, 0, 'YXZ'); o.updateMatrix(); w.setColorAt(w.count, tono); w.setMatrixAt(w.count++, this.m4.multiplyMatrices(m.matrixWorld, o.matrix)); } if (v.tipo === 'chicharra') { o.position.set(0, 0.32, -0.72); o.rotation.set(0, v.giro * 0.5, 0); o.updateMatrix(); this.frente.setColorAt(this.frente.count, tono); this.frente.setMatrixAt(this.frente.count++, this.m4.multiplyMatrices(m.matrixWorld, o.matrix)); } }
       if (D > 130) continue; m.t += dt; const k = Math.abs(v.v), e = (f, s) => [v.x + v.fx * f - v.fz * s, v.z + v.fz * f + v.fx * s];
       if (m.t > 0.05) { m.t = 0; const a = () => Math.random() - 0.5;
         if (bote && k > 1.2 && flota) for (const s of [-1, 1]) { const [x, z] = e(-2.3, s * 0.6); efec.part(x, agua + 0.08, z, a() - v.fz * s * k * 0.09, 0.5 + k * 0.07, a() + v.fx * s * k * 0.09, 0.93, 1, 0.98, 0.7, 0.24 + k * 0.012, 0.9, { cre: 0.5, gr: 3 }); if (k > 6) { const [p, q] = e(1.7, s * 0.7); efec.part(p, agua + 0.1, q, a() - v.fz * s * 2, 1.5, a() + v.fx * s * 2, 0.93, 1, 0.98, 0.7, 0.2, 0.5, { gr: 6 }); } }
@@ -52,7 +52,7 @@ export class Vehiculos3D {
         const mal = v.vida / v.d.vida; if (!v.ahogado && v.hunde === 0 && (v.fuego || v.roto || mal < 0.4) && !(v.roto && Math.random() < 0.6)) { const [x, z] = e(v.d.l * (bote ? -0.45 : 0.3), 0), g = v.fuego || v.roto || mal < 0.18 ? 0.22 : 0.6; efec.part(x, v.y + 0.9, z, a() * 0.6, 1.7, a() * 0.6, g, g, g, 0.5, 0.4, 1.5, { cre: 0.8 }); if (v.fuego) for (let i = 0; i < 3; i++) efec.part(x + a(), v.y + 0.8, z + a(), a(), 2 + Math.random() * 1.6, a(), 1, 0.45 + Math.random() * 0.35, 0.12, 0.95, 0.5, 0.45, { cre: -0.4 }); }
       }
     }
-    for (const w of [this.r.catanga, this.r.chicharra, this.frente]) w.instanceMatrix.needsUpdate = true;
+    for (const w of [this.r.catanga, this.r.chicharra, this.frente]) { w.instanceMatrix.needsUpdate = true; if (w.instanceColor) w.instanceColor.needsUpdate = true; }
   }
   quitar() { this.escena.remove(this.g); this.g.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); this.mat.dispose(); this.quem.dispose(); for (const m of this.l) m.v.malla = null; }
 }

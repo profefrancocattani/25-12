@@ -7,7 +7,7 @@ const oculto = (p, id) => p.evaluate(i => document.getElementById(i).hidden, id)
 // 1. Teclado y paneles, sin captura (modo prueba)
 if (SOLO !== 'tactil') { const p = await abre('?prueba&semilla=5&q=baja&sindibujo', { viewport: { width: 1000, height: 640 } });
   await p.evaluate(() => { __sim.caida = { x: 11, z: 14 }; __sim.empezar(false); __sim.avanzar(9); __sim.yo.vida = 1e6; });
-  await p.keyboard.press('m'); ok('M abre el mapa', !await oculto(p, 'mapa')); await p.keyboard.press('Escape'); ok('Esc cierra el mapa', await oculto(p, 'mapa') && await oculto(p, 'pausa'));
+  await p.keyboard.press('m'); ok('M abre el mapa', !await oculto(p, 'mapa')); ok('la leyenda explica las marcas de vehículos', /Celeste: vehículos libres/.test(await p.innerText('#mapa p'))); await p.keyboard.press('Escape'); ok('Esc cierra el mapa', await oculto(p, 'mapa') && await oculto(p, 'pausa'));
   await p.keyboard.press('m'); await p.keyboard.press('p'); ok('P cierra el mapa', await oculto(p, 'mapa')); await p.keyboard.press('p'); ok('P pausa', !await oculto(p, 'pausa')); ok('foco en Seguir', await p.evaluate(() => document.activeElement.id === 'seguir'));
   await p.keyboard.press('m'); ok('M no abre el mapa en pausa', await oculto(p, 'mapa')); await p.keyboard.press('Tab'); ok('Tab recorre el panel', await p.evaluate(() => document.activeElement.id === 'sens')); await p.keyboard.press('p'); await p.keyboard.press('Tab'); await p.evaluate(() => document.getElementById('seguir').click()); ok('Seguir reanuda', await oculto(p, 'pausa'));
   await p.keyboard.down('Space'); await p.waitForTimeout(120); await p.keyboard.up('Space'); ok('Espacio no abre el mapa', await oculto(p, 'mapa'));
