@@ -41,6 +41,8 @@ En **Opciones** (portada o pausa) se puede:
 | Rifles | M14 EBR, SVD / AWM, Barrett | 7.62 / Magnum |
 | Pesadas | M249 / RPG-7 | 5.56 / cohetes |
 
+El aro del suelo dice lo buena que es cada arma: hueso, celeste, amarillo o naranja, de menor a mayor. Las naranjas tienen además una columna de luz. Cada clase suena distinto al agarrarla, sacarla y recargarla.
+
 El RPG-7 sale solo de los cajones con humo naranja. El Barrett es el que más daña a los vehículos.
 
 ## Vehículos
@@ -57,6 +59,8 @@ Los autos y las motos se ahogan en el agua honda. Con el casco en cero se prende
 - Se juega contra 9, 19, 29 o 39 rivales. Una partida dura unos cinco minutos.
 - La marea sube siete veces. El puerto y el barco tienen lo mejor y se inundan primero.
 - Cada subida trae un cajón con humo naranja.
+- El día arranca claro y termina en tormenta: al oscurecer llueve y se encienden las ventanas, los faroles y las guirnaldas.
+- Hay lengas en otoño, lupinos, gaviotas, pingüinos en las playas y, cada tanto, la cola de una ballena mar adentro.
 - La cumbre, último lugar seco, puede cambiar de una isla a otra.
 
 ## Archivos
@@ -77,6 +81,7 @@ node tools/cuerpo.mjs                  # el cuerpo contra los edificios: nadar, 
 node tools/vehiculos.mjs               # vehículos: manejo, choques, agua, daño, final de partida
 node tools/medir.mjs alta              # carga y costo de dibujo (usa Playwright)
 node tools/controles.mjs               # teclado, mouse, paneles y táctil (usa Playwright)
+node tools/sonidos.mjs                 # volumen y duración de los sonidos de armas e ítems (usa Playwright)
 node tools/tomas.mjs carpeta 1280 720  # capturas de control (usa Playwright)
 ```
 

@@ -37,7 +37,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 #acierto{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px;opacity:0;background:linear-gradient(45deg,transparent 47%,var(--papel) 47% 53%,transparent 53%),linear-gradient(-45deg,transparent 47%,var(--papel) 47% 53%,transparent 53%);-webkit-mask:radial-gradient(circle,transparent 6px,#000 7px);mask:radial-gradient(circle,transparent 6px,#000 7px)}#acierto.v{animation:ac .22s}#acierto.c{filter:sepia(1) saturate(9) hue-rotate(-12deg)}#acierto.m{animation-duration:.5s;filter:sepia(1) saturate(12) hue-rotate(-40deg)}@keyframes ac{0%{opacity:1;transform:scale(1.35)}100%{opacity:0;transform:scale(.9)}}
 #golpes i{position:absolute;left:50%;top:50%;width:0;height:0}#golpes i::before{content:'';position:absolute;width:110px;height:16px;left:-55px;top:-172px;border-radius:50% 50% 0 0/100% 100% 0 0;background:var(--rojo);animation:go .9s forwards}@keyframes go{0%{opacity:.95}100%{opacity:0}}
 #lente{position:absolute;inset:0;display:none;background:radial-gradient(circle at 50% 50%,transparent 0 min(38vh,38vw),#06191d min(38.4vh,38.4vw))}#lente::before,#lente::after{content:'';position:absolute;background:rgba(6,25,29,.85)}#lente::before{left:50%;top:12vh;bottom:12vh;width:1.5px}#lente::after{top:50%;left:calc(50% - 38vh);width:76vh;height:1.5px}#hud.zoom #lente{display:block}#hud.zoom #mira{display:none}
-#aviso{position:absolute;left:50%;top:60%;transform:translateX(-50%);background:var(--papel);color:var(--tinta);padding:7px 15px;border-radius:4px;text-shadow:none;opacity:0;max-width:86vw;text-align:center}#aviso.v{opacity:1}#aviso b{display:inline-block;background:var(--tinta);color:var(--papel);border-radius:3px;padding:0 8px;margin-right:6px}
+#aviso{position:absolute;left:50%;bottom:34%;transform:translateX(-50%);background:var(--papel);color:var(--tinta);padding:7px 15px;border-radius:4px;text-shadow:none;opacity:0;max-width:86vw;text-align:center}#aviso.v{opacity:1}#aviso b{display:inline-block;background:var(--tinta);color:var(--papel);border-radius:3px;padding:0 8px;margin-right:6px}
 #aviso .sil{display:block;height:26px;max-width:150px;object-fit:contain;margin:2px auto 3px}#aviso span[style]{display:block;font-weight:700;border-bottom:4px solid var(--r);padding:0 4px 2px}#armas[data-n="0"] [data-r="0"],#armas[data-n="1"] [data-r="1"],#armas[data-n="2"] [data-r="2"]{animation:salta .38s cubic-bezier(.2,1.6,.4,1)}@keyframes salta{0%{transform:translateX(16px) scale(.92);background:var(--boya)}45%{transform:translateX(-4px) scale(1.06);background:var(--boya)}100%{transform:none}}@media(prefers-reduced-motion:reduce){#armas[data-n] button{animation:none}}
 #uso{position:absolute;left:50%;top:68%;width:220px;margin-left:-110px;text-align:center;display:none}#uso i{display:block;height:8px;background:var(--papel);border-radius:2px;transform-origin:0 0}
 #cuerpo{position:absolute;left:calc(22px + var(--sl));bottom:calc(20px + var(--sb));width:min(300px,34vw)}#vida{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center}#nVida{font:800 34px/1 var(--t);min-width:1.5em}#vida.poca #nVida{color:#ffb08f}
@@ -76,7 +76,8 @@ html:not(.tactil) .de-dedo,.tactil .de-mouse{display:none}
 #final.lista>div{width:min(700px,100%);grid-template-columns:1fr 1fr;gap:8px 24px;padding:16px 20px;align-items:start}#final h2{font-size:40px}#final.lista #fTit,#final.lista #fSub,#final.lista #fDat,#final.lista .bot{grid-column:1}#final.lista #fLis{grid-column:2;grid-row:1/5}}
 @media(max-height:560px){#mapa>div{grid-template-columns:auto minmax(0,230px);gap:10px 18px;justify-items:start}#mapa canvas{grid-row:1/3;width:min(calc(100dvh - 20px),60vw)}#mapa p{align-self:end;margin:0;text-align:left}#mapa button{align-self:start;justify-self:start}}
 @media(max-width:900px),(max-aspect-ratio:1/1){#portada{grid-template-columns:minmax(0,1fr);align-content:start;gap:18px;background:linear-gradient(180deg,rgba(10,48,58,.72),rgba(10,48,58,.88))}#portada h1{font-size:clamp(72px,24vw,130px);margin-bottom:10px}#lema{margin-bottom:16px}#carta{width:100%;max-width:520px}}
-@media(max-width:620px){#portada .bot .p{flex:1 0 100%}#portada .bot button:not(.p){flex:1 1 auto;padding-inline:14px}.tactil #hud{--pie:84px}.tactil #tacto [data-t=recarga]{--x:78px;--y:282px}.tactil #tacto [data-t=boya]{--x:36px;--y:342px}.tactil #tacto [data-t=mate]{--x:96px;--y:350px}.tactil #cuerpo{left:calc(14px + var(--sl));right:calc(14px + var(--sr));max-width:none;bottom:calc(12px + var(--sb))}.tactil #palanca{left:calc(12px + var(--sl))}.tactil #tacto #tToma{left:calc(12px + var(--sl));bottom:calc(348px + var(--sb));max-width:calc(100vw - 196px)}.tactil #tacto #tSube{left:calc(12px + var(--sl));bottom:calc(400px + var(--sb));max-width:calc(100vw - 196px)}.tactil #tacto #tToma.no + #tSube{bottom:calc(348px + var(--sb))}.tactil #cartel{left:50%;top:calc(126px + var(--st));max-width:calc(100vw - 24px)}.tactil #hud.con-cartel #diario{visibility:hidden}.tactil #aviso,.tactil #uso{--al:80px}.tactil #aviso{max-width:200px}.tactil #diario li{max-width:170px}.panel>div{padding:20px 18px}#sigue{width:calc(100vw - 20px);flex-wrap:wrap;justify-content:center}#sigue div{min-width:0;order:-1;flex:1 0 100%}html:not(.tactil) #cartel{top:auto;bottom:22%;max-width:calc(100vw - 24px)}}
+@media(orientation:portrait) and (max-height:620px){.tactil #hud.con-cartel #aviso{transform:translate(-50%,18px)}}
+@media(max-width:620px){#aviso .sil{display:inline-block;height:17px;margin:0 9px 0 0;vertical-align:middle}#aviso span[style]{display:inline-block;border-bottom-width:3px;padding-bottom:0}#portada .bot .p{flex:1 0 100%}#portada .bot button:not(.p){flex:1 1 auto;padding-inline:14px}.tactil #hud{--pie:84px}.tactil #tacto [data-t=recarga]{--x:78px;--y:282px}.tactil #tacto [data-t=boya]{--x:36px;--y:342px}.tactil #tacto [data-t=mate]{--x:96px;--y:350px}.tactil #cuerpo{left:calc(14px + var(--sl));right:calc(14px + var(--sr));max-width:none;bottom:calc(12px + var(--sb))}.tactil #palanca{left:calc(12px + var(--sl))}.tactil #tacto #tToma{left:calc(12px + var(--sl));bottom:calc(348px + var(--sb));max-width:calc(100vw - 196px)}.tactil #tacto #tSube{left:calc(12px + var(--sl));bottom:calc(400px + var(--sb));max-width:calc(100vw - 196px)}.tactil #tacto #tToma.no + #tSube{bottom:calc(348px + var(--sb))}.tactil #cartel{left:50%;top:calc(126px + var(--st));max-width:calc(100vw - 24px)}.tactil #hud.con-cartel #diario{visibility:hidden}.tactil #aviso,.tactil #uso{--al:80px}.tactil #aviso{max-width:200px}.tactil #diario li{max-width:170px}.panel>div{padding:20px 18px}#sigue{width:calc(100vw - 20px);flex-wrap:wrap;justify-content:center}#sigue div{min-width:0;order:-1;flex:1 0 100%}html:not(.tactil) #cartel{top:auto;bottom:22%;max-width:calc(100vw - 24px)}}
 @media(max-height:460px){#sigue{bottom:calc(10px + var(--sb));padding:4px 8px}#sigue small{display:none}#sigue b{font-size:24px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
@@ -5251,6 +5252,8 @@ void main() {
       this.naturaleza();
       this.senales();
       this.fisica = new Fisica(this.terreno, this.cajas.filter((c) => c.solido !== false), this.cils);
+      const M3 = 0.12;
+      this.estorbos = new Fisica(this.terreno, this.adorno.map((c) => ({ x0: c.x0 - M3, x1: c.x1 + M3, y0: c.y0 - M3, y1: c.y1 + M3, z0: c.z0 - M3, z1: c.z1 + M3 })), []);
       this.rutas = new Rutas(this.terreno, this.fisica);
       this.loot = this.loot.filter((l) => l.libre || this.rutas.cerca(Math.floor(l.x + HALF), Math.floor(l.z + HALF)) >= 0);
     }
@@ -5432,7 +5435,7 @@ void main() {
         const n = 5;
         for (let i = 0; i < n; i++) {
           const q = o.a + 0.12 + i * (o.b - o.a - 0.24) / (n - 1), k = this.suerte(i * 7 + en + x), [fx, fz] = X ? this.mundo(q, en + s * (e / 2 + 0.17)) : this.mundo(en + s * (e / 2 + 0.17), q);
-          this.adornos.push({ t: "flor", x: fx, y: this.y + o.y0 - 0.02 + k * 0.06, z: fz, giro: 0, c: [15221610, 16765502, 16774886, 9067464, 16742965][Math.floor(k * 5)] });
+          this.adornos.push({ t: "flor", x: fx, y: this.y + o.y0 - 0.13 + k * 0.05, z: fz, giro: 0, c: [15221610, 16765502, 16774886, 9067464, 16742965][Math.floor(k * 5)] });
         }
       }
     }
@@ -5936,16 +5939,25 @@ void main() {
       }
     }
     // ---------- Carteles y guirnaldas (después de la vegetación, para no moverla) ----------
+    aSenda(x, z) {
+      let m = 99;
+      for (const q of SENDAS) {
+        const [a, b] = [q[0], q[1]].map((id) => LUGARES.find((l) => l.id === id)), dx = b.x - a.x, dz = b.z - a.z, t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz), 0, 1);
+        m = Math.min(m, hyp(x - a.x - dx * t, z - a.z - dz * t));
+      }
+      return m;
+    }
     senales() {
       const T2 = this.terreno;
       for (const l of LUGARES) {
-        const s = SENDAS.find((q) => q.includes(l.id)), o = LUGARES.find((q) => q.id === (s[0] === l.id ? s[1] : s[0])), D3 = hyp(o.x - l.x, o.z - l.z), dx = (o.x - l.x) / D3, dz = (o.z - l.z) / D3, X = Math.abs(dz) > Math.abs(dx);
-        for (let k = 0; k < 24; k++) {
-          const r = l.r * 0.95 + Math.floor(k / 2) * 1.6, e = k % 2 ? 3.4 : -3.4, x = l.x + dx * r - dz * e, z = l.z + dz * r + dx * e, y = T2.at(x, z);
-          if (y < 1.1 || T2.pend(x, z) > 0.5 || this.ocupado(x, z, 2.1)) continue;
+        const S2 = SENDAS.filter((q) => q.includes(l.id)), n = S2.length * 24;
+        for (let i = 0; i < n * 2; i++) {
+          const k = i % 24, s = S2[Math.floor(i / 24) % S2.length], o = LUGARES.find((q) => q.id === (s[0] === l.id ? s[1] : s[0])), D3 = hyp(o.x - l.x, o.z - l.z), dx = (o.x - l.x) / D3, dz = (o.z - l.z) / D3, X = Math.abs(dz) > Math.abs(dx);
+          const r = l.r * (i < n ? 0.95 : 0.6) + Math.floor(k / 2) * 1.6, e = (k % 2 ? 1 : -1) * (i < n ? 3.4 : 5.2), x = l.x + dx * r - dz * e, z = l.z + dz * r + dx * e, y = T2.at(x, z);
+          if (y < 1.1 || T2.pend(x, z) > 0.5 || this.ocupado(x, z, 2.8)) continue;
           this.o = { x, z, g: X ? 0 : 1 };
           this.y = y;
-          for (const q of [-1.35, 1.35]) this.caja(q - 0.09, q + 0.09, -0.8, 2.5, -0.09, 0.09, MADERA2);
+          for (const q of [-1.35, 1.35]) this.caja(q - 0.09, q + 0.09, Math.min(0, (X ? T2.at(x + q, z) : T2.at(x, z + q)) - y, (X ? T2.at(x - q, z) : T2.at(x, z - q)) - y) - 0.6, 2.5, -0.09, 0.09, MADERA2);
           this.caja(-1.75, 1.75, 1.35, 2.2, -0.05, 0.05, MADERA);
           this.carteles.push({ x, y: y + 1.775, z, giro: X ? 0 : Math.PI / 2, nombre: l.nombre });
           break;
@@ -5954,9 +5966,10 @@ void main() {
       for (const [id, cx, cz, w, d, h, eje] of [["chapas", -1, 0, 6.4, 5.4, 4.5, 4.7], ["campamento", 0, 0, 5.2, 5.2, 3.6, 0]]) {
         const l = LUGARES.find((q) => q.id === id), x = l.x + cx, z = l.z + cz, P3 = [];
         for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-          this.o = { x: x + a * w, z: z + b * d, g: 0 };
-          this.y = T2.at(this.o.x, this.o.z);
-          if (this.ocupado(this.o.x, this.o.z, 0.25)) continue;
+          const q = [[0, 0], [1.6, 0], [0, 1.6], [1.6, 1.6], [2.6, 0], [0, 2.6]].map(([i, j]) => [x + a * (w + i), z + b * (d + j)]).find(([i, j]) => !this.ocupado(i, j, 0.25) && this.aSenda(i, j) > 2.2);
+          if (!q) continue;
+          this.o = { x: q[0], z: q[1], g: 0 };
+          this.y = T2.at(q[0], q[1]);
           this.cil(0, 0, 0.08, -0.6, h + 0.15, MADERA2, { n: 6 });
           P3.push([this.o.x, this.y + h, this.o.z]);
         }
@@ -8245,6 +8258,8 @@ void main() {
     g.setAttribute("color", new THREE3.BufferAttribute(K, 3));
     return g;
   }
+  var CERCA = 26;
+  var NADA = new THREE3.Matrix4().makeScale(0, 0, 0);
   var Isla3D = class {
     constructor(escena2, isla2, calidad2, aniso, px) {
       this.g = new THREE3.Group();
@@ -8253,7 +8268,8 @@ void main() {
       this.u = { niv: { value: 0 }, t: { value: 0 }, pin: { value: pincel() }, nub: { value: 0.3 }, noche: { value: 0 }, den: { value: 4e-3 } };
       this.gira = [];
       this.cortes = [];
-      this.lod = [];
+      this.arb = [];
+      this.mats = [];
       escena2.add(this.g);
       this.lienzo = pintarSuelo(isla2, px);
       this.suelo(aniso);
@@ -8266,6 +8282,8 @@ void main() {
     // tipo: '' paredes y suelo; 'copa' árboles (se deshacen cerca de la cámara); 'hoja' matas y flores.
     mojar(mat2, tipo = "") {
       const copa = tipo === "copa", hoja = copa || tipo === "hoja", U = this.u;
+      mat2.defines = { FINO: 2 };
+      this.mats.push(mat2);
       mat2.onBeforeCompile = (s) => {
         Object.assign(s.uniforms, { uNiv: U.niv, uT: U.t, uPin: U.pin, uNub: U.nub });
         s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vPw; varying float vCo; uniform float uT;").replace("#include <project_vertex>", "#include <project_vertex>\n{ vec4 q = vec4(transformed,1.);\n#ifdef USE_INSTANCING\n q = instanceMatrix*q;\n#endif\n vPw = (modelMatrix*q).xyz; vCo = position.y; }");
@@ -8273,14 +8291,21 @@ void main() {
 #ifdef USE_INSTANCING_COLOR
  if (position.y < ${copa ? "2.7" : ".14"}) vColor.rgb = color;
 #endif`).replace("#include <begin_vertex>", `#include <begin_vertex>
-#ifdef USE_INSTANCING
+#if defined(USE_INSTANCING) && FINO > 0
  { vec3 wi = instanceMatrix[3].xyz; float h = max(0., position.y-${copa ? "1.6" : ".1"}); transformed.x += h*${copa ? ".022" : ".10"}*(sin(uT*1.7+wi.x*.31+wi.z*.17)+.6+.5*sin(uT*4.3+position.x*2.+wi.z)); transformed.y += h*${copa ? ".010" : ".02"}*sin(uT*2.9+position.x*3.+wi.x); }
 #endif`);
         s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vPw; varying float vCo; uniform float uNiv, uT, uNub; uniform sampler2D uPin;").replace("#include <color_fragment>", `#include <color_fragment>
+        #if FINO > 0
         ${hoja ? "vec2 uP = vPw.xz*.6+vPw.y;" : "vec3 nP = abs(normalize(cross(dFdx(vPw), dFdy(vPw)))); vec2 uP = nP.y > .6 ? vPw.xz : nP.x > nP.z ? vPw.zy : vPw.xy;"}
-        vec3 pi1 = texture2D(uPin, uP*.115).rgb, pi2 = texture2D(uPin, uP*.021+.37).rgb; float ce = exp(-distance(vPw, cameraPosition)*.022);
+        vec3 pi1 = texture2D(uPin, uP*.115).rgb, pi2 = texture2D(uPin, uP*.021+.37).rgb;
+        float ce = exp(-distance(vPw, cameraPosition)*.022);
         diffuseColor.rgb *= 1.+((pi1.r-.5)*.40+(pi1.b-.5)*.16)*ce${hoja ? "*.6" : ""}+(pi2.r-.5)*.16; diffuseColor.rgb *= mix(vec3(.88,.95,1.10), vec3(1.10,1.02,.88), pi2.g);
+        #else
+        diffuseColor.rgb *= vec3(.99,.985,.99);
+        #endif
+        #if FINO > 1
         float nb = texture2D(uPin, vPw.xz*.0023+vec2(uT*.0042, uT*.0013)).g; diffuseColor.rgb *= mix(vec3(1.), vec3(.62,.70,.86), smoothstep(.50,.66,nb)*(1.-smoothstep(.45,.8,uNub)));
+        #endif
         float moj = smoothstep(uNiv+.75, uNiv+.1, vPw.y); diffuseColor.rgb *= 1.-moj*.42; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.05,.2,.22), smoothstep(uNiv, uNiv-7., vPw.y)*.7);
         ${copa ? "if (vCo > 2.7) { float dc = smoothstep(1.8, 4.2, distance(vPw, cameraPosition)); if (dc < fract(52.9829189*fract(dot(floor(gl_FragCoord.xy), vec2(.06711056,.00583715))))) discard; }" : ""}`);
       };
@@ -8510,7 +8535,7 @@ void main() {
           let t = 74;
           do
             g.font = `800 ${t}px "Big Shoulders Stencil","Arial Narrow",sans-serif`;
-          while (g.measureText(c.nombre).width > W2 - 84 && (t -= 3) > 30);
+          while (g.measureText(c.nombre).width > W2 - 152 && (t -= 3) > 30);
           g.fillText(c.nombre, x + W2 / 2, y + H / 2 + t * 0.35);
         });
         tx.needsUpdate = true;
@@ -8561,7 +8586,9 @@ void main() {
         q.castShadow = true;
         this.g.add(q);
       }
-      const vis = "#include <common>\nuniform float noche, den; ", V3 = new THREE3.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE3.DoubleSide, uniforms: { noche: this.u.noche, den: this.u.den }, vertexShader: "varying vec2 u; varying vec3 w; void main(){ u=uv; vec4 p=modelMatrix*instanceMatrix*vec4(position,1.); w=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }", fragmentShader: vis + "varying vec2 u; varying vec3 w; void main(){ float d=distance(w,cameraPosition), c=max(step(abs(u.x-.5),.03),step(abs(u.y-.5),.045)); vec3 dia=mix(vec3(.10,.20,.27),vec3(.62,.78,.86),smoothstep(.2,1.,u.y+u.x*.4-.25)), no=mix(vec3(1.,.50,.16),vec3(1.,.82,.46),u.y)*2.; vec3 q=mix(dia,no,noche); q=mix(q,vec3(.16,.13,.12),c*.85); gl_FragColor=vec4(q,(mix(.50,.86,noche)+c*.3)*smoothstep(3.5,11.,d)*exp(-den*den*d*d*.6));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}" });
+      const vis = "#include <common>\nuniform float noche, den, niv, lupa; ";
+      this.lupa = { value: 1 };
+      const V3 = new THREE3.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE3.DoubleSide, uniforms: { noche: this.u.noche, den: this.u.den, niv: this.u.niv, lupa: this.lupa }, vertexShader: "varying vec2 u; varying vec3 w; void main(){ u=uv; vec4 p=modelMatrix*instanceMatrix*vec4(position,1.); w=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }", fragmentShader: vis + "varying vec2 u; varying vec3 w; void main(){ float d=distance(w,cameraPosition), v=d/lupa, c=max(step(abs(u.x-.5),.03),step(abs(u.y-.5),.045)); vec3 dia=mix(vec3(.10,.20,.27),vec3(.62,.78,.86),smoothstep(.2,1.,u.y+u.x*.4-.25)), no=mix(vec3(1.,.50,.16),vec3(1.,.82,.46),u.y)*2.; vec3 q=mix(dia,no,noche); q=mix(q,vec3(.16,.13,.12),c*.85); gl_FragColor=vec4(q,(mix(.34,.46,noche)*(1.-c)+c*.85)*smoothstep(3.5,13.,v)*smoothstep(niv-.05,niv+.05,w.y)*exp(-den*den*d*d*.6));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}" });
       const vi = new THREE3.InstancedMesh(new THREE3.PlaneGeometry(1, 1), V3, Math.max(1, I.vidrios.length)), o = new THREE3.Object3D();
       I.vidrios.forEach((v, i) => {
         o.position.set(v.x, v.y, v.z);
@@ -8577,7 +8604,7 @@ void main() {
       lg.setAttribute("position", new THREE3.Float32BufferAttribute(foco2.flatMap((q) => q.slice(0, 3)), 3));
       lg.setAttribute("r", new THREE3.Float32BufferAttribute(foco2.map((q) => q[3]), 1));
       this.esc = { value: 600 };
-      const la = new THREE3.Points(lg, new THREE3.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE3.AdditiveBlending, uniforms: { noche: this.u.noche, den: this.u.den, esc: this.esc, uT: this.u.t }, vertexShader: "uniform float noche,den,esc,uT; attribute float r; varying float a; void main(){ vec4 q=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*q; float d=max(-q.z,.1); a=noche*exp(-den*den*d*d*.5)*(.9+.1*sin(uT*3.+position.x*5.))*smoothstep(.4,1.6,d); gl_PointSize=clamp(r*2.3*esc/d,0.,300.); }", fragmentShader: "varying float a; void main(){ float d=length(gl_PointCoord-.5)*2.; float g=pow(max(0.,1.-d),2.4)*.5+smoothstep(.16,.06,d); gl_FragColor=vec4(vec3(1.,.70,.34)*g*a,1.); }" }));
+      const la = new THREE3.Points(lg, new THREE3.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE3.AdditiveBlending, uniforms: { noche: this.u.noche, den: this.u.den, esc: this.esc, uT: this.u.t, niv: this.u.niv }, vertexShader: "uniform float noche,den,esc,uT,niv; attribute float r; varying float a; void main(){ vec4 q=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*q; float d=max(-q.z,.1); a=noche*exp(-den*den*d*d*.5)*(.9+.1*sin(uT*3.+position.x*5.))*smoothstep(.4,1.6,d)*step(niv,position.y); gl_PointSize=clamp(r*2.3*esc/d,0.,300.); }", fragmentShader: "varying float a; void main(){ float d=length(gl_PointCoord-.5)*2.; float g=pow(max(0.,1.-d),2.4)*.5+smoothstep(.16,.06,d); gl_FragColor=vec4(vec3(1.,.70,.34)*g*a,1.); }" }));
       la.frustumCulled = false;
       la.renderOrder = 4;
       this.g.add(la);
@@ -8621,6 +8648,7 @@ void main() {
       }
       for (const l of Z.values()) {
         const m = this.instancias(g, l, f, op2.sombra ?? true, op2.mat);
+        m.lista = l;
         if (op2.lejos) {
           m.lejos = op2.lejos + m.boundingSphere.radius;
           m.fijo = op2.fijo;
@@ -8636,18 +8664,25 @@ void main() {
       for (const m of this.pasto) m.count = Math.round(m.total * k);
       for (const m of this.flores) m.count = Math.round(m.total * Math.min(1, k * 1.5));
       this.fino = calidad2 !== "baja";
+      this.tope = calidad2 === "alta" ? CERCA : 12;
+      this.ua = null;
+      const n = { alta: 2, media: 1, baja: 0 }[calidad2] ?? 1;
+      for (const m of this.mats) if (m.defines.FINO !== n) {
+        m.defines.FINO = n;
+        m.needsUpdate = true;
+      }
     }
     verde() {
       const { arboles, rocas, matas, terreno: T2 } = this.isla, R = makeRng(77), K = new THREE3.Color(), copa = this.mojar(new THREE3.MeshLambertMaterial({ vertexColors: true }), "copa"), hoja = this.mojar(new THREE3.MeshLambertMaterial({ vertexColors: true }), "hoja");
       const arbol = (v, cerca) => {
         const P3 = [], r = makeRng(v * 31 + 5), inc = 0.26 + v * 0.08;
-        for (let i = 0; i < 4; i++) P3.push(tenir(cil(0.2 - i * 0.035, 0.26 - i * 0.035, 1.35, 6, 7031866, i * i * inc * 0.3 + 0.05, 0.55 + i * 1.15, 0, 0, 0, -inc * i * 0.42), (y, ny, q) => {
+        for (let i = 0; i < (cerca ? 4 : 3); i++) P3.push(tenir(cil(0.2 - i * 0.035, 0.26 - i * 0.035, 1.35, 6, 7031866, i * i * inc * 0.3 + 0.05, 0.55 + i * 1.15, 0, 0, 0, -inc * i * 0.42), (y, ny, q) => {
           const k = 0.75 + q / 3 % 3 * 0.16;
           return [0.2 * k, 0.13 * k, 0.1 * k];
         }));
         for (let i = 0; i < 6 + v; i++) {
           const t = i / (5 + v), s = lerp(1.35, 0.62, t) * r.range(0.9, 1.15);
-          P3.push(follaje(makeRng(v * 9 + i), 0.5 + t * 3.7, 3.7 + r.range(-0.25, 0.5) + t * 0.75, r.range(-0.55, 0.55), s * 1.2, s * 0.66, s, cerca ? 1 : 0, cerca ? 30 : 7, 0.92 + i % 3 * 0.09, 0.9));
+          P3.push(follaje(makeRng(v * 9 + i), 0.5 + t * 3.7, 3.7 + r.range(-0.25, 0.5) + t * 0.75, r.range(-0.55, 0.55), s * 1.2, s * 0.66, s, cerca ? 1 : 0, cerca ? 26 : 4, 0.92 + i % 3 * 0.09, 0.9));
         }
         return juntar(P3);
       };
@@ -8661,8 +8696,16 @@ void main() {
           o.rotation.y = a.g;
           o.scale.setScalar(a.s);
           im.setColorAt(i, tono(a));
-        }, op2 = { mat: copa, lado: 100 }, A2 = this.porZonas(arbol(v, true), l, f, op2), B = this.porZonas(arbol(v, false), l, f, op2);
-        A2.forEach((m, i) => this.lod.push([m, B[i]]));
+        }, A2 = this.instancias(arbol(v, true), l.slice(0, CERCA), f, true, copa), Q3 = [];
+        A2.count = 0;
+        A2.frustumCulled = false;
+        for (const m of this.porZonas(arbol(v, false), l, f, { mat: copa, lado: 100 })) m.lista.forEach((a, i) => {
+          const q = { x: a.x, z: a.z, m, i, mat: new THREE3.Matrix4(), col: new THREE3.Color(), si: false };
+          m.getMatrixAt(i, q.mat);
+          m.getColorAt(i, q.col);
+          Q3.push(q);
+        });
+        this.arb.push([A2, Q3]);
       }
       [0, 1, 2].forEach((v) => {
         const b = [[0.25, 0.235, 0.3], [0.2, 0.18, 0.25], [0.32, 0.29, 0.31]][v], g = tenir(plano(pintar(deformar(new THREE3.IcosahedronGeometry(1, 1), (p) => {
@@ -8773,17 +8816,45 @@ void main() {
         this.u.den.value = cielo2.niebla.density;
       }
       const hc = Math.max(0, sobre2 - 20);
-      for (const [a, b] of this.lod) {
-        const s = a.boundingSphere, c = this.fino && !liviano && hyp(s.center.x - cam2.x, s.center.z - cam2.z) * k + hc < 34 + s.radius;
-        a.visible = c;
-        b.visible = !c;
-      }
+      this.arboleda(camara2, this.fino && !liviano ? Math.max(0, (this.tope > 12 ? 36 : 24) - hc) : 0, k);
       for (const m of this.gira) m.rotation.z = t * m.vel;
       if (this.hazM) {
         this.hazM.rotation.y = t * 0.55;
       }
       this.luces.material.opacity = 0.35 + 0.65 * (Math.sin(t * 2.6) > 0.2 ? 1 : 0);
       for (const m of this.cortes) m.visible = hyp(m.boundingSphere.center.x - cam2.x, m.boundingSphere.center.z - cam2.z) * k + (m.fijo ? hc * 2 : 0) < m.lejos + (m.fijo ? 0 : mas);
+    }
+    // Los árboles cercanos se dibujan enteros y los demás en versión simple. Se elige árbol por árbol, cada tanto.
+    arboleda(cam2, r, k) {
+      const c = cam2.position, e = cam2.matrixWorld.elements, u = this.ua;
+      if (u && hyp(u.x - c.x, u.z - c.z) < 1.5 && u.r === r && Math.abs(u.k - k) < 0.04 && (k > 0.9 || hyp(u.fx - e[8], u.fz - e[10]) < 0.05)) return;
+      this.ua = { x: c.x, z: c.z, r, k, fx: e[8], fz: e[10] };
+      for (const [A2, Q3] of this.arb) {
+        let L = [];
+        if (r) for (const q of Q3) {
+          const dx = q.x - c.x, dz = q.z - c.z, d = hyp(dx, dz);
+          q.d = d;
+          if (d < r || d * k < r && -(dx * e[8] + dz * e[10]) > d * 0.9) L.push(q);
+        }
+        if (L.length > this.tope) {
+          L.sort((a, b) => a.d - b.d);
+          L.length = this.tope;
+        }
+        const S2 = new Set(L);
+        for (const q of Q3) if (q.si !== S2.has(q)) {
+          q.si = !q.si;
+          q.m.setMatrixAt(q.i, q.si ? NADA : q.mat);
+          q.m.instanceMatrix.needsUpdate = true;
+        }
+        L.forEach((q, i) => {
+          A2.setMatrixAt(i, q.mat);
+          A2.setColorAt(i, q.col);
+        });
+        A2.count = L.length;
+        A2.visible = L.length > 0;
+        A2.instanceMatrix.needsUpdate = true;
+        if (A2.instanceColor) A2.instanceColor.needsUpdate = true;
+      }
     }
     quitar() {
       this.escena.remove(this.g);
@@ -8815,9 +8886,9 @@ void main() {
   // src/vista/cielo.js
   var CLIMAS = [
     // cenit, horizonte, sol, sombra del cielo, suelo, mar hondo, mar playo, densidad, fuerza del sol, nubes, altura del sol
-    { cen: 1800365, hor: 16767148, sol: 16770228, amb: 10931696, tie: 13212252, hon: 674914, pla: 3392686, den: 31e-4, luz: 3.3, nub: 0.3, alt: 0.66 },
-    { cen: 3565978, hor: 16755828, sol: 16760188, amb: 10730466, tie: 11828821, hon: 1000024, pla: 3713180, den: 41e-4, luz: 3.2, nub: 0.52, alt: 0.45 },
-    { cen: 2305106, hor: 14248540, sol: 16747090, amb: 8687812, tie: 6967906, hon: 1455951, pla: 3899536, den: 56e-4, luz: 2.1, nub: 0.86, alt: 0.29 }
+    { cen: 1800365, hor: 16767148, sol: 16770228, amb: 10931696, tie: 13212252, hon: 674914, pla: 3392686, den: 28e-4, luz: 3.3, nub: 0.3, alt: 0.66 },
+    { cen: 3565978, hor: 16755828, sol: 16760188, amb: 10730466, tie: 11828821, hon: 1000024, pla: 3713180, den: 35e-4, luz: 3.2, nub: 0.52, alt: 0.45 },
+    { cen: 2305106, hor: 14248540, sol: 16747090, amb: 8687812, tie: 6967906, hon: 1455951, pla: 3899536, den: 35e-4, luz: 2.5, nub: 0.86, alt: 0.29 }
   ];
   var Cielo = class {
     constructor(escena2) {
@@ -8935,7 +9006,7 @@ void main() {
       this.rayo = Math.max(0, this.rayo - dt * 2.7);
       this.u.rayo.value = this.rayo * 0.8;
       this.sol.intensity = lerp(A2.luz, B.luz, u);
-      this.hemi.intensity = lerp(1.7, 1.75, k) + this.rayo * 2.4;
+      this.hemi.intensity = lerp(1.7, 2.3, k) + this.rayo * 2.4;
       this.domo.position.copy(cam2.position);
       const R = this.ram;
       R.visible = this.rayo > 0.42 && (this.rayo > 0.8 || Math.sin(t * 70) > -0.2);
@@ -9079,7 +9150,7 @@ void main() {
         if (i === 7) faro.push(x0, h, z0);
         void R;
       });
-      const mat2 = this.mat = new THREE5.ShaderMaterial({ side: THREE5.DoubleSide, uniforms: this.u = { hor: { value: new THREE5.Color() }, sol: { value: new THREE5.Color() }, amb: { value: new THREE5.Color() }, niv: { value: 0 }, sec: { value: 0 } }, vertexShader: "attribute vec3 color; attribute float luz; attribute float bru; varying vec3 c,w; varying float l,b; void main(){ c=color; l=luz; b=bru; vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }", fragmentShader: `uniform vec3 hor,sol,amb; uniform float niv,sec; varying vec3 c,w; varying float l,b; ${TINTE} void main(){ vec3 d=normalize(w-cameraPosition); vec3 q=c*(amb*.62+sol*l*1.25); float f=mix(b,1.,(1.-smoothstep(0.,60.*b+6.,w.y-niv))*.75*smoothstep(.1,.5,b)); f=mix(f,1.,sec*.45); gl_FragColor=vec4(mix(q,tinte(hor,d),f),1.);
+      const mat2 = this.mat = new THREE5.ShaderMaterial({ side: THREE5.DoubleSide, uniforms: this.u = { hor: { value: new THREE5.Color() }, sol: { value: new THREE5.Color() }, amb: { value: new THREE5.Color() }, niv: { value: 0 }, sec: { value: 0 }, den: { value: 0 } }, vertexShader: "attribute vec3 color; attribute float luz; attribute float bru; varying vec3 c,w; varying float l,b; void main(){ c=color; l=luz; b=bru; vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }", fragmentShader: `uniform vec3 hor,sol,amb; uniform float niv,sec,den; varying vec3 c,w; varying float l,b; ${TINTE} void main(){ vec3 d=normalize(w-cameraPosition); vec3 q=c*(amb*.62+sol*l*1.25); float f=mix(b,1.,(1.-smoothstep(0.,60.*b+6.,w.y-niv))*.75*smoothstep(.1,.5,b)); f=mix(f,1.,sec*.45); float D=distance(w,cameraPosition); f=max(f,step(b,.3)*.84*(1.-exp(-den*den*D*D))); gl_FragColor=vec4(mix(q,tinte(hor,d),f),1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }` });
@@ -9119,6 +9190,7 @@ void main() {
       u.amb.value.copy(cielo2.hemi.color);
       u.niv.value = nivel;
       u.sec.value = smooth(0.6, 1, cielo2.k);
+      u.den.value = cielo2.niebla.density;
       const a = 0.55 + t * 35e-4;
       this.barco.position.set(Math.cos(a) * 610, nivel - 1.2 + Math.sin(t * 0.5) * 0.4, Math.sin(a) * 610);
       this.barco.rotation.set(Math.sin(t * 0.4) * 0.015, -a - Math.PI / 2, 0);
@@ -10232,7 +10304,7 @@ void main() {
       this.on = true;
       this.ctx = null;
       this.oido = { x: 0, y: 0, z: 0, yaw: 0 };
-      this.nVoces = 0;
+      this.rec = {};
     }
     arrancar() {
       if (this.ctx) {
@@ -10282,6 +10354,16 @@ void main() {
       this.sala = c.createGain();
       this.sala.gain.value = 0.2;
       this.sala.connect(sala).connect(this.sal);
+    }
+    // En pausa se congela el reloj del audio: lo que estaba sonando sigue donde quedó.
+    pausa(si) {
+      this.quieto = si;
+      if (!this.ctx) return;
+      if (si) this.ctx.suspend?.();
+      else this.ctx.resume?.();
+    }
+    calla(n) {
+      if (n && this.ctx) n.gain.setTargetAtTime(0, this.ctx.currentTime, 0.012);
     }
     prender(v) {
       this.on = v;
@@ -10457,10 +10539,10 @@ void main() {
     }
     // q: { k, id, vieja, mano }. Sin p es lo propio; con p, un rival cercano: se oye solo el gesto.
     toma(q, p = null) {
-      if (!this.ctx || !this.on) return;
+      if (!this.ctx || !this.on || !p && q.k !== "arma" && this.prox - this.ctx.currentTime > 0.35) return;
       const s = this.manos(p, 14);
       if (!s) return;
-      const ahora = this.ctx.currentTime, t0 = p ? 0 : Math.max(0, (this.prox || 0) - ahora), M3 = (f, t, g = 0.14, dur = 0.08) => this.metal(s, { f, g, dur, t0: t0 + t });
+      const ahora = this.ctx.currentTime, t0 = p ? 0 : clamp((this.prox || 0) - ahora, 0, 0.35), M3 = (f, t, g = 0.14, dur = 0.08) => this.metal(s, { f, g, dur, t0: t0 + t });
       let dura = 0.08;
       if (q.k === "arma") {
         const d = ARMAS[q.id];
@@ -10543,18 +10625,21 @@ void main() {
     // Pasar de un arma a otra: tela, golpe de la correa y el gesto del arma, más corto.
     saca(id) {
       if (!this.ctx || !this.on) return;
-      const s = this.manos();
+      this.cortar();
+      this.calla(this.sac);
+      const s = this.sac = this.manos();
       this.soplo(s, { f: 600, f2: 2600, dur: 0.12, g: 0.18 });
       this.bulto(s, { f: 200, g: 0.2, t0: 0.07, dur: 0.07 });
       this.gesto(s, ARMAS[id].clase, { t0: 0.08, g: 0.75, k: 0.62 });
     }
     // Recarga en tres tiempos, repartida en lo que tarda cada arma. Si se corta, cortar() la calla.
-    recarga(id, p = null) {
+    recarga(id, p = null, de = 0) {
       if (!this.ctx || !this.on) return;
+      this.cortar(de);
       const s = this.manos(p, 18);
       if (!s) return;
+      this.rec[de] = s;
       const d = ARMAS[id], T2 = d.recarga, c = d.clase, M3 = (f, t, g = 0.18, dur = 0.09) => this.metal(s, { f, t0: t, g, dur });
-      if (!p) this.rec = s;
       if (c === "ametralladora") {
         M3(700, T2 * 0.06, 0.2);
         this.golpe(s, { f: 900, f2: 1900, tipo: "bandpass", dur: 0.16, g: 0.3, t0: T2 * 0.08 });
@@ -10574,11 +10659,16 @@ void main() {
       }
       this.gesto(s, c, { t0: T2 * 0.8, g: 0.8, k: Math.min(1, T2 * 0.2 / 0.42) });
     }
-    cortar() {
-      if (this.rec && this.ctx) {
-        this.rec.gain.setTargetAtTime(0, this.ctx.currentTime, 0.012);
-        this.rec = null;
-      }
+    cortar(de = 0) {
+      this.calla(this.rec[de]);
+      delete this.rec[de];
+    }
+    silencio() {
+      for (const k in this.rec) this.cortar(k);
+      this.calla(this.sac);
+      this.sac = null;
+      this.lluvia(0);
+      this.motores([]);
     }
     tiro(w, p, mio) {
       if (!this.ctx || !this.on) return;
@@ -10689,7 +10779,7 @@ void main() {
       });
     }
     hacer(q, p, mio) {
-      if (!this.ctx || !this.on) return;
+      if (!this.ctx || !this.on || this.quieto) return;
       const A2 = { pisa: 26, agua: 34, remo: 40, explota: 170, gaviota: 130, sale: 120, chapuzon: 60, salta: 16, clava: 60, choca: 90, chapa: 60, arranca: 40, arrolla: 60, hunde: 60, rebota: 40, cura: 16, cae: 24 }[q], l = mio || !p ? { g: 1, pan: 0, d: 0 } : this.lugar(p, A2 || 60);
       if (!l) return;
       const s = this.nodo(l.g, l.pan), G2 = (o) => this.golpe(s, o), T2 = (o) => this.tono(s, o);
@@ -11205,11 +11295,12 @@ void main() {
     carta();
   }
   function limpiar() {
+    son.pausa(false);
     botin?.quitar();
     gente?.quitar();
     efec?.quitar();
     naves?.quitar();
-    son.motores([]);
+    son.silencio();
     botin = gente = efec = naves = null;
     P2 = yo = null;
   }
@@ -11460,6 +11551,7 @@ void main() {
     if (modo !== "juego" || fuera || editando) return;
     verMapa(false);
     $("pausa").hidden = !si;
+    son.pausa(si);
     if (si) {
       panel(true);
       document.exitPointerLock?.();
@@ -11855,7 +11947,7 @@ void main() {
       cam.position.set(a.x + D2.x * 0.3, P2.ojos(a) + 0.06, a.z + D2.z * 0.3);
     } else {
       const F = P2.fisica, rx = Math.cos(yaw), rz = -Math.sin(yaw), tope = (o, x, y, z, m) => {
-        const t = F.rayo(o.x, o.y, o.z, x, y, z, m), q2 = nave || a.fuera ? null : P2.garage.tocar(o.x, o.y, o.z, x, y, z, t, null, true);
+        const t0 = F.rayo(o.x, o.y, o.z, x, y, z, m), t = Math.min(t0, P2.isla.estorbos.rayo(o.x, o.y, o.z, x, y, z, t0)), q2 = nave || a.fuera ? null : P2.garage.tocar(o.x, o.y, o.z, x, y, z, t, null, true);
         return (q2 ? q2.t : t) - 0.25;
       }, hueco = (s2) => clamp(tope(ulCam, rx * s2, 0, rz * s2, lado + 0.25), 0, lado), dR = hueco(1), dL = hueco(-1);
       if (cam.izq ? dR >= lado * 0.95 : dR < 0.35 && dL > dR + 0.2) cam.izq = !cam.izq;
@@ -11964,6 +12056,7 @@ void main() {
           if (e.p) efec.impacto({ x: e.p[0], y: e.p[1], z: e.p[2], que: "gente" });
           break;
         case "sale":
+          son.cortar(e.a === yo ? 0 : 1 + P2.gente.indexOf(e.a));
           gente.de(e.a).tf = tSeg;
           tab.diario(P2, e);
           son.hacer("sale", lugarDe(e.a));
@@ -12125,7 +12218,7 @@ void main() {
           }
           break;
         case "recarga":
-          son.recarga(P2.arma(e.a).id, mio ? null : lugarDe(e.a));
+          son.recarga(P2.arma(e.a).id, mio ? null : lugarDe(e.a), mio ? 0 : 1 + P2.gente.indexOf(e.a));
           break;
         case "salta":
         case "cae":
@@ -12325,9 +12418,10 @@ void main() {
       tab.poner("sDatos", `${Math.max(0, Math.ceil(sigue.vida))} de vida · ${sigue.bajas} ${sigue.bajas === 1 ? "baja" : "bajas"} · ${ARMAS[P2.arma(sigue).id].nombre}`);
     }
     sucesos();
-    if (yo) {
-      if (sucesos.r > 0.12 && yo.tRec <= 0) son.cortar();
-      sucesos.r = yo.fuera ? 0 : yo.tRec;
+    for (const k in son.rec) {
+      const a = +k ? P2.gente[k - 1] : yo, r = son.rec[k];
+      if (!a || a.fuera || a.tRec <= 0 && r.falta > 0.12) son.cortar(k);
+      else r.falta = a.tRec;
     }
     if (fuera && !finMostrado) {
       fuera += dt;
@@ -12367,6 +12461,7 @@ void main() {
       mar.u.den.value = cielo.niebla.density;
     }
     mar.nivel(niv + Math.sin(tSeg * 0.8) * 0.04, cam.position);
+    isla3d.lupa.value = Math.max(1, 0.7265 / Math.tan(cam.fov * Math.PI / 360));
     isla3d.esc.value = innerHeight * rend.getPixelRatio() / 2 / Math.tan(cam.fov * Math.PI / 360);
     isla3d.paso(tSeg, niv, cam, !P2 && op.calidad !== "alta", cielo);
     {

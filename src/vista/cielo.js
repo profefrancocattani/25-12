@@ -6,9 +6,9 @@ import { RUIDO, TINTE, RUMBO } from './aire.js';
 import { punto } from './isla3d.js';
 
 const CLIMAS = [ // cenit, horizonte, sol, sombra del cielo, suelo, mar hondo, mar playo, densidad, fuerza del sol, nubes, altura del sol
-  { cen: 0x1b78ad, hor: 0xffd8ac, sol: 0xffe4b4, amb: 0xa6cdf0, tie: 0xc99a5c, hon: 0x0a4c62, pla: 0x33c4ae, den: 0.0031, luz: 3.3, nub: 0.3, alt: 0.66 },
-  { cen: 0x36699a, hor: 0xffac74, sol: 0xffbd7c, amb: 0xa3bbe2, tie: 0xb47e55, hon: 0x0f4258, pla: 0x38a89c, den: 0.0041, luz: 3.2, nub: 0.52, alt: 0.45 },
-  { cen: 0x232c52, hor: 0xd96a5c, sol: 0xff8a52, amb: 0x8490c4, tie: 0x6a5262, hon: 0x16374f, pla: 0x3b8090, den: 0.0056, luz: 2.1, nub: 0.86, alt: 0.29 },
+  { cen: 0x1b78ad, hor: 0xffd8ac, sol: 0xffe4b4, amb: 0xa6cdf0, tie: 0xc99a5c, hon: 0x0a4c62, pla: 0x33c4ae, den: 0.0028, luz: 3.3, nub: 0.3, alt: 0.66 },
+  { cen: 0x36699a, hor: 0xffac74, sol: 0xffbd7c, amb: 0xa3bbe2, tie: 0xb47e55, hon: 0x0f4258, pla: 0x38a89c, den: 0.0035, luz: 3.2, nub: 0.52, alt: 0.45 },
+  { cen: 0x232c52, hor: 0xd96a5c, sol: 0xff8a52, amb: 0x8490c4, tie: 0x6a5262, hon: 0x16374f, pla: 0x3b8090, den: 0.0035, luz: 2.5, nub: 0.86, alt: 0.29 },
 ];
 
 export class Cielo {
@@ -50,7 +50,7 @@ export class Cielo {
     this.dirSol.set(RUMBO[0] * co, Math.sin(al), RUMBO[1] * co).normalize(); mix(this.u.cen.value, 'cen'); mix(this.u.hor.value, 'hor'); mix(this.u.sol.value, 'sol'); mix(this.sol.color, 'sol'); mix(this.hemi.color, 'amb'); mix(this.hemi.groundColor, 'tie'); this.bruma.copy(this.u.hor.value).lerp(this.u.cen.value, 0.22);
     this.niebla.color.copy(this.bruma).convertSRGBToLinear(); // Three.js pasa este color ya convertido para pantalla: se compensa acá
     this.niebla.density = lerp(A.den, B.den, u); this.u.nub.value = lerp(A.nub, B.nub, u); this.u.t.value = t;
-    this.rayo = Math.max(0, this.rayo - dt * 2.7); this.u.rayo.value = this.rayo * 0.8; this.sol.intensity = lerp(A.luz, B.luz, u); this.hemi.intensity = lerp(1.7, 1.75, k) + this.rayo * 2.4; this.domo.position.copy(cam.position);
+    this.rayo = Math.max(0, this.rayo - dt * 2.7); this.u.rayo.value = this.rayo * 0.8; this.sol.intensity = lerp(A.luz, B.luz, u); this.hemi.intensity = lerp(1.7, 2.3, k) + this.rayo * 2.4; this.domo.position.copy(cam.position);
     const R = this.ram; R.visible = this.rayo > 0.42 && (this.rayo > 0.8 || Math.sin(t * 70) > -0.2); if (R.visible) R.position.set(cam.position.x + (R.userData.x || 0), 10, cam.position.z + (R.userData.z || 0));
     if ((this.tVe -= dt) < 0) { this.tVe = 0.12; const p = cam.position, D = this.dirSol; this.libre = !fisica || fisica.rayo(p.x, p.y, p.z, D.x, D.y, D.z, 160) >= 159 ? 1 : 0; } this.ve = lerp(this.ve, this.libre ?? 1, Math.min(1, dt * 7)); this.brillo.position.copy(cam.position).addScaledVector(this.dirSol, 500); this.brillo.material.color.copy(this.sol.color); this.brillo.material.opacity = 0.26 * this.ve * (1 - smooth(0.5, 0.95, this.u.nub.value) * 0.55);
     const s = this.r * 2 / this.sol.shadow.mapSize.x * 4, x = Math.round(foco.x / s) * s, z = Math.round(foco.z / s) * s; this.sol.target.position.set(x, foco.y, z); this.sol.position.set(x + this.dirSol.x * this.lej, foco.y + this.dirSol.y * this.lej, z + this.dirSol.z * this.lej);

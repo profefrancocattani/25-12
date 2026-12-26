@@ -43,6 +43,8 @@ export class Isla {
     for (const o of obras) { this.o = o; this.y = this.terreno.at(o.x, o.z); this[o.t](o); }
     this.naturaleza(); this.senales();
     this.fisica = new Fisica(this.terreno, this.cajas.filter(c => c.solido !== false), this.cils);
+    // Postigos, macetas y aleros no frenan a la gente, pero la cámara los esquiva.
+    const M = 0.12; this.estorbos = new Fisica(this.terreno, this.adorno.map(c => ({ x0: c.x0 - M, x1: c.x1 + M, y0: c.y0 - M, y1: c.y1 + M, z0: c.z0 - M, z1: c.z1 + M })), []);
     this.rutas = new Rutas(this.terreno, this.fisica);
     this.loot = this.loot.filter(l => l.libre || this.rutas.cerca(Math.floor(l.x + HALF), Math.floor(l.z + HALF)) >= 0);
   }
@@ -108,7 +110,7 @@ export class Isla {
     const s = Math.sign(en) || 1, x = (o.a + o.b) / 2, X = eje === 'x', [wx, wz] = X ? this.mundo(x, en) : this.mundo(en, x); this.vidrios.push({ x: wx, y: this.y + (o.y0 + o.y1) / 2, z: wz, w: o.b - o.a, h: o.y1 - o.y0, eje: (this.o.g % 2 === 0) === X ? 'x' : 'z' }); if (!this.post) return;
     const p = (a, b, y0, y1, f0, f1, c) => { const u = en + s * (e / 2 + f0), v = en + s * (e / 2 + f1); X ? this.ador(a, b, y0, y1, Math.min(u, v), Math.max(u, v), c) : this.ador(Math.min(u, v), Math.max(u, v), y0, y1, a, b, c); }, L = 0.46;
     for (const [a, b] of [[o.a - 0.1 - L, o.a - 0.1], [o.b + 0.1, o.b + 0.1 + L]]) { p(a, b, o.y0 - 0.06, o.y1 + 0.06, 0, 0.06, this.post); for (const y of [o.y0 + 0.12, (o.y0 + o.y1) / 2, o.y1 - 0.12]) p(a + 0.06, b - 0.06, y - 0.05, y + 0.05, 0.06, 0.09, this.post2); }
-    if (this.suerte(en * 3 + x) < 0.6) { p(o.a - 0.05, o.b + 0.05, o.y0 - 0.32, o.y0 - 0.1, 0.02, 0.32, MADERA2); const n = 5; for (let i = 0; i < n; i++) { const q = o.a + 0.12 + i * (o.b - o.a - 0.24) / (n - 1), k = this.suerte(i * 7 + en + x), [fx, fz] = X ? this.mundo(q, en + s * (e / 2 + 0.17)) : this.mundo(en + s * (e / 2 + 0.17), q); this.adornos.push({ t: 'flor', x: fx, y: this.y + o.y0 - 0.02 + k * 0.06, z: fz, giro: 0, c: [0xe8436a, 0xffd23e, 0xfff6e6, 0x8a5bc8, 0xff7a35][Math.floor(k * 5)] }); } }
+    if (this.suerte(en * 3 + x) < 0.6) { p(o.a - 0.05, o.b + 0.05, o.y0 - 0.32, o.y0 - 0.1, 0.02, 0.32, MADERA2); const n = 5; for (let i = 0; i < n; i++) { const q = o.a + 0.12 + i * (o.b - o.a - 0.24) / (n - 1), k = this.suerte(i * 7 + en + x), [fx, fz] = X ? this.mundo(q, en + s * (e / 2 + 0.17)) : this.mundo(en + s * (e / 2 + 0.17), q); this.adornos.push({ t: 'flor', x: fx, y: this.y + o.y0 - 0.13 + k * 0.05, z: fz, giro: 0, c: [0xe8436a, 0xffd23e, 0xfff6e6, 0x8a5bc8, 0xff7a35][Math.floor(k * 5)] }); } }
   }
   esquinas(w, d, h, c) { for (const a of [-1, 1]) for (const b of [-1, 1]) this.ador(a * w / 2 + (a > 0 ? -0.1 : -0.17), a * w / 2 + (a > 0 ? 0.17 : 0.1), 0.12, h, b * d / 2 + (b > 0 ? -0.1 : -0.17), b * d / 2 + (b > 0 ? 0.17 : 0.1), c); }
   faroles(lx, lz, s = 1) { this.ador(lx - 0.05, lx + 0.05, 2.5, 2.56, Math.min(lz, lz + s * 0.3), Math.max(lz, lz + s * 0.3), HIERRO); this.ador(lx - 0.13, lx + 0.13, 2.42, 2.5, lz + s * 0.2 - 0.13, lz + s * 0.2 + 0.13, HIERRO); this.luz(lx, 2.32, lz + s * 0.2, 0.8); }
@@ -266,14 +268,15 @@ export class Isla {
   }
 
   // ---------- Carteles y guirnaldas (después de la vegetación, para no moverla) ----------
+  aSenda(x, z) { let m = 99; for (const q of SENDAS) { const [a, b] = [q[0], q[1]].map(id => LUGARES.find(l => l.id === id)), dx = b.x - a.x, dz = b.z - a.z, t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz), 0, 1); m = Math.min(m, hyp(x - a.x - dx * t, z - a.z - dz * t)); } return m; }
   senales() {
     const T = this.terreno; for (const l of LUGARES) {
-      const s = SENDAS.find(q => q.includes(l.id)), o = LUGARES.find(q => q.id === (s[0] === l.id ? s[1] : s[0])), D = hyp(o.x - l.x, o.z - l.z), dx = (o.x - l.x) / D, dz = (o.z - l.z) / D, X = Math.abs(dz) > Math.abs(dx); // el cartel cruza el camino
-      for (let k = 0; k < 24; k++) { const r = l.r * 0.95 + Math.floor(k / 2) * 1.6, e = k % 2 ? 3.4 : -3.4, x = l.x + dx * r - dz * e, z = l.z + dz * r + dx * e, y = T.at(x, z); if (y < 1.1 || T.pend(x, z) > 0.5 || this.ocupado(x, z, 2.1)) continue;
-        this.o = { x, z, g: X ? 0 : 1 }; this.y = y; for (const q of [-1.35, 1.35]) this.caja(q - 0.09, q + 0.09, -0.8, 2.5, -0.09, 0.09, MADERA2); this.caja(-1.75, 1.75, 1.35, 2.2, -0.05, 0.05, MADERA); this.carteles.push({ x, y: y + 1.775, z, giro: X ? 0 : Math.PI / 2, nombre: l.nombre }); break; }
+      const S = SENDAS.filter(q => q.includes(l.id)), n = S.length * 24; // si el primer camino no da lugar, prueba con los otros
+      for (let i = 0; i < n * 2; i++) { const k = i % 24, s = S[Math.floor(i / 24) % S.length], o = LUGARES.find(q => q.id === (s[0] === l.id ? s[1] : s[0])), D = hyp(o.x - l.x, o.z - l.z), dx = (o.x - l.x) / D, dz = (o.z - l.z) / D, X = Math.abs(dz) > Math.abs(dx); /* el cartel cruza el camino */ const r = l.r * (i < n ? 0.95 : 0.6) + Math.floor(k / 2) * 1.6, e = (k % 2 ? 1 : -1) * (i < n ? 3.4 : 5.2), x = l.x + dx * r - dz * e, z = l.z + dz * r + dx * e, y = T.at(x, z); if (y < 1.1 || T.pend(x, z) > 0.5 || this.ocupado(x, z, 2.8)) continue;
+        this.o = { x, z, g: X ? 0 : 1 }; this.y = y; for (const q of [-1.35, 1.35]) this.caja(q - 0.09, q + 0.09, Math.min(0, (X ? T.at(x + q, z) : T.at(x, z + q)) - y, (X ? T.at(x - q, z) : T.at(x, z - q)) - y) - 0.6, 2.5, -0.09, 0.09, MADERA2); this.caja(-1.75, 1.75, 1.35, 2.2, -0.05, 0.05, MADERA); this.carteles.push({ x, y: y + 1.775, z, giro: X ? 0 : Math.PI / 2, nombre: l.nombre }); break; }
     }
     for (const [id, cx, cz, w, d, h, eje] of [['chapas', -1, 0, 6.4, 5.4, 4.5, 4.7], ['campamento', 0, 0, 5.2, 5.2, 3.6, 0]]) {
-      const l = LUGARES.find(q => q.id === id), x = l.x + cx, z = l.z + cz, P = []; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { this.o = { x: x + a * w, z: z + b * d, g: 0 }; this.y = T.at(this.o.x, this.o.z); if (this.ocupado(this.o.x, this.o.z, 0.25)) continue; this.cil(0, 0, 0.08, -0.6, h + 0.15, MADERA2, { n: 6 }); P.push([this.o.x, this.y + h, this.o.z]); }
+      const l = LUGARES.find(q => q.id === id), x = l.x + cx, z = l.z + cz, P = []; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const q = [[0, 0], [1.6, 0], [0, 1.6], [1.6, 1.6], [2.6, 0], [0, 2.6]].map(([i, j]) => [x + a * (w + i), z + b * (d + j)]).find(([i, j]) => !this.ocupado(i, j, 0.25) && this.aSenda(i, j) > 2.2); if (!q) continue; /* los postes dejan libre el camino */ this.o = { x: q[0], z: q[1], g: 0 }; this.y = T.at(q[0], q[1]); this.cil(0, 0, 0.08, -0.6, h + 0.15, MADERA2, { n: 6 }); P.push([this.o.x, this.y + h, this.o.z]); }
       for (let i = 0; i < P.length; i++) { this.guirnaldas.push([P[i], P[(i + 1) % P.length]]); if (eje) this.guirnaldas.push([P[i], [x, T.at(x, z) + eje, z]]); }
     }
   }
