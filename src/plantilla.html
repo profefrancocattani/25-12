@@ -20,7 +20,10 @@
     <div id="col"><dl id="datos">
       <div id="marea"><dt id="mTexto">El agua sube en</dt><dd id="mReloj">0:48</dd></div>
       <div id="fSubi" class="no"><dt>Subí a más de</dt><dd id="mAlto">10 m</dd></div>
-      <div><dt id="tVivos">Quedan</dt><dd id="vivos">20</dd></div>
+      <div id="fVivos"><dt id="tVivos">Quedan</dt><dd id="vivos">20</dd></div>
+      <div id="fB0" class="no ban"><dt><i></i><span id="tB0">Faroleros</span></dt><dd id="nB0">20</dd></div>
+      <div id="fB1" class="no ban"><dt><i></i><span id="tB1">Estibadores</span></dt><dd id="nB1">20</dd></div>
+      <div id="fPue" class="no"><dt>Puestos</dt><dd id="pips"><i></i><i></i><i></i></dd></div>
       <div id="fNave" class="no"><dt id="nNave">Catanga</dt><dd id="vNave">100 %</dd></div>
       <div id="fBajas" class="no"><dt>Tus bajas</dt><dd id="bajas">0</dd></div>
     </dl>
@@ -50,13 +53,18 @@
 </div>
 <div id="acomodar" hidden><p>Arrastrá cada botón hasta donde te quede cómodo.</p><div><span>Tamaño</span><button data-a="menos" aria-label="Más chicos">−</button><button data-a="mas" aria-label="Más grandes">+</button><button data-a="base">Como venían</button><button data-a="listo" class="p">Listo</button></div></div>
 
-<div id="mapa" hidden><div><canvas id="mapaC" width="1200" height="1200"></canvas><p>Rayado: lo que se inunda en la próxima subida. Cruz: la cumbre, último lugar seco. Celeste: vehículos libres (cuadrado, auto; círculo, moto; gota, bote).</p><button id="mapaX">Cerrar mapa</button></div></div>
+<div id="mapa" hidden><div><canvas id="mapaC" width="1200" height="1200"></canvas><p>Rayado: lo que se inunda en la próxima subida. Cruz: la cumbre, último lugar seco. Celeste: vehículos libres (cuadrado, auto; círculo, moto; gota, bote).<span id="mapaB"></span></p><button id="mapaX">Cerrar mapa</button></div></div>
 
 <main id="portada">
   <section id="pres">
     <h1>Pleamar</h1>
     <p id="lema">La isla se hunde de a tramos. Bajás en globo, juntás lo que encontrás y trepás. Gana quien quede en pie.</p>
-    <div class="opc" role="radiogroup" aria-label="Rivales"><span>Rivales</span><div id="oRiv"></div></div>
+    <div class="opc" role="radiogroup" aria-label="Modo de juego"><span>Modo</span><div id="oJue"></div></div>
+    <div class="opc de-todos" role="radiogroup" aria-label="Rivales"><span>Rivales</span><div id="oRiv"></div></div>
+    <div class="opc de-bandos" role="radiogroup" aria-label="Tu bando"><span>Tu bando</span><div id="oBan"></div></div>
+    <div class="opc de-bandos" role="radiogroup" aria-label="Equipo con el que bajás"><span>Equipo</span><div id="oEqu"></div></div>
+    <div class="opc de-bandos" role="radiogroup" aria-label="Cuántos por bando"><span>Por bando</span><div id="oPor"></div></div>
+    <div class="opc de-bandos" role="radiogroup" aria-label="Cómo se gana"><span>Se gana</span><div id="oFin"></div></div>
     <div class="opc" role="radiogroup" aria-label="Dificultad"><span>Dificultad</span><div id="oDif"></div></div>
     <div class="bot"><button id="jugar" class="p" disabled>Preparando la isla…</button><button id="mirar" disabled>Mirar una partida</button><button id="aOpc">Opciones</button></div>
     <p id="record"></p>

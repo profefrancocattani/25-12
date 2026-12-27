@@ -43,7 +43,7 @@ export class Isla {
     this.terreno = new Terreno(cimas, LUGARES.map(l => ({ x: l.x, z: l.z, r: l.r * 0.62, h: l.h })), pisos);
     this.cumbre = cimas.reduce((a, b) => (this.terreno.at(b.x, b.z) > this.terreno.at(a.x, a.z) ? b : a));
     this.lugares = LUGARES;
-    for (const o of obras) { this.o = o; this.y = this.terreno.at(o.x, o.z); const n = this.cajas.length, k = this.cils.length, M = { camioneta: 'chapa', contenedor: 'chapa', eolico: 'chapa', salina: 'arena' }[o.t]; this[o.t](o); if (M) { for (const c of this.cajas.slice(n)) if (!DE_PIEDRA.has(c.c)) c.m = M; for (const c of this.cils.slice(k)) if (c.m !== 'piedra') c.m = M; } }
+    this.hechas = obras; for (const o of obras) { this.o = o; this.y = o.y = this.terreno.at(o.x, o.z); const n = this.cajas.length, k = this.cils.length, M = { camioneta: 'chapa', contenedor: 'chapa', eolico: 'chapa', salina: 'arena' }[o.t]; this[o.t](o); if (M) { for (const c of this.cajas.slice(n)) if (!DE_PIEDRA.has(c.c)) c.m = M; for (const c of this.cils.slice(k)) if (c.m !== 'piedra') c.m = M; } }
     this.naturaleza(); this.senales();
     for (const c of this.cajas) c.m = materia(c); this.fisica = new Fisica(this.terreno, this.cajas.filter(c => c.solido !== false), this.cils);
     // Postigos, macetas y aleros no frenan a la gente, pero la cámara los esquiva.
@@ -138,8 +138,9 @@ export class Isla {
     this.post = null; this.tabla = false; this.esquinas(w, d, h, claro ? 0xd9d2c0 : BLANCO); this.faroles(dx + (dx > 0 ? -1.4 : 1.4), d / 2 + 0.12); this.luz(-w / 4, 2.62, 0, 1.1); if (w > 7) this.luz(w / 4, 2.62, 0, 1.1);
     this.caja(dx - 1.1, dx + 1.1, -0.5, 0.06, d / 2, d / 2 + 0.9, HORM);
     this.techoDosAguas(w, d, h + 0.14, 1.7, o.techo, R() < 0.75 ? 'x' : 'z');
-    if (R() < 0.7) { const cx = (R() < 0.5 ? -1 : 1) * (w / 2 - 1.2); this.caja(cx - 0.28, cx + 0.28, h, h + 2.5, -d / 4 - 0.28, -d / 4 + 0.28, 0x8a5a48); this.ador(cx - 0.38, cx + 0.38, h + 2.32, h + 2.52, -d / 4 - 0.38, -d / 4 + 0.38, 0x6e4638); if (this.suerte(5) < 0.62) { const [hx, hz] = this.mundo(cx, -d / 4); this.humos.push({ x: hx, y: this.y + h + 2.7, z: hz }); } }
+    o.dx = dx; if (R() < 0.7) { const cx = (R() < 0.5 ? -1 : 1) * (w / 2 - 1.2); { const s = Math.sign(cx), x = s * (w / 2 - 0.4), z = -d / 4 + 0.12; o.cocina = [x, z, s]; this.caja(x - 0.28, x + 0.28, 0.12, 0.85, z - 0.28, z + 0.28, HIERRO); } this.caja(cx - 0.28, cx + 0.28, h, h + 2.5, -d / 4 - 0.28, -d / 4 + 0.28, 0x8a5a48); this.ador(cx - 0.38, cx + 0.38, h + 2.32, h + 2.52, -d / 4 - 0.38, -d / 4 + 0.38, 0x6e4638); if (this.suerte(5) < 0.62) { const [hx, hz] = this.mundo(cx, -d / 4); this.humos.push({ x: hx, y: this.y + h + 2.7, z: hz }); } }
     if (w > 8.5) this.muro('z', -d / 2, 0.2, 0.9 * Math.sign(-dx || 1), h, 0xd8cdb4, [], 0.18);
+    if (this.suerte(8) < 0.65) { o.cama = [-w / 2 + 0.12, -w / 2 + 1.02, d / 2 - 2.02, d / 2 - 0.12]; const [a, b, p, q] = o.cama; this.caja(a, b, 0.12, 0.5, p, q, MADERA2); }
     this.mesa(-w / 2 + 1.5, -d / 2 + 1.1); if (R() < 0.6) this.cajon(w / 2 - 0.8, -d / 2 + 0.8);
     this.botin(-w / 2 + 1.5, -d / 2 + 2.2, o.nivel); this.botin(w / 2 - 1.4, d / 2 - 1.3, o.nivel); if (R() < 0.7) this.botin(w / 2 - 1.8, -d / 2 + 1.7, o.nivel);
   }

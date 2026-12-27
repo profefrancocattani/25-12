@@ -5,41 +5,50 @@ import { Isla } from './isla.js';
 import { ARMAS, BALAS, ITEMS, NOMBRES, DIFICULTAD, TABLAS } from './datos.js';
 import { Mente, AJ } from './rival.js';
 import { Garage } from './vehiculos.js';
+import { Batalla, claseDe, mirarA } from './bandos.js';
 
-const ESPERA = [62, 42, 32, 24, 18, 14, 8], SUBE = [26, 24, 22, 20, 16, 14, 30], FRIO = [2, 3, 4.5, 6.5, 9, 14, 22], SECO = [0.6, 0.34, 0.16, 0.06, 0.02, 0.006];
+const ESPERA = [62, 42, 32, 24, 18, 14, 8], CALMA = [170, 60, 45, 34, 24, 16, 10], SUBE = [26, 24, 22, 20, 16, 14, 30], FRIO = [2, 3, 4.5, 6.5, 9, 14, 22], SECO = [0.6, 0.34, 0.16, 0.06, 0.02, 0.006];
 export const ALTO = 1.78, ALTO_AG = 1.22;
 
 export class Marea {
-  constructor(t, cumbre) {
+  constructor(t, cumbre, espera = ESPERA) {
+    this.espera = espera;
     const hs = []; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const h = t.h[i * N + j]; if (h > 0.25) hs.push(h); } hs.sort((a, b) => a - b);
     this.niveles = [0, ...SECO.map(f => hs[Math.min(hs.length - 1, Math.floor(hs.length * (1 - f)))])]; this.cima = t.at(cumbre.x, cumbre.z);
     this.niveles[6] = Math.min(this.niveles[6], this.cima - 0.6); this.niveles.push(this.cima + 9);
-    this.fase = 0; this.t = 0; this.nivel = 0; this.subiendo = false; this.falta = ESPERA[0]; this.fin = false;
+    this.fase = 0; this.t = 0; this.nivel = 0; this.subiendo = false; this.falta = espera[0]; this.fin = false;
   }
   get proximo() { return this.niveles[Math.min(this.fase + 1, this.niveles.length - 1)]; }
   get frio() { return FRIO[Math.min(this.fase, FRIO.length - 1)]; }
   paso(dt, avisar) {
-    if (this.fin) return; this.t += dt; const e = ESPERA[this.fase], s = SUBE[this.fase];
+    if (this.fin) return; this.t += dt; const e = this.espera[this.fase], s = SUBE[this.fase];
     if (this.t < e) { this.nivel = this.niveles[this.fase]; this.falta = e - this.t; return; }
     if (!this.subiendo) { this.subiendo = true; avisar('sube'); }
     const k = clamp((this.t - e) / s, 0, 1); this.nivel = lerp(this.niveles[this.fase], this.niveles[this.fase + 1], k); this.falta = e + s - this.t;
-    if (k >= 1) { this.t = 0; this.subiendo = false; if (this.fase < ESPERA.length - 1) { this.fase++; this.falta = ESPERA[this.fase]; avisar('quieta'); } else this.fin = true; }
+    if (k >= 1) { this.t = 0; this.subiendo = false; if (this.fase < ESPERA.length - 1) { this.fase++; this.falta = this.espera[this.fase]; avisar('quieta'); } else this.fin = true; }
   }
 }
 
 export class Partida {
-  constructor({ seed = 1, rivales = 19, dificultad = 'marejada', caida = null, mirar = false, isla = null } = {}) {
+  constructor({ seed = 1, rivales = 19, dificultad = 'marejada', caida = null, mirar = false, isla = null, bandos = null } = {}) {
     this.seed = seed; this.R = makeRng(seed * 7919 + 13); this.isla = isla || new Isla(seed); this.t = 0; this.eventos = []; this.modo = DIFICULTAD[dificultad];
-    this.terreno = this.isla.terreno; this.fisica = this.isla.fisica; this.rutas = this.isla.rutas; this.marea = new Marea(this.terreno, this.isla.cumbre);
+    this.terreno = this.isla.terreno; this.fisica = this.isla.fisica; this.rutas = this.isla.rutas; this.marea = new Marea(this.terreno, this.isla.cumbre, bandos ? CALMA : ESPERA); this.batalla = null;
     this.gente = []; this.botin = []; this.vuelo = []; this.cajones = []; this.ruidos = []; this.ids = 0; this.ganador = null; this.cupoRutas = 0; this.zonaSegura(); void this.rutas.ancho; this.garage = new Garage(this);
-    this.repartir(); const R = this.R, nombres = R.shuffle([...NOMBRES]), sitios = this.sitios(rivales + 1, caida);
+    this.repartir(); const R = this.R, nombres = R.shuffle([...NOMBRES]); if (bandos) { this.formar(bandos, nombres, mirar); this.total = this.gente.length; return; } const sitios = this.sitios(rivales + 1, caida);
     if (!mirar) { this.yo = this.nuevo('Vos', sitios[0], true); } for (let i = 0; i < rivales + (mirar ? 1 : 0); i++) { const b = this.nuevo(nombres[i % nombres.length], sitios[mirar ? i : i + 1], false); b.mente = new Mente(b, this); }
     this.total = this.gente.length;
   }
   ev(t, d) { if (this.eventos.length < 900) this.eventos.push({ t, ...d }); }
   get vivos() { let n = 0; for (const a of this.gente) if (!a.fuera) n++; return n; }
 
+  // ¿Son del mismo bando? En una partida de todos contra todos, siempre no.
+  amigos(a, b) { return !!this.batalla && a !== b && a.bando === b.bando; }
+
   // ---------- Preparación ----------
+  // Dos bandos enfrentados: cada uno baja junto a su base, con equipo, y sale por los puestos.
+  formar(o, nombres, mirar) {
+    const R = this.R, B = (this.batalla = new Batalla(this, o)); let i = 0; for (const b of [B.mio, 1 - B.mio]) B.sitios(b).forEach((s, k) => { const yo = !mirar && !k && b === B.mio, a = this.nuevo(yo ? 'Vos' : nombres[i++ % nombres.length], s, yo); a.bando = b; a.y = this.terreno.at(...s) + 17 + (k % 5) * 2.2; a.yaw = mirarA(a, B.bases[1 - b]); a.grupo = Math.floor(k / 4); a.escolta = !mirar && b === B.mio && k > 0 && k < 4; if (yo) this.yo = a; else { a.mente = new Mente(a, this); a.mente.tNave = R() * 25; } B.equipar(a, yo ? B.equipo : claseDe(k), R); });
+  }
   sitios(n, caida) {
     const R = this.R, out = []; if (caida) out.push([caida.x, caida.z]);
     const obras = R.shuffle(this.isla.loot.filter(l => l.lugar)); let sep = 46;
@@ -47,7 +56,7 @@ export class Partida {
     while (out.length < n) out.push([R.range(-40, 40), R.range(-40, 40)]); return out;
   }
   nuevo(nombre, [x, z], yo) {
-    const a = { id: this.gente.length, nombre, yo, x, z, y: this.terreno.at(x, z) + 46 + (yo ? 0 : this.R.range(-6, 10)), vx: 0, vy: 0, vz: 0, yaw: yawTo(-x, -z), pitch: 0, vida: 100, chaleco: 0, yelmo: false, patas: false, visor: false, ranuras: [null, null], cur: 2,
+    const a = { id: this.gente.length, nombre, yo, vos: yo, x, z, y: this.terreno.at(x, z) + 46 + (yo ? 0 : this.R.range(-6, 10)), vx: 0, vy: 0, vz: 0, yaw: yawTo(-x, -z), pitch: 0, vida: 100, chaleco: 0, yelmo: false, patas: false, visor: false, ranuras: [null, null], cur: 2,
       balas: Object.fromEntries(Object.keys(BALAS).map(k => [k, 0])), mate: 0, botiquin: 0, boya: 0, agachado: false, nada: false, suelo: false, corre: false, apunta: false, tCad: 0, tRec: 0, tRaf: 0, nRaf: 0, usa: null, abre: 0, gatillo: false, tBoya: 0, calor: 0, brio: 0, cayendo: true, fuera: false, golpe: 0, bajas: 0, danoHecho: 0, paso: 0, visto: -9, ultimoDano: -99, agresor: null, puesto: 0, mano: this.R() };
     this.gente.push(a); return a;
   }
@@ -77,12 +86,14 @@ export class Partida {
     if (!(dt > 0)) return; // con la imagen congelada no pasa el tiempo
     this.t += dt; this.cupoRutas = 2;
     this.marea.paso(dt, q => { this.zonaSegura(); this.ev('marea', { q, fase: this.marea.fase }); if (q === 'sube') this.cajon(); });
-    for (const a of this.gente) { if (a.fuera) continue; const c = a.yo ? ctlYo || QUIETO : this.ganador ? QUIETO : a.mente.pensar(dt); if (a.en) this.manejar(a, c, dt); else this.mover(a, c, dt); }
-    this.garage.paso(dt);
+    for (const a of this.gente) { if (a.fuera) continue; const c = a.yo ? ctlYo || QUIETO : this.ganador ? this.reposo(a) : a.mente.pensar(dt); if (a.en) this.manejar(a, c, dt); else this.mover(a, c, dt); }
+    this.garage.paso(dt); this.batalla?.paso(dt);
     this.volar(dt); this.recoger(dt);
     for (const c of this.cajones) if (!c.abierto) { const s = Math.max(this.terreno.at(c.x, c.z), this.marea.nivel - 0.25); c.y = lerp(c.y, s, Math.min(1, dt * 2)); for (const a of this.gente) if (!a.fuera && !a.cayendo && hyp(a.x - c.x, a.z - c.z) < 1.9 && Math.abs(a.y - c.y) < 2.4) { this.abrir(c, a); break; } }
     while (this.ruidos.length && this.t - this.ruidos[0].t > 6) this.ruidos.shift();
   }
+  // Terminó la batalla: los que ganan saltan, los que pierden se quedan quietos.
+  reposo(a) { return a.festeja && !a.en && this.R() < 0.012 ? { x: 0, z: 0, salta: true } : QUIETO; }
   cajon() {
     const R = this.R, L = this.marea.nivel, P = this.marea.proximo; let p = null;
     for (let i = 0; i < 400; i++) { const s = R.pick(this.seco), a = R() * 6.28, r = R.range(0, 60), x = s[0] + Math.cos(a) * r, z = s[1] + Math.sin(a) * r, h = this.terreno.at(x, z); if (h > L + 0.3 && h < P + 2 && this.rutas.libre(x, z)) { p = [x, z]; if (h < P - 0.4) break; } }
@@ -142,7 +153,7 @@ export class Partida {
   }
   ojos(a) { return a.y + (a.agachado ? 1.02 : a.nada ? 1.5 : 1.56); }
   remazo(a, d) {
-    this.ev('remo', { a }); let m = null, mb = 9; for (const b of this.gente) { if (b === a || b.fuera || b.cayendo) continue; const dx = b.x - a.x, dz = b.z - a.z, D = hyp(dx, dz); if (D < d.alcance && Math.abs(b.y - a.y) < 1.8 && Math.abs(angDiff(yawTo(dx, dz), a.yaw)) < 0.95 && D < mb) { m = b; mb = D; } }
+    this.ev('remo', { a }); let m = null, mb = 9; for (const b of this.gente) { if (b === a || b.fuera || b.cayendo || this.amigos(a, b)) continue; const dx = b.x - a.x, dz = b.z - a.z, D = hyp(dx, dz); if (D < d.alcance && Math.abs(b.y - a.y) < 1.8 && Math.abs(angDiff(yawTo(dx, dz), a.yaw)) < 0.95 && D < mb) { m = b; mb = D; } }
     if (m && this.fisica.ve(a.x, this.ojos(a), a.z, m.x, m.y + 1.1, m.z)) { this.danar(m, d.dano, a, 'remo'); m.vx += (m.x - a.x) / mb * 5; m.vz += (m.z - a.z) / mb * 5; }
   }
   tirar(a, w, d, c) {
@@ -167,14 +178,14 @@ export class Partida {
   // Primer personaje que cruza un rayo.
   tocar(de, x, y, z, dx, dy, dz, max) {
     let r = null; for (const b of this.gente) {
-      if (b === de || b.fuera || b.cayendo) continue; const ex = b.x - x, ez = b.z - z, pr = ex * dx + ez * dz; if (pr < -1 || pr > max + 1) continue;
+      if (b === de || b.fuera || b.cayendo || this.amigos(de, b)) continue; const ex = b.x - x, ez = b.z - z, pr = ex * dx + ez * dz; if (pr < -1 || pr > max + 1) continue;
       const hy = b.y + (b.agachado ? 1.08 : 1.6), t0 = ex * dx + (hy - y) * dy + ez * dz, d2 = (x + dx * t0 - b.x) ** 2 + (y + dy * t0 - hy) ** 2 + (z + dz * t0 - b.z) ** 2;
       if (d2 < 0.066 && t0 > 0 && t0 < max) { max = t0; r = { a: b, t: t0, cabeza: true }; continue; }
       const A = dx * dx + dz * dz; if (A < 1e-6) continue; const B = -(ex * dx + ez * dz), C = ex * ex + ez * ez - 0.18, Q = B * B - A * C; if (Q < 0) continue; const t = Math.max(0, (-B - Math.sqrt(Q)) / A), h = y + dy * t; if (t < max && h > b.y && h < hy + 0.05) { max = t; r = { a: b, t, cabeza: false }; }
     } return r;
   }
   danar(a, n, de, id, cabeza, p) {
-    if (a.fuera || this.ganador || n <= 0) return; if (de && de.mente) n *= a.yo ? this.modo.dano : AJ.dano;
+    if (a.fuera || this.ganador || n <= 0 || (de && this.amigos(a, de))) return; if (de && de.mente) n *= a.yo ? this.modo.dano : this.batalla ? 0.22 : AJ.dano;
     if (cabeza && a.yelmo) { n *= 0.45; a.yelmo = false; this.ev('yelmo', { a, de }); }
     if (id !== 'frio' && id !== 'caida' && a.chaleco > 0) { const q = Math.min(a.chaleco, n * 0.6); a.chaleco -= q; n -= q; if (a.chaleco <= 0) this.ev('chalecoRoto', { a }); }
     a.vida -= n; a.ultimoDano = this.t; if (de && de !== a) { a.agresor = de; a.tAgresor = this.t; de.danoHecho += Math.min(n, a.vida + n); if (a.mente) a.mente.sentir(de); } if (id !== 'frio') this.ev('dano', { a, de, n, cabeza, p, id }); else a.enFrio = this.t;
@@ -184,7 +195,7 @@ export class Partida {
     a.puesto = this.vivos; a.fuera = true; if (a.en) { const v = a.en; v.de = null; v.acel = 0; a.en = null; a.agachado = false; } a.ultimaCausa = id; a.sacadoPor = de && de !== a ? de : null; a.vida = 0; a.tFuera = this.t; if (de && de !== a) de.bajas++; this.ev('sale', { a, de: de === a ? null : de, id, puesto: a.puesto });
     let i = 0; const put = (k, j, n) => { const g = i++ * 1.3 + a.id, r = 0.7 + (i % 3) * 0.35, x = a.x + Math.cos(g) * r, z = a.z + Math.sin(g) * r; this.soltar(k, j, n, x, this.fisica.apoyo(x, z, a.y + 0.3), z); };
     for (const w of a.ranuras) if (w) put('arma', w.id, w.n); for (const b in a.balas) if (a.balas[b] > 0) put('bala', b, Math.ceil(a.balas[b] * 0.7)); for (const k of ['mate', 'botiquin', 'boya']) if (a[k] > 0) put(k, null, a[k]); if (a.chaleco > 15) put('chaleco', null, a.chaleco / 100); if (a.yelmo) put('yelmo', null, 1); if (a.patas) put('patas', null, 1); if (a.visor) put('visor', null, 1);
-    if (this.vivos === 1 && !this.ganador) { this.ganador = this.gente.find(b => !b.fuera); this.ganador.puesto = 1; this.ev('gana', { a: this.ganador }); }
+    if (this.batalla) this.batalla.revisar(); else if (this.vivos === 1 && !this.ganador) { this.ganador = this.gente.find(b => !b.fuera); this.ganador.puesto = 1; this.ev('gana', { a: this.ganador }); }
   }
   volar(dt) {
     for (const v of this.vuelo) {

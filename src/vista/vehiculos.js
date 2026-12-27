@@ -1,7 +1,6 @@
 // Dibujo de los vehículos: carrocería por tipo y color, ruedas instanciadas, polvo, estela, humo y fuego.
 import * as THREE from 'three';
 import { caja, cil, bola, toro, poner, juntar, pintar, plano } from './malla.js';
-import { angDiff } from '../juego/util.js';
 const HO = 0x39434b, HI = 0x54606a, CR = 0xf1ece0, MA = 0x9a6b45, GO = 0x2b2a2e, BR = 0xb98a3a, LUZ = 0xffe9a8;
 const COLOR = [0xd9482f, 0x2f8f8a, 0xf2b632, 0x5b7fb5, 0x7f9a4e], OSC = c => new THREE.Color(c).multiplyScalar(0.72).getHex();
 const barra = (x0, y0, z0, x1, y1, z1, r, c) => { const a = new THREE.Vector3(x0, y0, z0), b = new THREE.Vector3(x1, y1, z1), d = b.clone().sub(a), g = pintar(plano(new THREE.CylinderGeometry(r, r, d.length(), 6)), c); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); return g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); };
@@ -14,7 +13,7 @@ const MOLDE = {
     domo(0.78, c, 0, 0.5, -1.35, 1, 0.62, 0.95), cil(0.17, 0.2, 0.2, 8, BR, 0, 0.98, -1.5), cil(0.14, 0.14, 0.1, 8, LUZ, 0, 0.98, -1.62, Math.PI / 2), caja(1.5, 0.12, 0.16, CR, 0, 0.42, -2.03), ...[-0.5, 0.5].map(x => cil(0.05, 0.05, 0.2, 6, HI, x, 0.42, -1.95, Math.PI / 2)),
     ...[-1, 1].map(s => domo(0.8, OSC(c), s * 0.08, 0.55, 1.2, 0.98, 0.78, 1.12)), caja(0.05, 0.62, 1.7, CR, 0, 0.86, 1.2), ...[-1, 1].map(s => cil(0.045, 0.045, 0.5, 6, HI, s * 0.42, 0.5, 2.02, Math.PI / 2)),
     ...[-1, 1].flatMap(s => [barra(s * 0.72, 0.75, 0.55, s * 0.62, 1.62, 0.4, 0.045, CR), barra(s * 0.72, 0.75, -0.95, s * 0.62, 1.62, 0.4, 0.035, CR)]), barra(-0.62, 1.62, 0.4, 0.62, 1.62, 0.4, 0.045, CR),
-    caja(0.52, 0.12, 0.5, MA, 0, 0.72, 0.18), caja(0.52, 0.5, 0.1, MA, 0, 0.98, 0.46, -0.12), poner(toro(0.17, 0.025, 5, 12, GO), 0, 1.02, -0.52, -0.5), barra(0, 0.8, -0.72, 0, 1.0, -0.53, 0.025, HI),
+    caja(0.52, 0.12, 0.5, MA, 0, 0.72, 0.18), caja(0.52, 0.5, 0.1, MA, 0, 0.98, 0.46, -0.12), poner(toro(0.17, 0.022, 6, 16, GO), 0, 1.16, -0.38, -0.6), barra(-0.16, 1.16, -0.38, 0.16, 1.16, -0.38, 0.014, HI), barra(0, 0.8, -0.74, 0, 1.15, -0.39, 0.026, HI),
     ...[[-1, -1.25], [1, -1.25], [-1, 1.25], [1, 1.25]].map(([s, z]) => caja(0.32, 0.07, 0.86, OSC(c), s * 0.86, 0.86, z)), poner(toro(0.24, 0.08, 6, 12, 0xff7a35), 0.83, 0.68, 0.1, 0, Math.PI / 2)]),
   // Moto de reparto con dos alas de chapa y un cajón de pescado.
   chicharra: c => juntar([
@@ -55,13 +54,4 @@ export class Vehiculos3D {
     for (const w of [this.r.catanga, this.r.chicharra, this.frente]) { w.instanceMatrix.needsUpdate = true; if (w.instanceColor) w.instanceColor.needsUpdate = true; }
   }
   quitar() { this.escena.remove(this.g); this.g.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); this.mat.dispose(); this.quem.dispose(); for (const m of this.l) m.v.malla = null; }
-}
-// Pose sentada: el cuerpo sigue al vehículo y el torso gira hacia donde apunta.
-const A = new THREE.Vector3();
-export function sentar(f, a, t, apunta) {
-  const v = a.en, m = v.malla, C = f.cuerpo; if (!m) return; f.raiz.position.copy(A.set(0, v.d.asiento[1], -v.d.asiento[0]).applyMatrix4(m.matrixWorld)); C.rotation.set(m.rotation.x, v.yaw, m.rotation.z); C.position.y = -0.6; f.torso.rotation.set(0, apunta ? angDiff(a.yaw, v.yaw) : 0, 0); f.cab.rotation.x = apunta ? a.pitch * 0.6 : 0;
-  const moto = v.tipo === 'chicharra', g = moto ? 0.95 : 1.38; f.pI.position.y = f.pD.position.y = 0.82; f.pI.rotation.set(g, 0, moto ? -0.22 : -0.08); f.pD.rotation.set(g, 0, moto ? 0.22 : 0.08); f.globo.visible = false; f.arma.visible = apunta;
-  if (apunta) { f.hom.rotation.set(a.pitch + (a.tRec > 0 ? -0.4 + Math.sin(t * 9) * 0.08 : 0), 0, 0); f.arma.position.set(0.17, -0.06, -0.46 + f.pat * 0.09); f.arma.rotation.set(0, 0, 0); f.bD.rotation.set(1.32, 0, -0.18); f.bI.rotation.set(1.42, 0, 0.62); }
-  else if (v.tipo === 'chalana') { f.hom.rotation.set(0, 0, 0); f.bD.rotation.set(-0.95, 0, 0.2 + v.giro * 0.3); f.bI.rotation.set(0.75, 0, 0); }
-  else { f.hom.rotation.set(0, 0, 0); f.bD.rotation.set(1.15 + v.giro * 0.18, 0, -0.12); f.bI.rotation.set(1.15 - v.giro * 0.18, 0, 0.12); }
 }

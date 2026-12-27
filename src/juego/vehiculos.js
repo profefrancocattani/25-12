@@ -106,7 +106,7 @@ export class Garage {
   // Gente en el camino
   arrollar(v) {
     const { P } = this, s = Math.sign(v.v); for (const b of P.gente) {
-      if (b === v.de || b.fuera || b.cayendo || b.en || Math.abs(b.y - v.y) > 1.6) continue; if (this.afuera(v, b.x, b.z) > 0.42 || P.t - (b.tArrolla ?? -9) < 0.7) continue; const dx = b.x - v.x, dz = b.z - v.z, l = hyp(dx, dz) || 1, k = Math.max(0, (dx * v.fx + dz * v.fz) / l * s) * Math.abs(v.v); if (k < 4.5) continue;
+      if (b === v.de || b.fuera || b.cayendo || b.en || Math.abs(b.y - v.y) > 1.6 || (v.de && this.P.amigos(b, v.de))) continue; if (this.afuera(v, b.x, b.z) > 0.42 || P.t - (b.tArrolla ?? -9) < 0.7) continue; const dx = b.x - v.x, dz = b.z - v.z, l = hyp(dx, dz) || 1, k = Math.max(0, (dx * v.fx + dz * v.fz) / l * s) * Math.abs(v.v); if (k < 4.5) continue;
       b.tArrolla = P.t; const lado = Math.sign(dx * -v.fz + dz * v.fx) || 1; b.vx = v.fx * v.v * 0.9 - v.fz * lado * 4; b.vz = v.fz * v.v * 0.9 + v.fx * lado * 4; b.vy = 4.5; b.suelo = false; v.v *= 0.86; P.ev('arrolla', { a: b, v }); P.danar(b, (k - 3) * (v.tipo === 'catanga' ? 6.5 : 4.6), v.de, v.tipo);
     }
   }
@@ -132,7 +132,7 @@ export class Garage {
     } return r;
   }
   danar(v, n, de) {
-    if (v.roto || v.hunde || n <= 0) return; if (de) { v.ultimo = de; v.tUltimo = this.P.t; if (v.de && de !== v.de && v.de.mente) v.de.mente.sentir(de); } v.vida -= n; if (v.vida > 0 || v.fuego) return; v.vida = 0;
+    if (v.roto || v.hunde || n <= 0 || (de && v.de && this.P.amigos(de, v.de))) return; if (de) { v.ultimo = de; v.tUltimo = this.P.t; if (v.de && de !== v.de && v.de.mente) v.de.mente.sentir(de); } v.vida -= n; if (v.vida > 0 || v.fuego) return; v.vida = 0;
     if (v.d.tierra) { v.fuego = 0.001; this.P.ev('arde', { v }); } else if (this.P.marea.nivel - this.P.terreno.at(v.x, v.z) < 0.4) { v.roto = true; this.P.ev('choca', { v, k: 10 }); if (v.de) this.bajar(v.de); } else this.hundir(v);
   }
   hundir(v) { if (v.hunde) return; v.hunde = 0.001; v.vida = 0; this.P.ev('hunde', { v, a: v.de }); if (v.de) this.bajar(v.de); }

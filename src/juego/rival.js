@@ -10,16 +10,16 @@ export class Mente {
   constructor(a, P) {
     const R = P.R; this.a = a; this.P = P; this.R = R; this.garra = R.range(0.25, 1); this.pulso = R.range(0.85, 1.25); this.tPensar = R() * 0.2; this.lado = R() < 0.5 ? -1 : 1; this.tLado = 0; this.obj = null; this.tVer = 0; this.visto = null; this.tVisto = -99; this.oido = null; this.ruta = null; this.meta = null; this.metaQue = ''; this.tRuta = 0; this.tTrab = 0; this.rafaga = 0; this.pausa = 0; this.vetos = new Map(); this.tAgacha = 0; this.saltar = 0; this.yawM = a.yaw; this.ctl = { x: 0, z: 0 }; this.nave = null; this.tNave = 25 + R() * 30; this.pies = R.range(0.3, 1);
   }
-  sentir(de) { if (de.fuera) return; if (!this.obj || this.P.t - this.tVisto > 0.6) { this.obj = de; this.visto = [de.x, de.y, de.z]; this.tVisto = this.P.t; this.tVer = Math.min(this.tVer, 0.1); } this.tHeal = this.P.t + 1.5; }
+  sentir(de) { if (de.fuera || this.P.amigos(this.a, de)) return; if (!this.obj || this.P.t - this.tVisto > 0.6) { this.obj = de; this.visto = [de.x, de.y, de.z]; this.tVisto = this.P.t; this.tVer = Math.min(this.tVer, 0.1); } this.tHeal = this.P.t + 1.5; }
   armado() { const a = this.a; return a.ranuras.some(r => r && r.n + a.balas[ARMAS[r.id].bala] > 0); }
   mejorArma(d) { const a = this.a; let b = 2, v = -9; a.ranuras.forEach((r, i) => { if (!r) return; const w = ARMAS[r.id], n = r.n + a.balas[w.bala]; if (!n) return; const q = w.nivel - Math.abs(Math.log((d + 4) / (w.pref + 4))) * 4 - (d > w.alcance * 0.8 ? 6 : 0) - (r.n ? 0 : 1.5) + (i === a.cur ? 0.8 : 0); if (q > v) { v = q; b = i; } }); return b; }
 
   mirar() {
-    const { a, P } = this, ojo = P.ojos(a), lej = Math.min(a.visor ? 120 : 92, AJ.vista + P.t * AJ.crece + (P.t - a.ultimoDano < 5 ? 40 : 0)); let mejor = null, mv = 1e9; const c = [];
-    for (const b of P.gente) { if (b === a || b.fuera || b.cayendo) continue; const dx = b.x - a.x, dz = b.z - a.z, d = hyp(dx, dz); if (d > lej) continue; const tiro = P.t - b.visto < 1.2; let al = lej; if (b.agachado && !b.en) al *= 0.55; else if (!b.corre && Math.hypot(b.vx, b.vz) < 1) al *= 0.75; if (tiro) al = lej; if (d > al) continue; if (Math.abs(angDiff(yawTo(dx, dz), a.yaw)) > (d < 7 ? 3 : 1.15) && b !== this.obj) continue; c.push([d * (b === this.obj ? 0.7 : 1) * (b === a.agresor ? 0.7 : 1), b]); }
+    const { a, P } = this, ojo = P.ojos(a), lej = Math.min(a.visor ? 120 : 92, (P.batalla ? 72 : AJ.vista) + P.t * AJ.crece + (P.t - a.ultimoDano < 5 ? 40 : 0)); let mejor = null, mv = 1e9; const c = [];
+    for (const b of P.gente) { if (b === a || b.fuera || b.cayendo || P.amigos(a, b)) continue; const dx = b.x - a.x, dz = b.z - a.z, d = hyp(dx, dz); if (d > lej) continue; const tiro = P.t - b.visto < 1.2; let al = lej; if (b.agachado && !b.en) al *= 0.55; else if (!b.corre && Math.hypot(b.vx, b.vz) < 1) al *= 0.75; if (tiro) al = lej; if (d > al) continue; if (Math.abs(angDiff(yawTo(dx, dz), a.yaw)) > (d < 7 ? 3 : 1.15) && b !== this.obj) continue; c.push([d * (b === this.obj ? 0.7 : 1) * (b === a.agresor ? 0.7 : 1), b]); }
     c.sort((p, q) => p[0] - q[0]); for (const [d, b] of c.slice(0, 3)) if (P.fisica.ve(a.x, ojo, a.z, b.x, b.y + (b.en ? 0.95 : b.agachado ? 0.8 : 1.35), b.z)) { if (d < mv) { mv = d; mejor = b; } break; }
     if (mejor) { if (mejor !== this.obj) { this.tVer = 0; this.obj = mejor; } this.visto = [mejor.x, mejor.y, mejor.z]; this.tVisto = P.t; this.veo = true; } else this.veo = false;
-    for (const r of P.ruidos) if (r.de !== a && P.t - r.t < 0.3) { const d = hyp(r.x - a.x, r.z - a.z); if (d < 45 + P.marea.fase * 18) this.oido = { x: r.x, z: r.z, t: P.t, d }; }
+    for (const r of P.ruidos) if (r.de !== a && P.t - r.t < 0.3 && !(r.de && P.amigos(a, r.de))) { const d = hyp(r.x - a.x, r.z - a.z); if (d < 45 + P.marea.fase * 18) this.oido = { x: r.x, z: r.z, t: P.t, d }; }
   }
   quiere(b) {
     const a = this.a, R = a.ranuras; switch (b.k) {
@@ -29,7 +29,7 @@ export class Mente {
     } return 0;
   }
   buscarCosa() {
-    const { a, P } = this, arm = this.armado(), max = arm ? 58 : 170, L = P.marea.nivel, prox = P.marea.proximo, apuro = P.marea.falta < 14; let r = null, mv = 0;
+    const { a, P } = this, arm = this.armado(), max = !arm ? 170 : P.batalla ? 14 : 58, L = P.marea.nivel, prox = P.marea.proximo, apuro = P.marea.falta < 14; let r = null, mv = 0;
     for (const b of P.botin) { if (b.alto || b.ido) continue; const d = hyp(b.x - a.x, b.z - a.z); if (d > max || (this.vetos.get(b.i) || 0) > P.t) continue; const h = P.terreno.at(b.x, b.z); if (L - h > 0.9 || (apuro && h < prox)) continue; const q = this.quiere(b); if (!q) continue; const v = q / (d + 7); if (v > mv) { mv = v; r = b; } }
     for (const c of P.cajones) if (!c.abierto && arm && P.t - c.t > 7) { const d = hyp(c.x - a.x, c.z - a.z); if (d < 75 && this.garra > 0.4 && (this.vetos.get(c.i) || 0) < P.t) { const v = 26 / (d + 7); if (v > mv) { mv = v; r = c; } } } return r;
   }
@@ -102,8 +102,17 @@ export class Mente {
     if (this.cosa) { this.modo = 'cosa'; if (this.ir(this.cosa.x, this.cosa.z, 'c' + this.cosa.i, 0.45) && !this.ruta.llega) { this.vetos.set(this.cosa.i, P.t + 40); this.soltarRuta(); } return; }
     // 5. Ir hacia los tiros o hacia un lugar seco
     if (arm && this.oido && P.t - this.oido.t < 5 && P.t > 40 && this.garra > 0.55 && P.t > (this.tOido || 0)) { this.modo = 'caza'; if (this.ir(this.oido.x, this.oido.z, 'oido', 6)) this.tOido = P.t + 6; return; }
+    if (P.batalla && this.alFrente()) return;
     if (this.ruta && (this.modo === 'ronda' || this.modo === 'caza')) return; if (this.modo === 'espera' && P.t < this.tEspera) return;
     if (this.modo === 'ronda' && R() < 0.45 - this.garra * 0.35) { this.modo = 'espera'; this.tEspera = P.t + R.range(1.5, 5); return; } const s = this.destino(); if (P.t > this.tNave && this.pies < 0.85 && this.aLaNave(s[0], s[1], hyp(s[0] - a.x, s[1] - a.z))) return; this.modo = 'ronda'; this.ir(s[0], s[1], 'ronda', 2);
+  }
+  // En la batalla: va al puesto que le toca, o detrás de quien acompaña, y ahí se planta un rato mirando hacia el otro bando.
+  alFrente() {
+    const { a, P, R } = this, q = P.batalla.objetivo(this); if (!q) return false; const d = hyp(q[0] - a.x, q[1] - a.z);
+    if (d < q[2]) { if (this.modo !== 'espera') { this.modo = 'espera'; this.soltarRuta(); const e = P.batalla.bases[1 - a.bando]; this.yawM = yawTo(e.x - a.x, e.z - a.z) + R.range(-0.7, 0.7); } this.tEspera = P.t + 0.5; return true; }
+    if (this.ruta && this.meta && (this.modo === 'ronda' || this.modo === 'caza') && hyp(this.meta[0] - q[0], this.meta[1] - q[1]) < (a.escolta ? 5 : 9)) return true;
+    if (P.t > this.tNave && this.pies < 0.6 && !a.escolta && d > 70 && this.aLaNave(q[0], q[1], d)) return true;
+    this.modo = 'ronda'; if (this.ir(q[0], q[1], 'frente', 1.5) || P.cupoRutas <= 0) return true; const s = P.batalla.hueco(q[0], q[1], 0.6, 9); return !!s && this.ir(s[0], s[1], 'frente', 2);
   }
   // ---------- Vehículos ----------
   // Busca un vehículo cerca que convenga para llegar a (x, z). Si lo encuentra, va a buscarlo. Los botes, solo si ya está nadando.
