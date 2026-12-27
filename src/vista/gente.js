@@ -53,6 +53,10 @@ const prenda = (a, n) => ((ropa[clave(a)] ||= [])[n] ||= vestir(ficha(a), n));
 const lista = (a, n) => ropa[clave(a)]?.[n];
 let modoRopa = null; // al pasar de un modo al otro se guarda un solo juego de prendas, para no llenar la memoria
 const mudar = m => { if (m === modoRopa) return; modoRopa = m; for (const k in ropa) { ropa[k].forEach(g => g?.dispose()); delete ropa[k]; } };
+// Con la portada abierta se prepara la ropa de la próxima partida, de a una prenda, para que el arranque no se trabe.
+export function coserAntes({ juego, rivales, por, bando }) {
+  const b = juego === 'bandos', n = b ? por * 2 : rivales + 1; mudar(b ? 'b' : 't'); for (const k of [1, 0]) for (let id = 0; id < n; id++) { const a = b ? { id, bando: id < por ? bando : 1 - bando } : { id, vos: id === 0 }; if (!lista(a, k)) { prenda(a, k); return; } }
+}
 let matCosas, geo;
 
 class Figura {
@@ -60,15 +64,15 @@ class Figura {
     this.a = a; const m = g => { const q = new THREE.Mesh(g, matCosas); q.castShadow = true; q.visible = false; return q; }; this.raiz = new THREE.Group(); this.cuerpo = new THREE.Group(); this.cuerpo.rotation.order = 'YXZ'; this.raiz.add(this.cuerpo); escena.add(this.raiz);
     this.esq = esqueleto(); const L = (this.L = this.esq.bones); this.cuerpo.add(L[0]); this.mat = materialCuerpo(fino); this.malla = new THREE.SkinnedMesh(prenda(a, 0), this.mat); this.malla.castShadow = true; this.malla.bind(this.esq, new THREE.Matrix4()); this.malla.boundingSphere = new THREE.Sphere(v3(0, 1, 0), 2.1); this.raiz.add(this.malla); this.nivel = 0;
     this.chal = m(geo.chal); this.yel = m(geo.yel); this.yel.position.set(0, 0.135, 0); this.arma = m(geoArma('remo')); this.atras = m(geoArma('remo')); this.cosa = m(geo.mate); L[B.pecho].add(this.chal, this.arma, this.atras); L[B.cabeza].add(this.yel); L[B.manoD].add(this.cosa); this.pt = [B.pieI, B.pieD].map(i => { const q = m(geo.pata); L[i].add(q); return q; }); this.globo = m(a.bando != null ? geo.globoB[a.bando] : a.vos ? geo.globoYo : geo.globo); this.raiz.add(this.globo);
-    this.idA = 'remo'; this.idB = null; this.gol = this.pat = this.saca = 0; this.ph = a.id * 0.137 % 1; this.deb = 0; this.pie = [-1, 1].map(s => ({ s, x: 0, y: 0, z: 0, g: 0, ap: false, u: 1, rx: 0, rz: 0, y0: 0, q: 0, h: 0 })); this.nuevo = true; this.cad = 0; this.re = { x: 0, v: 0 }; this.he = { x: 0, z: 0, vx: 0, vz: 0 };
-    Object.assign(this, { ap: 0, cor: 0, ag: 0, nad: 0, air: 0, kr: 0, lib: 0, vel: 0, ax: 0, az: 0, ovx: 0, ovz: 0, vy0: 0, sue: true, can: 0, tir: 0, rec: 0, moj: -1, mk: 0, bar: 0, pen: 0, fz: 0, fx: 0, lean: 0, rol: 0, pel: 0, yv: a.y, col: 0, acu: 0, tz: v3(), pc: v3(), giraC: 0, sent: 0, mano: [v3(), v3()] });
+    this.idA = 'remo'; this.idB = null; this.gol = this.pat = this.saca = 0; this.ph = a.id * 0.137 % 1; this.deb = 0; this.pie = [-1, 1].map(s => ({ s, x: 0, y: 0, z: 0, g: 0, ap: false, u: 1, rx: 0, rz: 0, b: 0, q: 0, h: 0 })); this.nuevo = true; this.cad = 0; this.re = { x: 0, v: 0 }; this.he = { x: 0, z: 0, vx: 0, vz: 0 };
+    Object.assign(this, { ap: 0, cor: 0, ag: 0, nad: 0, air: 0, kr: 0, lib: 0, vel: 0, ax: 0, az: 0, ovx: 0, ovz: 0, vy0: 0, sue: true, can: 0, tir: 0, rec: 0, moj: -1, mk: 0, bar: 0, pen: 0, fz: 0, fx: 0, lean: 0, rol: 0, pel: 0, yv: a.y, col: 0, acu: 0, tz: v3(), pc: v3(), giraC: 0, sent: 0, mano: [v3(), v3()], usaba: null, tUsa: 0, ult: Array.from({ length: 6 }, () => v3()), desde: Array.from({ length: 6 }, () => v3()) });
   }
   // ---------- Avisos de la partida ----------
   pisa() { const e = Math.round(this.ph * 2) / 2 - this.ph; this.deb = e * 0.6; } // el pie toca justo cuando suena
   duele(de, n = 15) { const a = this.a, k = clamp(n / 22, 0.4, 1.5) * 5; let dx = Math.sin(a.id + this.ph * 9), dz = 1; if (de && de !== a) { dx = a.x - de.x; dz = a.z - de.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; } const c = Math.cos(a.yaw), s = Math.sin(a.yaw); this.he.vx += (dx * c - dz * s) * k; this.he.vz += (dx * s + dz * c) * k; }
   lanza() { this.tir = 1; }
   toma() { if (this.rec <= 0) this.rec = 1; }
-  encara() { this.pat = 1; if (this.ap < 0.75 && !this.a.cayendo) { this.ap = 1; if (this.P && !this.a.en) this.posar(0, this.tt || 0); } }
+  encara() { this.pat = 1; if (this.ap < 0.75 && !this.a.cayendo) { this.ap = 1; if (this.a.en) this.sentar(0, this.tt || 0); else if (this.P) this.posar(0, this.tt || 0); } }
 
   // ---------- Un cuadro ----------
   paso(dt, t, agua, lejos = 0) {
@@ -125,30 +129,30 @@ class Figura {
   }
 
   // ---------- Pies: cada uno queda clavado en el mundo hasta que le toca avanzar ----------
-  suelo(x, z) { const y = this.lejos ? this.yv : this.P.fisica.apoyo(x, z, this.a.y + 0.12, 0.07); return Math.abs(y - this.a.y) > 0.42 ? this.a.y : y; }
+  suelo(x, z) { const y = this.lejos ? this.yv : this.P.fisica.apoyo(x, z, this.a.y + 0.12, 0.07); return Math.abs(y - this.a.y) > 0.42 + Math.hypot(x - this.a.x, z - this.a.z) * 0.6 ? this.a.y : y; }
   pies(dt, a, v, c, s, mueve, sg, dur, th, ap, ag, kr, cor, g) {
     const F = this.pie, corr = this.reset || F.some(p => Math.hypot(p.x - a.x, p.z - a.z) > 1.7), larga = g.cl === 1 || g.cl === 2; this.reset = false;
     for (let i = 0; i < 2; i++) {
       const p = F[i], k = p.s, giroP = a.yaw + (mueve ? this.cad : 0) - k * lerp(0.2, 0.06, kr), an = lerp(0.105, 0.05, kr) + ag * 0.06 + ap * 0.03; // ancho de apoyo
       // Lugar ideal parado: un pie apenas adelante; más abierto si apunta o está agachado
       const ad = (k < 0 ? 1 : -1) * (0.05 + ap * (larga ? 0.12 : 0.04) + ag * 0.15), lx = k * an, qx = a.x + lx * c - ad * s, qz = a.z - lx * s - ad * c;
-      if (corr) { p.x = qx; p.z = qz; p.g = giroP; p.y = p.y0 = this.suelo(qx, qz); p.ap = sg; p.u = 1; p.h = 0; p.q = 0; }
+      if (corr) { p.x = qx; p.z = qz; p.g = giroP; p.y = this.suelo(qx, qz); p.b = p.y - this.yv; p.aire = false; p.ap = sg; p.u = 1; p.h = 0; p.q = 0; }
       if (!sg) { // en el aire: una rodilla sube, la otra pierna queda atrás; al caer se estiran a buscar el piso
-        const sb = smooth(-5, 3.5, a.vy), del = (this.ph < 0.5 ? 1 : -1) * k > 0 ? 1 : 0, m = Math.min(1, v / 4), f = lerp(0.1 * (del ? 1 : -1) + 0.06, del ? 0.26 : -0.34 * m - 0.04, sb), up = lerp(0.03, del ? 0.4 : 0.2 + 0.12 * m, sb), x = a.x + lx * c - f * s, z = a.z - lx * s - f * c, kk = dt ? 1 - Math.exp(-14 * dt) : 0; if (p.ap) { p.ap = false; p.u = 0; p.dy = p.y - a.y; p.rx = p.x - a.x; p.rz = p.z - a.z; } p.rx = lerp(p.rx, x - a.x, kk); p.rz = lerp(p.rz, z - a.z, kk); p.dy = lerp(p.dy ?? 0, up, kk); p.x = a.x + p.rx; p.z = a.z + p.rz; p.y = a.y + p.dy; p.h = lerp(p.h, del ? 0.25 : 0.95 * m * sb + 0.2, kk); p.g = lerp(p.g, p.g + angDiff(giroP, p.g), kk); p.aire = true; continue;
+        const sb = smooth(-5, 3.5, a.vy), del = (this.ph < 0.5 ? 1 : -1) * k > 0 ? 1 : 0, m = Math.min(1, v / 4), f = lerp(0.1 * (del ? 1 : -1) + 0.06, del ? 0.26 : -0.34 * m - 0.04, sb), up = lerp(0.03, del ? 0.4 : 0.2 + 0.12 * m, sb), x = a.x + lx * c - f * s, z = a.z - lx * s - f * c, kk = dt ? 1 - Math.exp(-14 * dt) : 0; if (!p.aire) { p.ap = false; p.u = 0; p.dy = p.y - a.y; p.rx = p.x - a.x; p.rz = p.z - a.z; } p.rx = lerp(p.rx, x - a.x, kk); p.rz = lerp(p.rz, z - a.z, kk); p.dy = lerp(p.dy ?? 0, up, kk); p.x = a.x + p.rx; p.z = a.z + p.rz; p.y = a.y + p.dy; p.h = lerp(p.h, del ? 0.25 : 0.95 * m * sb + 0.2, kk); p.g = lerp(p.g, p.g + angDiff(giroP, p.g), kk); p.aire = true; continue;
       }
       if (p.aire) { p.aire = false; p.ap = true; p.x = lerp(p.x, qx, 0.4); p.z = lerp(p.z, qz, 0.4); p.y = this.suelo(p.x, p.z); p.h = 0; p.g = giroP; p.q = 0; }
       if (!dt) continue;
       if (mueve) {
         const q = (this.ph + i * 0.5) % 1, ux = a.vx / v, uz = a.vz / v; if (q < dur) { if (!p.ap) this.planta(p, a); p.q = q / dur; const tac = smooth(0.12, 0, p.q) * (1 - kr) * 0.32, des = smooth(0.5, 1, p.q); p.h = des * lerp(0.7, 0.95, kr) - tac; }
         else {
-          if (p.ap) this.suelta(p, a, 0); const u = (p.u = Math.max(p.u, Math.min(1, (q - dur) / (1 - dur)))), ade = 0.3 + 0.03 * cor, tx = ux * ade + lx * c, tz = uz * ade - lx * s, e = smooth(0, 1, u) * 0.55 + u * 0.45, rx = lerp(p.rx, tx, e), rz = lerp(p.rz, tz, e); p.x = a.x + rx; p.z = a.z + rz; if (u > 0.55 && !p.mide) { p.mide = 1; const fal = (1 - u) * (1 - dur) * 2 * largoPaso(v); p.y1 = this.suelo(a.x + tx + ux * fal, a.z + tz + uz * fal); }
-          p.y = lerp(p.y0, p.y1 ?? p.y0, smooth(0.25, 0.95, u)) + Math.sin(Math.PI * Math.pow(u, 0.72)) * lerp(0.09, 0.3 + cor * 0.14, kr) * (1 - ag * 0.4); p.h = lerp(0.8, -0.2, smooth(0.12, 0.96, u)) + kr * 0.75 * arco(u) * (1 - u); p.g = p.g + angDiff(giroP, p.g) * (1 - Math.exp(-16 * dt));
+          if (p.ap) this.suelta(p, a, 0); const u = (p.u = Math.max(p.u, Math.min(1, (q - dur) / (1 - dur)))), ade = 0.3 + 0.03 * cor, tx = ux * ade + lx * c, tz = uz * ade - lx * s, e = smooth(0, 1, u) * 0.55 + u * 0.45, rx = lerp(p.rx, tx, e), rz = lerp(p.rz, tz, e); p.x = a.x + rx; p.z = a.z + rz;
+          p.b = suave(p.b, this.suelo(p.x, p.z) - this.yv, 22, dt); p.y = this.yv + p.b + Math.sin(Math.PI * Math.pow(u, 0.72)) * lerp(0.09, 0.3 + cor * 0.14, kr) * (1 - ag * 0.4); p.h = lerp(0.8, -0.2, smooth(0.12, 0.96, u)) + kr * 0.75 * arco(u) * (1 - u); p.g = p.g + angDiff(giroP, p.g) * (1 - Math.exp(-16 * dt));
         }
-      } else if (!p.ap) { p.u = Math.min(1, p.u + dt / 0.2); const e = smooth(0, 1, p.u); p.x = lerp(a.x + p.rx, qx, e); p.z = lerp(a.z + p.rz, qz, e); p.y1 = p.mide ? p.y1 : ((p.mide = 1), this.suelo(qx, qz)); p.y = lerp(p.y0, p.y1, e) + arco(p.u) * 0.07; p.h = arco(p.u) * 0.4 * (1 - p.u); p.g += angDiff(giroP, p.g) * e; if (p.u >= 1) this.planta(p, a); }
+      } else if (!p.ap) { p.u = Math.min(1, p.u + dt / 0.2); const e = smooth(0, 1, p.u); p.x = lerp(a.x + p.rx, qx, e); p.z = lerp(a.z + p.rz, qz, e); p.b = suave(p.b, this.suelo(p.x, p.z) - this.yv, 22, dt); p.y = this.yv + p.b + arco(p.u) * 0.07; p.h = arco(p.u) * 0.4 * (1 - p.u); p.g += angDiff(giroP, p.g) * e; if (p.u >= 1) this.planta(p, a); }
       else { p.h = suave(p.h, 0, 14, dt); p.q = 0; const lej = Math.hypot(p.x - qx, p.z - qz), des = Math.abs(angDiff(p.g, giroP)); if ((lej > 0.13 + ag * 0.03 || des > 0.5) && F[1 - i].ap && (lej > Math.hypot(F[1 - i].x - a.x, F[1 - i].z - a.z) * 0.4 || des > 0.5)) this.suelta(p, a, 0); }
     }
   }
-  suelta(p, a, u) { p.ap = false; p.u = u; p.rx = p.x - a.x; p.rz = p.z - a.z; p.y0 = p.y; p.y1 = p.y; p.mide = 0; }
+  suelta(p, a, u) { p.ap = false; p.u = u; p.rx = p.x - a.x; p.rz = p.z - a.z; p.b = p.y - this.yv; }
   planta(p, a) { p.ap = true; p.y = this.suelo(p.x, p.z); p.q = 0; p.h = Math.min(p.h, 0); if (this.huella && this.vel > 0.6) this.huella(a, p); }
 
   // Piernas: del hueco de la cadera al tobillo, con la rodilla hacia donde mira el pie
@@ -187,7 +191,7 @@ class Figura {
     m.position.copy(N2); m.quaternion.copy(Qb);
 
     // Manos. Primero, dónde agarran; después, los gestos que las sacan de ahí.
-    const suelta = g.cl === 3 ? 1 - ap : 0; W.set(0, g.d[0] * s, (g.cl === 3 ? lerp(-0.5, g.d[1], ap) : g.d[1]) * s).applyQuaternion(Qb).add(N2); X.set(0, -0.3, -0.95).applyQuaternion(Qb); S.set(-1, 0, 0).applyQuaternion(Qb); if (g.cl === 3) { X.set(0, -0.95, -0.2); S.set(-1, 0, 0); if (ap > 0.4) { X.set(-0.9, -0.1, -0.35).applyQuaternion(Qb); S.set(0, -1, 0.1).applyQuaternion(Qb); } }
+    const suelta = g.cl === 3 ? 1 - ap : 0; W.set(0, g.d[0] * s, (g.cl === 3 ? lerp(-0.5, g.d[1], ap) : g.d[1]) * s).applyQuaternion(Qb).add(N2); X.set(0, -0.3, -0.95).applyQuaternion(Qb); S.set(-1, 0, 0).applyQuaternion(Qb); if (g.cl === 3) { X.set(0, -0.95, -0.2); S.set(-1, 0, 0); const q = smooth(0, 1, ap); X.lerp(T.set(-0.9, -0.1, -0.35).applyQuaternion(Qb), q); S.lerp(T.set(0, -1, 0.1).applyQuaternion(Qb), q); }
     let fd = X.clone(), pd = S.clone(), ti = v3(0, g.i[0] * s, g.i[1] * s).applyQuaternion(Qb).add(N2), fi, pi; const td = W.clone(); if (g.cl === 0) { fi = v3(0.12, -0.3, -0.95).applyQuaternion(Qb); pi = v3(1, 0, 0).applyQuaternion(Qb); ti.x -= 0.01; } else if (g.cl === 2) { fi = v3(0.1, 0.5, -0.85).applyQuaternion(Qb); pi = v3(1, 0, 0).applyQuaternion(Qb); } else if (g.cl === 3) { fi = v3(0.9, -0.2, -0.3).applyQuaternion(Qb); pi = v3(0, 1, 0).applyQuaternion(Qb); } else { fi = v3(0.62, 0.12, -0.77).applyQuaternion(Qb); pi = v3(0.3, 0.95, 0.05).applyQuaternion(Qb); }
     let li = suelta, ld = 0, cosa = 0;
     if (ur >= 0) { const r = v3(0, g.m[0] * s, g.m[1] * s).applyQuaternion(Qb).add(N2), k = [[0, ti.x, ti.y, ti.z], [0.15, r.x, r.y, r.z], [0.3, r.x - 0.05, r.y - 0.16, r.z + 0.04], [0.44, -0.15, -0.24, -0.15], [0.52, -0.15, -0.24, -0.15], [0.68, r.x - 0.01, r.y - 0.03, r.z], [0.76, r.x, r.y, r.z], [0.86, N2.x - 0.02, N2.y + 0.07, N2.z - 0.02], [0.93, N2.x - 0.02, N2.y + 0.07, N2.z + 0.06], [1, ti.x, ti.y, ti.z]]; ti.set(...tramo(k, ur)); const q = smooth(0.02, 0.15, ur) * smooth(1, 0.92, ur); fi.lerp(v3(0.7, 0.45, -0.55), q); pi.lerp(v3(0.2, 0.75, -0.3), q); li = 0; }
@@ -202,6 +206,7 @@ class Figura {
       const k = smooth(0, 0.6, this.P.t - fin - (a.id % 5) * 0.12), f = a.festeja != null, q = t * 7 + a.id; m.visible = f && k < 0.5; for (const [i, tt, ff, pp] of [[-1, ti, fi, pi], [1, td, fd, pd]]) { tt.lerp(T.set(i * (f ? 0.3 : 0.26), f ? 0.66 + Math.sin(q + i) * 0.07 : 0.42, f ? -0.08 : -0.16), k); ff.lerp(W.set(i * 0.1, 1, 0), k); pp.lerp(W.set(f ? -i : 0, 0, f ? 0.2 : -1), k); } li *= 1 - k; if (!f) giro(Qn, -0.3 * k, 0, 0);
     }
     this.cosa.visible = cosa > 0; if (cosa) { this.cosa.geometry = cosa === 1 ? geo.mate : geo.venda; this.cosa.position.set(-0.035, -0.085, -0.005); if (cosa === 1) this.cosa.quaternion.copy(this.L[B.manoD].getWorldQuaternion(Qm)).invert().multiply(giro(Qa, 0, this.a.yaw, 0)); else this.cosa.rotation.set(0, 0, 0); }
+    const J = [td, fd, pd, ti, fi, pi], us = usa ? usa.k : ''; if (us !== this.usaba) { if (this.usaba != null) { this.ult.forEach((v, i) => this.desde[i].copy(v)); this.tUsa = 0.16; } this.usaba = us; } if (this.tUsa > 0) { const q = smooth(0, 0.16, this.tUsa); J.forEach((v, i) => v.lerp(this.desde[i], q)); this.tUsa -= dt; } J.forEach((v, i) => this.ult[i].copy(v));
     this.brazo(1, td, fd, pd, ld, o); this.brazo(0, ti, fi, pi, li, o); this.mano[0].copy(ti); this.mano[1].copy(td);
   }
   // Un brazo llega a T con la palma puesta; `lib` lo deja suelto, acompañando el paso.
@@ -219,7 +224,7 @@ class Figura {
 
   // ---------- Nadar ----------
   nadar(dt, t, fw, v, c, s) {
-    const a = this.a, k = clamp(v / 2.2, 0, 1); this.nado = true; if (dt) { this.br = suave(this.br || 0, k, 4, dt); this.bz = ((this.bz || 0) + dt * lerp(2.4, a.patas ? 5.6 : 4.8, k)) % (P2 * 4); } const b = this.br || 0, f = this.bz || 0, ro = Math.sin(f) * 0.32 * b, sup = this.agua - this.yv, y0 = lerp(0.42, sup - 0.2, b); this.raiz.position.y = this.yv; this.pc.set(0, y0 + Math.sin(t * 1.8 + a.id) * 0.025, lerp(0.04, 0.5, b));
+    const a = this.a, k = clamp(v / 2.2, 0, 1); this.nado = true; if (dt) { this.br = suave(this.br || 0, k, 4, dt); this.bz = ((this.bz || 0) + dt * lerp(2.4, a.patas ? 5.6 : 4.8, k)) % (P2 * 4); } const b = this.br || 0, f = this.bz || 0, ro = Math.sin(f) * 0.32 * b, sup = this.agua - this.yv, y0 = lerp(Math.max(0.42, sup - 0.5), sup - 0.2, b); this.raiz.position.y = this.yv; this.pc.set(0, y0 + Math.sin(t * 1.8 + a.id) * 0.025, lerp(0.04, 0.5, b));
     const mov = v > 0.3 ? Math.atan2(-(a.vx * c - a.vz * s), fw) : 0; this.giraC = suave(this.giraC, mov * b, 5, dt); giro(Qc, lerp(-0.2, -1.36, b), this.giraC, ro * 0.6); giro(Qp, lerp(-0.12, -1.16, b) + this.he.z, this.giraC + ro * 0.3, ro); Qt.copy(Qc).slerp(Qp, 0.5); giro(Qn, lerp(a.pitch * 0.6, -0.15, b), 0, ro * 0.35); this.pc.x = Math.sin(this.giraC) * this.pc.z; this.pc.z *= Math.cos(this.giraC); this.arma.visible = false; this.cosa.visible = false; this.montar(); Qi.copy(Qc).invert(); Qpi.copy(Qp).invert();
     for (const i of [0, 1]) { // brazada de crol, o manos que sostienen a flote
       const q = f + (i ? Math.PI : 0), l = i ? 1 : -1, cr = v3(l * (0.02 + 0.12 * Math.max(0, Math.sin(q))), 0.18 + 0.55 * Math.cos(q), -0.05 - 0.36 * Math.sin(q)), qt = f * 1.2 + i * 2, fl = v3(l * (0.36 + 0.1 * Math.cos(qt)), 0.02 + 0.04 * Math.sin(qt * 2), -0.24 + 0.14 * Math.sin(qt)); fl.lerp(cr, b); const fi = v3(0, lerp(-0.1, 0.4 + Math.cos(q), b), lerp(-0.9, -0.5 * Math.sin(q), b) - 0.05), pi = v3(-l * (1 - b), -1 + b, lerp(0, -1, b)); this.brazo(i, fl, fi, pi, 0, { ap: 0, ph: 0, mk: 0, kr: 0, aire: 0 });
@@ -238,7 +243,7 @@ class Figura {
     const pen = Math.sin(s * 2.4 + id) * 0.2 * Math.exp(-s * 0.18) * aire; this.raiz.position.set(a.x + Math.sin(s * 0.9 + id) * 0.5 * Math.min(1, s), a.y + su, a.z); this.cuerpo.position.set(0, 0, 0); this.cuerpo.rotation.set(pen, a.yaw + s * 0.35, pen * 0.7); this.pc.set(0, lerp(lerp(0.88, 0.42, cae), 0.92, aire), 0);
     const sal = smooth(1.3, 1.9, s) * (1 - smooth(4.6, 5.2, s)), flo = Math.sin(t * 2.1 + id); giro(Qc, -0.3 * cae - 0.22 * aire, 0, 0); giro(Qp, -0.62 * cae - 0.34 * aire * (1 - sal * 0.7), 0, flo * 0.03); Qt.copy(Qc).slerp(Qp, 0.5); giro(Qn, lerp(-0.95 * cae - 0.8 * aire, -0.3, sal), sal * 0.25, 0.12 * (1 - sal)); this.montar(); const o = { ap: 0, ph: 0, mk: 0, kr: 0, aire: 0 }; Qpi.copy(Qp).invert();
     for (const i of [0, 1]) { const k = i ? 1 : -1, m = i ? B.musloD : B.musloI, p = Math.sin(t * 2 + id + i * 1.8); T.set(k * 0.25, -0.32, -0.16 - cae * 0.1 + p * 0.05); if (i) T.lerp(W.set(0.3 + Math.sin(t * 8) * 0.12 * sal, 0.62, -0.12), sal); this.brazo(i, T.clone(), i && sal > 0.5 ? v3(0.1, 1, 0) : v3(0, -1, -0.15), i && sal > 0.5 ? v3(0, 0, -1) : v3(-k, 0, 0), 0, o); /* ya en el aire, saluda */
-      giro(Qa, lerp(1.0 * cae, 0.2 + p * 0.2, aire), 0, k * 0.08); this.L[m].quaternion.copy(Qa); this.L[m + 1].rotation.set(lerp(-1.75 * cae, -0.35 + p * 0.18, aire), 0, 0); this.L[m + 2].rotation.set(-0.5 * aire - 0.3 * cae, 0, 0); }
+      Qi.copy(Qc).invert(); this.pierna(i, k * 0.12, 0, cae * 0.16, 0, cae * 0.8, 0.4); this.L[m].quaternion.slerp(giro(Qa, 0.2 + p * 0.2, 0, k * 0.08), aire); this.L[m + 1].quaternion.slerp(giro(Qa, -0.35 + p * 0.18), aire); this.L[m + 2].quaternion.slerp(giro(Qa, -0.5), aire); }
     this.colgajos(dt, t, 2, 0.5, 0, 0, 0);
   }
   // ---------- Al volante ----------
@@ -275,7 +280,7 @@ export class Gente3D {
     for (const f of this.l) {
       const a = f.a, d = Math.hypot(a.x - pos.x, a.y - pos.y, a.z - pos.z), e = d * lup; if (d > 330 && lup > 0.5) { f.raiz.visible = false; f.acu = 0; continue; } f.raiz.visible = a !== ocultar && !(a.fuera && t - (f.tf ?? t) > 9); f.lejos = e > 60; f.acu += dt;
       // Fuera de cuadro o lejos se anima menos seguido
-      this.esf.center.set(a.x, a.y + 1, a.z); const ve = !cam.fov || d < 12 || this.fr.intersectsSphere(this.esf); if (dt && (!ve && !a.en ? (this.n + a.id) % 6 : e > 110 ? (this.n + a.id) % 3 : e > 48 ? (this.n + a.id) % 2 : 0)) { if (!a.fuera && !a.en) f.raiz.position.set(a.x, f.yv, a.z); continue; }
+      this.esf.center.set(a.x, a.y + 1, a.z); const ve = !cam.fov || d < 12 || this.fr.intersectsSphere(this.esf); if (dt && (!ve && !a.en ? (this.n + a.id) % 6 : e > 110 ? (this.n + a.id) % 3 : e > 48 ? (this.n + a.id) % 2 : 0)) { if (a.en?.malla) { f.raiz.position.copy(a.en.malla.position); f.cuerpo.quaternion.copy(a.en.malla.quaternion); } else if (!a.fuera) f.raiz.position.set(a.x, f.yv, a.z); continue; }
       const h = Math.min(f.acu, 0.1); f.acu = 0; f.paso(h, t, agua, e); if (!a.fuera && !a.en && !a.cayendo) f.mojar(h);
       const n = e < c2 ? 2 : e < c1 ? 1 : 0; let k = n; while (k > 0 && !lista(a, k)) k--; if (k < n && e < pd) { pd = e; pide = [a, n]; } if (f.nivel !== k) { f.nivel = k; f.malla.geometry = prenda(a, k); f.conY = null; f.paso(0, t, agua, e); }
       if (ve && e < 55 && !a.en && !a.cayendo && !a.nada && !a.fuera && a !== ocultar && ns < 94) ns = this.apoya(f, ns);

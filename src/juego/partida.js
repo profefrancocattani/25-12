@@ -170,10 +170,10 @@ export class Partida {
     this.ev('tiro', { a, w: w.id, trazos });
   }
   bala(a, id, d, x, y, z, dx, dy, dz) {
-    const F = this.fisica, D = F.rayo(x, y, z, dx, dy, dz, d.alcance), que = F.que, n = [F.nx, F.ny, F.nz], h = this.tocar(a, x, y, z, dx, dy, dz, D), chapa = this.garage.tocar(x, y, z, dx, dy, dz, h ? h.t : D, a.en), T = chapa ? chapa.t : h ? h.t : D; const agua = this.marea.nivel;
+    const F = this.fisica, D = F.rayo(x, y, z, dx, dy, dz, d.alcance), que = F.que, hueco = F.hueco, n = [F.nx, F.ny, F.nz], h = this.tocar(a, x, y, z, dx, dy, dz, D), chapa = this.garage.tocar(x, y, z, dx, dy, dz, h ? h.t : D, a.en), T = chapa ? chapa.t : h ? h.t : D; const agua = this.marea.nivel;
     let fin = chapa ? 'chapa' : h ? 'gente' : que; if (chapa) { this.garage.danar(chapa.v, d.dano * (a.mente ? AJ.dano : 1) * (d.chapa || 0.7), a); this.ev('chapa', { a, v: chapa.v }); return { x: x + dx * T, y: y + dy * T, z: z + dz * T, que: fin, n: [-dx, 0.4, -dz] }; } if (dy < 0 && y > agua) { const ta = (agua - y) / dy; if (ta < T - 0.6 && !h) return { x: x + dx * ta, y: agua, z: z + dz * ta, que: 'agua' }; }
     if (h) { const cae = lerp(1, 0.55, clamp((T - d.alcance * 0.35) / (d.alcance * 0.65), 0, 1)); this.danar(h.a, d.dano * cae * (h.cabeza ? 1.8 : 1), a, id, h.cabeza, [x + dx * T, y + dy * T, z + dz * T]); }
-    return { x: x + dx * T, y: y + dy * T, z: z + dz * T, que: fin, n };
+    return { x: x + dx * T, y: y + dy * T, z: z + dz * T, que: fin, n, hueco };
   }
   // Primer personaje que cruza un rayo.
   tocar(de, x, y, z, dx, dy, dz, max) {
@@ -212,7 +212,7 @@ export class Partida {
   explotar(x, y, z, r, n, de, id, salvo = null) {
     for (const v of this.garage.l) { if (v === salvo || v.roto) continue; const l = Math.hypot(this.garage.afuera(v, x, z), v.y + 0.5 - y); if (l < r) { this.garage.danar(v, n * 1.15 * (1 - l / r * 0.75), de); v.v *= 0.6; } }
     this.ev('explota', { x, y, z, r, id }); this.ruidos.push({ x, z, de, t: this.t });
-    for (const b of this.gente) { if (b.fuera || b.cayendo) continue; const dx = b.x - x, dy = b.y + 0.9 - y, dz = b.z - z, d = Math.hypot(dx, dy, dz); if (d > r) continue; if (d > 1.2 && !this.fisica.ve(x, y + 0.3, z, b.x, b.y + 1, b.z)) continue; const k = 1 - d / r; b.vx += dx / (d || 1) * 13 * k; b.vz += dz / (d || 1) * 13 * k; if (!b.nada && !b.en) { b.vy = 5.5 * k; b.suelo = false; } this.danar(b, n * (0.25 + 0.75 * k) * (b === de ? 0.5 : 1), de, id); }
+    for (const b of de ? [...this.gente.filter(a => a !== de), de] : this.gente) { /* quien la tiró va al final: si alcanza a los dos últimos, gana */ if (b.fuera || b.cayendo) continue; const dx = b.x - x, dy = b.y + 0.9 - y, dz = b.z - z, d = Math.hypot(dx, dy, dz); if (d > r) continue; if (d > 1.2 && !this.fisica.ve(x, y + 0.3, z, b.x, b.y + 1, b.z)) continue; const k = 1 - d / r; b.vx += dx / (d || 1) * 13 * k; b.vz += dz / (d || 1) * 13 * k; if (!b.nada && !b.en) { b.vy = 5.5 * k; b.suelo = false; } this.danar(b, n * (0.25 + 0.75 * k) * (b === de ? 0.5 : 1), de, id); }
   }
   recoger(dt) {
     this.tr = (this.tr || 0) + dt; if (this.tr < 0.1) return; this.tr = 0; let saca = false;

@@ -15,7 +15,7 @@ export const EQUIPOS = {
 };
 export const RADIO = 8; // hasta dónde vale estar parado en un puesto
 const TOMA = 6, ORDEN = ['asalto', 'choque', 'asalto', 'apoyo', 'tirador', 'asalto', 'choque', 'tirador'];
-export const umbral = (n, todos) => (todos ? 0 : Math.max(1, Math.round(n * 0.1)));
+export const umbral = (n, todos) => (todos ? 0 : Math.max(1, Math.floor(n * 0.1)));
 
 // Elige las dos bases y los tres puestos de una isla. Depende solo de la semilla, así la portada muestra el mismo frente que se juega.
 export function trazar(isla, semilla) {
@@ -28,7 +28,7 @@ export function trazar(isla, semilla) {
   const punto = ({ v, l }, k) => { let q = l * k; for (let i = 1; i < v.length; i++) { const d = hyp(v[i][0] - v[i - 1][0], v[i][1] - v[i - 1][1]); if (q <= d) { const t = q / (d || 1); return [v[i - 1][0] + (v[i][0] - v[i - 1][0]) * t, v[i - 1][1] + (v[i][1] - v[i - 1][1]) * t]; } q -= d; } return v[v.length - 1]; };
   let r = null; for (const [, a, b, m] of op.slice(0, 40)) {
     const A = hueco(a.x, a.z, 2), B = hueco(b.x, b.z, 2), M = hueco(m.x, m.z, 1.6); if (!A || !B || !M) continue; const ca = camino(A, M), cb = camino(B, M); if (!ca || !cb || ca.l > 210 || cb.l > 210 || Math.abs(ca.l - cb.l) > 45) continue;
-    const pa = hueco(...punto(ca, 0.56), 1.4, 12), pb = hueco(...punto(cb, 0.56), 1.4, 12); if (!pa || !pb || hyp(pa[0] - pb[0], pa[1] - pb[1]) < 34) continue; r = { A, B, M, pa, pb, a, b, m }; break;
+    const pa = hueco(...punto(ca, 0.56), 1.4, 12), pb = hueco(...punto(cb, 0.56), 1.4, 12); if (!pa || !pb || hyp(pa[0] - pb[0], pa[1] - pb[1]) < 34) continue; r = R() < 0.5 ? { A, B, M, pa, pb, a, b, m } : { A: B, B: A, M, pa: pb, pb: pa, a: b, b: a, m }; /* qué lado le toca a cada bando, a la suerte */ break;
   }
   if (!r) { const m = isla.cumbre, q = (d, k) => hueco(m.x + Math.cos(k) * d, m.z + Math.sin(k) * d, 1.3, 60) || [m.x, m.z]; r = { A: q(95, 0), B: q(95, 3.14), M: q(8, 1), pa: q(45, 0), pb: q(45, 3.14), a: { nombre: 'el este' }, b: { nombre: 'el oeste' }, m: { nombre: 'La cumbre' } }; }
   const P = ([x, z], nombre, de) => ({ x, z, y: T.at(x, z), nombre, de });

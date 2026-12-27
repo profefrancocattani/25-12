@@ -95,7 +95,7 @@ export class Isla {
   ador(x0, x1, y0, y1, z0, z1, c) { const [a, b] = this.mundo(x0, z0), [p, q] = this.mundo(x1, z1); this.adorno.push({ x0: Math.min(a, p), x1: Math.max(a, p), y0: this.y + y0, y1: this.y + y1, z0: Math.min(b, q), z1: Math.max(b, q), c }); }
   luz(lx, y, lz, r = 1) { const [x, z] = this.mundo(lx, lz); this.luces.push({ x, y: this.y + y, z, r }); }
   suerte(k = 0) { const q = Math.sin(this.o.x * 12.9898 + this.o.z * 78.233 + k * 37.719) * 43758.5453; return q - Math.floor(q); } // azar fijo por edificio
-  cil(lx, lz, r, y0, y1, c, op = {}) { const [x, z] = this.mundo(lx, lz); if (op.solido !== false) this.cils.push({ x, z, r, y0: this.y + y0, y1: this.y + y1, liso: op.liso, m: materia({ c: c || HIERRO }) }); if (op.ver !== false) this.forma('cil', lx, y0, lz, { r, r2: op.r2 ?? r, h: y1 - y0, c, n: op.n || 10 }); }
+  cil(lx, lz, r, y0, y1, c, op = {}) { const [x, z] = this.mundo(lx, lz); if (op.solido !== false) this.cils.push({ x, z, r, y0: this.y + y0, y1: this.y + y1, liso: op.liso, ver: op.ver, m: materia({ c: c || HIERRO }) }); if (op.ver !== false) this.forma('cil', lx, y0, lz, { r, r2: op.r2 ?? r, h: y1 - y0, c, n: op.n || 10 }); }
   forma(t, lx, y, lz, p) { const [x, z] = this.mundo(lx, lz); this.formas.push({ t, x, y: this.y + y, z, giro: this.o.g, ...p }); }
   botin(lx, lz, nivel = 1, y = 0.14) { const [x, z] = this.mundo(lx, lz); this.loot.push({ x, y: this.y + y, z, nivel, lugar: this.o }); }
   // Muro recto con aberturas [{a, b, y0, y1}] en metros a lo largo del muro.
@@ -209,7 +209,7 @@ export class Isla {
   }
   observatorio(o) {
     const w = 13, h = 3.8, c = 0xe6dfd0; this.base(w, w); for (const s of [-1, 1]) { this.muro('x', -w / 2, w / 2, s * w / 2, h, c, [this.puerta(s * 2.5, 2.2), this.ventana(-s * 3.4, 1.8)]); this.muro('z', -w / 2, w / 2, s * w / 2, h, c, [this.ventana(-3.2, 1.8), this.ventana(3.2, 1.8)]); }
-    this.caja(-w / 2, w / 2, h, h + 0.2, -w / 2, w / 2, 0xcfc4ae); this.cil(0, 0, 5.4, h + 0.2, h + 1.2, 0xc9bfa9, { n: 18 }); this.cils.push({ x: o.x, z: o.z, r: 4, y0: this.y + h + 1.2, y1: this.y + h + 4.6, liso: 1, m: 'chapa' }); this.forma('cupula', 0, h + 1.2, 0, { r: 5.2, c: 0x9fb4b3 }); this.forma('telescopio', 0, h + 2.4, 0, { c: HIERRO });
+    this.caja(-w / 2, w / 2, h, h + 0.2, -w / 2, w / 2, 0xcfc4ae); this.cil(0, 0, 5.4, h + 0.2, h + 1.2, 0xc9bfa9, { n: 18 }); this.cils.push({ ver: false, x: o.x, z: o.z, r: 4, y0: this.y + h + 1.2, y1: this.y + h + 4.6, liso: 1, m: 'chapa' }); this.forma('cupula', 0, h + 1.2, 0, { r: 5.2, c: 0x9fb4b3 }); this.forma('telescopio', 0, h + 2.4, 0, { c: HIERRO });
     this.cil(0, 0, 0.9, 0.12, h, 0x6b7a80, { n: 8 }); this.cajon(-w / 2 + 1, -w / 2 + 1); this.cajon(w / 2 - 1, w / 2 - 1); this.mesa(-3.5, 3); this.botin(-3.5, 1.4, 2); this.botin(3.4, -3.2, 2); this.botin(3, 3, 2); this.botin(-4, -3, 1);
   }
   antena(o) { const H = o.chica ? 13 : 22; this.cil(0, 0, 0.75, -1, H, 0, { ver: false, liso: 1 }); this.caja(-1.1, 1.1, -1, 0.35, -1.1, 1.1, HORM); this.forma('mastil', 0, 0.35, 0, { h: H, c: ROJO, c2: BLANCO }); this.botin(2.2, 1.2, 1); }
@@ -293,7 +293,7 @@ export class Isla {
     const arbol = (x, z) => { const h = T.at(x, z); if (h < 2.2 || T.pend(x, z) > 0.95 || ocupado(x, z, 1.9)) return; const s = R.range(0.8, 1.35); this.arboles.push({ x, z, y: h, s, v: R.int(0, 2), g: R.range(-0.35, 0.35) }); this.cils.push({ x, z, r: 0.26 * s, y0: h - 1, y1: h + 4.2 * s }); };
     for (let i = 0; i < 190; i++) { const a = R() * 6.283, r = Math.sqrt(R()) * 44; arbol(BO.x + Math.cos(a) * r, BO.z + 4 + Math.sin(a) * r); }
     for (let i = 0; i < 960; i++) { const x = azar(50), z = azar(50); if (noise2(x * 0.03 + 3, z * 0.03 + 8) > 0.54 && aSenda(x, z) > 5) arbol(x, z); }
-    for (let i = 0; i < 520; i++) { const x = azar(42), z = azar(42), h = T.at(x, z); if (h < 0.3 || aSenda(x, z) < 3 || ocupado(x, z, 1.6)) continue; const r = R.range(0.6, 1.9) * (T.pend(x, z) > 0.6 ? 1.35 : 1), al = r * R.range(0.9, 1.5), g = R() * 6.283, v = R.int(0, 2); if (ocupado(x, z, r + 1.3)) continue; this.rocas.push({ x, z, y: h, r, al, g, v }); this.cils.push({ x, z, r: r * 0.88, y0: h - 1.5, y1: h + al * 0.82, m: 'piedra' }); }
+    for (let i = 0; i < 520; i++) { const x = azar(42), z = azar(42), h = T.at(x, z); if (h < 0.3 || aSenda(x, z) < 3 || ocupado(x, z, 1.6)) continue; const r = R.range(0.6, 1.9) * (T.pend(x, z) > 0.6 ? 1.35 : 1), al = r * R.range(0.9, 1.5), g = R() * 6.283, v = R.int(0, 2); if (ocupado(x, z, r + 1.3)) continue; this.rocas.push({ x, z, y: h, r, al, g, v }); this.cils.push({ ver: false, x, z, r: r * 0.88, y0: h - 1.5, y1: h + al * 0.82, m: 'piedra' }); }
     for (let i = 0; i < 1350; i++) { const x = azar(50), z = azar(50), h = T.at(x, z); if (h < 1.6 || T.pend(x, z) > 0.9 || aSenda(x, z) < 2.5 || ocupado(x, z, 0.8)) continue; this.matas.push({ x, z, y: h, s: R.range(0.8, 1.5), g: R() * 6.283, flor: R() < 0.35 }); }
     // Lugares al aire libre con alguna cosa tirada
     for (let i = 0, n = 0; i < 900 && n < 88; i++) { const x = azar(56), z = azar(56), h = T.at(x, z); if (h < 0.8 || T.pend(x, z) > 0.7 || ocupado(x, z, 0.8)) continue; this.loot.push({ x, y: h + 0.02, z, nivel: 0 }); n++; }

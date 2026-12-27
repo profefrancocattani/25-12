@@ -7,8 +7,8 @@ export const PASO = 0.52, RADIO = 0.4;
 export class Fisica {
   constructor(terreno, cajas, cilindros) {
     this.t = terreno; this.celdas = Array.from({ length: M * M }, () => []); this.sello = 0; this.todos = [];
-    for (const c of cajas) this.sumar({ k: 0, x0: c.x0, y0: c.y0, z0: c.z0, x1: c.x1, y1: c.y1, z1: c.z1, liso: c.liso, m: c.m, s: 0 });
-    for (const c of cilindros) this.sumar({ k: 1, x: c.x, z: c.z, r: c.r, x0: c.x - c.r, x1: c.x + c.r, z0: c.z - c.r, z1: c.z + c.r, y0: c.y0, y1: c.y1, liso: c.liso, m: c.m, s: 0 });
+    for (const c of cajas) this.sumar({ k: 0, x0: c.x0, y0: c.y0, z0: c.z0, x1: c.x1, y1: c.y1, z1: c.z1, liso: c.liso, m: c.m, h: c.ver === false, s: 0 });
+    for (const c of cilindros) this.sumar({ k: 1, x: c.x, z: c.z, r: c.r, x0: c.x - c.r, x1: c.x + c.r, z0: c.z - c.r, z1: c.z + c.r, y0: c.y0, y1: c.y1, liso: c.liso, m: c.m, h: c.ver === false, s: 0 });
   }
   sumar(c) {
     this.todos.push(c); const q = v => clamp(Math.floor((v + HALF) / G), 0, M - 1);
@@ -89,7 +89,7 @@ export class Fisica {
   }
   // Primer choque de un rayo. Deja la normal en this.nx, ny, nz y devuelve la distancia (max si no choca).
   rayo(ox, oy, oz, dx, dy, dz, max) {
-    let best = max; this.que = null; const st = ++this.sello, tt = this.rayoSuelo(ox, oy, oz, dx, dy, dz, max);
+    let best = max; this.que = null; this.hueco = false; /* hueco: lo que choca no se dibuja con esa forma, así que ahí no se pega una marca */ const st = ++this.sello, tt = this.rayoSuelo(ox, oy, oz, dx, dy, dz, max);
     if (tt < best) { best = tt; this.que = 'suelo'; const x = ox + dx * tt, z = oz + dz * tt, T = this.t, a = T.at(x + 0.5, z) - T.at(x - 0.5, z), b = T.at(x, z + 0.5) - T.at(x, z - 0.5), l = Math.hypot(a, 1, b); this.nx = -a / l; this.ny = 1 / l; this.nz = -b / l; }
     let i = Math.floor((ox + HALF) / G), j = Math.floor((oz + HALF) / G);
     const si = dx > 0 ? 1 : -1, sj = dz > 0 ? 1 : -1, ix = dx ? 1 / dx : Infinity, iy = dy ? 1 / dy : Infinity, iz = dz ? 1 / dz : Infinity;
@@ -108,7 +108,7 @@ export class Fisica {
           if (A < 1e-9) { if (C > 0) continue; } else { const D = B * B - A * C; if (D < 0) continue; const s = Math.sqrt(D), p = (-B - s) / A, q = (-B + s) / A; if (p > a0) { a0 = p; eje = 3; } if (q < a1) a1 = q; }
         }
         if (a0 > a1 || a0 >= best || eje < 0) continue;
-        best = a0; this.que = 'solido'; this.nx = this.ny = this.nz = 0;
+        best = a0; this.que = 'solido'; this.hueco = c.h; this.nx = this.ny = this.nz = 0;
         if (eje === 0) this.nx = -Math.sign(dx); else if (eje === 1) this.ny = -Math.sign(dy); else if (eje === 2) this.nz = -Math.sign(dz); else { this.nx = (ox + dx * a0 - c.x) / c.r; this.nz = (oz + dz * a0 - c.z) / c.r; }
       }
       if (tx < tz) { t = tx; tx += ax; i += si; } else { t = tz; tz += az; j += sj; }

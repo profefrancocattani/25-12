@@ -84,6 +84,7 @@ html:not(.tactil) .de-dedo,.tactil .de-mouse{display:none}
 .modo-bandos .de-todos,html:not(.modo-bandos) .de-bandos{display:none}#portada .opc{margin-bottom:9px}#oBan button{border-left:10px solid var(--k,transparent)}
 #datos .ban dt{display:flex;align-items:center;gap:8px}#datos .ban i{width:13px;height:13px;background:var(--k);box-shadow:0 0 0 2px rgba(255,246,230,.9);transform:rotate(45deg) scale(.82)}#fB0{--k:#f2b01e}#fB1{--k:#5aa2ea}#datos .ban.mio dt{font-weight:800}#datos .ban.poca dd{color:#ff9a70}#pips{display:flex;gap:7px;align-items:center}#pips i{width:15px;height:15px;transform:rotate(45deg) scale(.86);background:var(--k,#efe6d3);box-shadow:0 0 0 2px rgba(255,246,230,.9)}#pips i.h{opacity:.3}#pips i.v{animation:late .7s infinite alternate}@keyframes late{to{opacity:.35}}@media(prefers-reduced-motion:reduce){#pips i.v{animation:none;outline:2px dashed var(--amar);outline-offset:3px}}
 #diario b,#fLis b{font-weight:800}#diario .c0,#fLis .c0{color:#ffc94a}#diario .c1,#fLis .c1{color:#8cc4ff}#fLis .c0{color:#8a5a00}#fLis .c1{color:#1d5a9e}
+@media(max-width:620px){.tactil #datos .ban:not(.no){float:left;width:calc(50% - 6px)}.tactil #datos #fB0{margin-right:12px}.tactil #datos #fPue{clear:both}.tactil #datos .ban span{display:none}html.modo-bandos.tactil #cartel{top:calc(139px + var(--st))}}
 
 </style>
 </head>
@@ -4736,8 +4737,8 @@ void main() {
       this.celdas = Array.from({ length: M * M }, () => []);
       this.sello = 0;
       this.todos = [];
-      for (const c of cajas) this.sumar({ k: 0, x0: c.x0, y0: c.y0, z0: c.z0, x1: c.x1, y1: c.y1, z1: c.z1, liso: c.liso, m: c.m, s: 0 });
-      for (const c of cilindros) this.sumar({ k: 1, x: c.x, z: c.z, r: c.r, x0: c.x - c.r, x1: c.x + c.r, z0: c.z - c.r, z1: c.z + c.r, y0: c.y0, y1: c.y1, liso: c.liso, m: c.m, s: 0 });
+      for (const c of cajas) this.sumar({ k: 0, x0: c.x0, y0: c.y0, z0: c.z0, x1: c.x1, y1: c.y1, z1: c.z1, liso: c.liso, m: c.m, h: c.ver === false, s: 0 });
+      for (const c of cilindros) this.sumar({ k: 1, x: c.x, z: c.z, r: c.r, x0: c.x - c.r, x1: c.x + c.r, z0: c.z - c.r, z1: c.z + c.r, y0: c.y0, y1: c.y1, liso: c.liso, m: c.m, h: c.ver === false, s: 0 });
     }
     sumar(c) {
       this.todos.push(c);
@@ -4933,6 +4934,7 @@ void main() {
     rayo(ox, oy, oz, dx, dy, dz, max) {
       let best = max;
       this.que = null;
+      this.hueco = false;
       const st = ++this.sello, tt = this.rayoSuelo(ox, oy, oz, dx, dy, dz, max);
       if (tt < best) {
         best = tt;
@@ -5009,6 +5011,7 @@ void main() {
           if (a0 > a1 || a0 >= best || eje < 0) continue;
           best = a0;
           this.que = "solido";
+          this.hueco = c.h;
           this.nx = this.ny = this.nz = 0;
           if (eje === 0) this.nx = -Math.sign(dx);
           else if (eje === 1) this.ny = -Math.sign(dy);
@@ -5410,7 +5413,7 @@ void main() {
     // azar fijo por edificio
     cil(lx, lz, r, y0, y1, c, op2 = {}) {
       const [x, z] = this.mundo(lx, lz);
-      if (op2.solido !== false) this.cils.push({ x, z, r, y0: this.y + y0, y1: this.y + y1, liso: op2.liso, m: materia({ c: c || HIERRO }) });
+      if (op2.solido !== false) this.cils.push({ x, z, r, y0: this.y + y0, y1: this.y + y1, liso: op2.liso, ver: op2.ver, m: materia({ c: c || HIERRO }) });
       if (op2.ver !== false) this.forma("cil", lx, y0, lz, { r, r2: op2.r2 ?? r, h: y1 - y0, c, n: op2.n || 10 });
     }
     forma(t, lx, y, lz, p) {
@@ -5729,7 +5732,7 @@ void main() {
       }
       this.caja(-w / 2, w / 2, h, h + 0.2, -w / 2, w / 2, 13616302);
       this.cil(0, 0, 5.4, h + 0.2, h + 1.2, 13221801, { n: 18 });
-      this.cils.push({ x: o.x, z: o.z, r: 4, y0: this.y + h + 1.2, y1: this.y + h + 4.6, liso: 1, m: "chapa" });
+      this.cils.push({ ver: false, x: o.x, z: o.z, r: 4, y0: this.y + h + 1.2, y1: this.y + h + 4.6, liso: 1, m: "chapa" });
       this.forma("cupula", 0, h + 1.2, 0, { r: 5.2, c: 10466483 });
       this.forma("telescopio", 0, h + 2.4, 0, { c: HIERRO });
       this.cil(0, 0, 0.9, 0.12, h, 7043712, { n: 8 });
@@ -6057,7 +6060,7 @@ void main() {
         const r = R.range(0.6, 1.9) * (T3.pend(x, z) > 0.6 ? 1.35 : 1), al2 = r * R.range(0.9, 1.5), g = R() * 6.283, v = R.int(0, 2);
         if (ocupado(x, z, r + 1.3)) continue;
         this.rocas.push({ x, z, y: h, r, al: al2, g, v });
-        this.cils.push({ x, z, r: r * 0.88, y0: h - 1.5, y1: h + al2 * 0.82, m: "piedra" });
+        this.cils.push({ ver: false, x, z, r: r * 0.88, y0: h - 1.5, y1: h + al2 * 0.82, m: "piedra" });
       }
       for (let i = 0; i < 1350; i++) {
         const x = azar2(50), z = azar2(50), h = T3.at(x, z);
@@ -7298,7 +7301,7 @@ void main() {
   var RADIO2 = 8;
   var TOMA = 6;
   var ORDEN = ["asalto", "choque", "asalto", "apoyo", "tirador", "asalto", "choque", "tirador"];
-  var umbral = (n, todos) => todos ? 0 : Math.max(1, Math.round(n * 0.1));
+  var umbral = (n, todos) => todos ? 0 : Math.max(1, Math.floor(n * 0.1));
   function trazar(isla2, semilla3) {
     if (isla2.frente?.semilla === semilla3) return isla2.frente;
     const R = makeRng(semilla3 * 53 + 5), T3 = isla2.terreno, F = isla2.fisica, rutas = isla2.rutas, L = isla2.lugares.filter((l) => T3.at(l.x, l.z) > 1.6), op2 = [];
@@ -7356,7 +7359,7 @@ void main() {
       if (!ca || !cb || ca.l > 210 || cb.l > 210 || Math.abs(ca.l - cb.l) > 45) continue;
       const pa = hueco(...punto2(ca, 0.56), 1.4, 12), pb = hueco(...punto2(cb, 0.56), 1.4, 12);
       if (!pa || !pb || hyp(pa[0] - pb[0], pa[1] - pb[1]) < 34) continue;
-      r = { A: A2, B: B3, M: M5, pa, pb, a, b, m };
+      r = R() < 0.5 ? { A: A2, B: B3, M: M5, pa, pb, a, b, m } : { A: B3, B: A2, M: M5, pa: pb, pb: pa, a: b, b: a, m };
       break;
     }
     if (!r) {
@@ -8149,7 +8152,7 @@ void main() {
       this.ev("tiro", { a, w: w.id, trazos });
     }
     bala(a, id, d, x, y, z, dx, dy, dz) {
-      const F = this.fisica, D4 = F.rayo(x, y, z, dx, dy, dz, d.alcance), que = F.que, n = [F.nx, F.ny, F.nz], h = this.tocar(a, x, y, z, dx, dy, dz, D4), chapa = this.garage.tocar(x, y, z, dx, dy, dz, h ? h.t : D4, a.en), T3 = chapa ? chapa.t : h ? h.t : D4;
+      const F = this.fisica, D4 = F.rayo(x, y, z, dx, dy, dz, d.alcance), que = F.que, hueco = F.hueco, n = [F.nx, F.ny, F.nz], h = this.tocar(a, x, y, z, dx, dy, dz, D4), chapa = this.garage.tocar(x, y, z, dx, dy, dz, h ? h.t : D4, a.en), T3 = chapa ? chapa.t : h ? h.t : D4;
       const agua = this.marea.nivel;
       let fin = chapa ? "chapa" : h ? "gente" : que;
       if (chapa) {
@@ -8165,7 +8168,7 @@ void main() {
         const cae = lerp(1, 0.55, clamp((T3 - d.alcance * 0.35) / (d.alcance * 0.65), 0, 1));
         this.danar(h.a, d.dano * cae * (h.cabeza ? 1.8 : 1), a, id, h.cabeza, [x + dx * T3, y + dy * T3, z + dz * T3]);
       }
-      return { x: x + dx * T3, y: y + dy * T3, z: z + dz * T3, que: fin, n };
+      return { x: x + dx * T3, y: y + dy * T3, z: z + dz * T3, que: fin, n, hueco };
     }
     // Primer personaje que cruza un rayo.
     tocar(de, x, y, z, dx, dy, dz, max) {
@@ -8320,7 +8323,7 @@ void main() {
       }
       this.ev("explota", { x, y, z, r, id });
       this.ruidos.push({ x, z, de, t: this.t });
-      for (const b of this.gente) {
+      for (const b of de ? [...this.gente.filter((a) => a !== de), de] : this.gente) {
         if (b.fuera || b.cayendo) continue;
         const dx = b.x - x, dy = b.y + 0.9 - y, dz = b.z - z, d = Math.hypot(dx, dy, dz);
         if (d > r) continue;
@@ -10662,6 +10665,17 @@ void main() {
       delete ropa[k];
     }
   };
+  function coserAntes({ juego, rivales, por: por2, bando }) {
+    const b = juego === "bandos", n = b ? por2 * 2 : rivales + 1;
+    mudar(b ? "b" : "t");
+    for (const k of [1, 0]) for (let id = 0; id < n; id++) {
+      const a = b ? { id, bando: id < por2 ? bando : 1 - bando } : { id, vos: id === 0 };
+      if (!lista(a, k)) {
+        prenda(a, k);
+        return;
+      }
+    }
+  }
   var matCosas;
   var geo;
   var Figura = class {
@@ -10709,12 +10723,12 @@ void main() {
       this.gol = this.pat = this.saca = 0;
       this.ph = a.id * 0.137 % 1;
       this.deb = 0;
-      this.pie = [-1, 1].map((s) => ({ s, x: 0, y: 0, z: 0, g: 0, ap: false, u: 1, rx: 0, rz: 0, y0: 0, q: 0, h: 0 }));
+      this.pie = [-1, 1].map((s) => ({ s, x: 0, y: 0, z: 0, g: 0, ap: false, u: 1, rx: 0, rz: 0, b: 0, q: 0, h: 0 }));
       this.nuevo = true;
       this.cad = 0;
       this.re = { x: 0, v: 0 };
       this.he = { x: 0, z: 0, vx: 0, vz: 0 };
-      Object.assign(this, { ap: 0, cor: 0, ag: 0, nad: 0, air: 0, kr: 0, lib: 0, vel: 0, ax: 0, az: 0, ovx: 0, ovz: 0, vy0: 0, sue: true, can: 0, tir: 0, rec: 0, moj: -1, mk: 0, bar: 0, pen: 0, fz: 0, fx: 0, lean: 0, rol: 0, pel: 0, yv: a.y, col: 0, acu: 0, tz: v3(), pc: v3(), giraC: 0, sent: 0, mano: [v3(), v3()] });
+      Object.assign(this, { ap: 0, cor: 0, ag: 0, nad: 0, air: 0, kr: 0, lib: 0, vel: 0, ax: 0, az: 0, ovx: 0, ovz: 0, vy0: 0, sue: true, can: 0, tir: 0, rec: 0, moj: -1, mk: 0, bar: 0, pen: 0, fz: 0, fx: 0, lean: 0, rol: 0, pel: 0, yv: a.y, col: 0, acu: 0, tz: v3(), pc: v3(), giraC: 0, sent: 0, mano: [v3(), v3()], usaba: null, tUsa: 0, ult: Array.from({ length: 6 }, () => v3()), desde: Array.from({ length: 6 }, () => v3()) });
     }
     // ---------- Avisos de la partida ----------
     pisa() {
@@ -10746,7 +10760,8 @@ void main() {
       this.pat = 1;
       if (this.ap < 0.75 && !this.a.cayendo) {
         this.ap = 1;
-        if (this.P && !this.a.en) this.posar(0, this.tt || 0);
+        if (this.a.en) this.sentar(0, this.tt || 0);
+        else if (this.P) this.posar(0, this.tt || 0);
       }
     }
     // ---------- Un cuadro ----------
@@ -10918,7 +10933,7 @@ void main() {
     // ---------- Pies: cada uno queda clavado en el mundo hasta que le toca avanzar ----------
     suelo(x, z) {
       const y = this.lejos ? this.yv : this.P.fisica.apoyo(x, z, this.a.y + 0.12, 0.07);
-      return Math.abs(y - this.a.y) > 0.42 ? this.a.y : y;
+      return Math.abs(y - this.a.y) > 0.42 + Math.hypot(x - this.a.x, z - this.a.z) * 0.6 ? this.a.y : y;
     }
     pies(dt, a, v, c, s, mueve, sg, dur, th, ap, ag, kr, cor, g) {
       const F = this.pie, corr = this.reset || F.some((p) => Math.hypot(p.x - a.x, p.z - a.z) > 1.7), larga = g.cl === 1 || g.cl === 2;
@@ -10930,7 +10945,9 @@ void main() {
           p.x = qx;
           p.z = qz;
           p.g = giroP;
-          p.y = p.y0 = this.suelo(qx, qz);
+          p.y = this.suelo(qx, qz);
+          p.b = p.y - this.yv;
+          p.aire = false;
           p.ap = sg;
           p.u = 1;
           p.h = 0;
@@ -10938,7 +10955,7 @@ void main() {
         }
         if (!sg) {
           const sb = smooth(-5, 3.5, a.vy), del = (this.ph < 0.5 ? 1 : -1) * k > 0 ? 1 : 0, m = Math.min(1, v / 4), f = lerp(0.1 * (del ? 1 : -1) + 0.06, del ? 0.26 : -0.34 * m - 0.04, sb), up = lerp(0.03, del ? 0.4 : 0.2 + 0.12 * m, sb), x = a.x + lx * c - f * s, z = a.z - lx * s - f * c, kk = dt ? 1 - Math.exp(-14 * dt) : 0;
-          if (p.ap) {
+          if (!p.aire) {
             p.ap = false;
             p.u = 0;
             p.dy = p.y - a.y;
@@ -10979,12 +10996,8 @@ void main() {
             const u = p.u = Math.max(p.u, Math.min(1, (q - dur) / (1 - dur))), ade = 0.3 + 0.03 * cor, tx = ux * ade + lx * c, tz = uz * ade - lx * s, e = smooth(0, 1, u) * 0.55 + u * 0.45, rx = lerp(p.rx, tx, e), rz = lerp(p.rz, tz, e);
             p.x = a.x + rx;
             p.z = a.z + rz;
-            if (u > 0.55 && !p.mide) {
-              p.mide = 1;
-              const fal = (1 - u) * (1 - dur) * 2 * largoPaso(v);
-              p.y1 = this.suelo(a.x + tx + ux * fal, a.z + tz + uz * fal);
-            }
-            p.y = lerp(p.y0, p.y1 ?? p.y0, smooth(0.25, 0.95, u)) + Math.sin(Math.PI * Math.pow(u, 0.72)) * lerp(0.09, 0.3 + cor * 0.14, kr) * (1 - ag * 0.4);
+            p.b = suave(p.b, this.suelo(p.x, p.z) - this.yv, 22, dt);
+            p.y = this.yv + p.b + Math.sin(Math.PI * Math.pow(u, 0.72)) * lerp(0.09, 0.3 + cor * 0.14, kr) * (1 - ag * 0.4);
             p.h = lerp(0.8, -0.2, smooth(0.12, 0.96, u)) + kr * 0.75 * arco(u) * (1 - u);
             p.g = p.g + angDiff(giroP, p.g) * (1 - Math.exp(-16 * dt));
           }
@@ -10993,8 +11006,8 @@ void main() {
           const e = smooth(0, 1, p.u);
           p.x = lerp(a.x + p.rx, qx, e);
           p.z = lerp(a.z + p.rz, qz, e);
-          p.y1 = p.mide ? p.y1 : (p.mide = 1, this.suelo(qx, qz));
-          p.y = lerp(p.y0, p.y1, e) + arco(p.u) * 0.07;
+          p.b = suave(p.b, this.suelo(p.x, p.z) - this.yv, 22, dt);
+          p.y = this.yv + p.b + arco(p.u) * 0.07;
           p.h = arco(p.u) * 0.4 * (1 - p.u);
           p.g += angDiff(giroP, p.g) * e;
           if (p.u >= 1) this.planta(p, a);
@@ -11011,9 +11024,7 @@ void main() {
       p.u = u;
       p.rx = p.x - a.x;
       p.rz = p.z - a.z;
-      p.y0 = p.y;
-      p.y1 = p.y;
-      p.mide = 0;
+      p.b = p.y - this.yv;
     }
     planta(p, a) {
       p.ap = true;
@@ -11126,10 +11137,9 @@ void main() {
       if (g.cl === 3) {
         X.set(0, -0.95, -0.2);
         S2.set(-1, 0, 0);
-        if (ap > 0.4) {
-          X.set(-0.9, -0.1, -0.35).applyQuaternion(Qb);
-          S2.set(0, -1, 0.1).applyQuaternion(Qb);
-        }
+        const q = smooth(0, 1, ap);
+        X.lerp(T2.set(-0.9, -0.1, -0.35).applyQuaternion(Qb), q);
+        S2.lerp(T2.set(0, -1, 0.1).applyQuaternion(Qb), q);
       }
       let fd = X.clone(), pd = S2.clone(), ti = v3(0, g.i[0] * s, g.i[1] * s).applyQuaternion(Qb).add(N22), fi, pi;
       const td = W.clone();
@@ -11215,6 +11225,20 @@ void main() {
         if (cosa === 1) this.cosa.quaternion.copy(this.L[B.manoD].getWorldQuaternion(Qm)).invert().multiply(giro(Qa, 0, this.a.yaw, 0));
         else this.cosa.rotation.set(0, 0, 0);
       }
+      const J = [td, fd, pd, ti, fi, pi], us = usa ? usa.k : "";
+      if (us !== this.usaba) {
+        if (this.usaba != null) {
+          this.ult.forEach((v, i) => this.desde[i].copy(v));
+          this.tUsa = 0.16;
+        }
+        this.usaba = us;
+      }
+      if (this.tUsa > 0) {
+        const q = smooth(0, 0.16, this.tUsa);
+        J.forEach((v, i) => v.lerp(this.desde[i], q));
+        this.tUsa -= dt;
+      }
+      J.forEach((v, i) => this.ult[i].copy(v));
       this.brazo(1, td, fd, pd, ld, o);
       this.brazo(0, ti, fi, pi, li, o);
       this.mano[0].copy(ti);
@@ -11267,7 +11291,7 @@ void main() {
         this.br = suave(this.br || 0, k, 4, dt);
         this.bz = ((this.bz || 0) + dt * lerp(2.4, a.patas ? 5.6 : 4.8, k)) % (P2 * 4);
       }
-      const b = this.br || 0, f = this.bz || 0, ro = Math.sin(f) * 0.32 * b, sup = this.agua - this.yv, y0 = lerp(0.42, sup - 0.2, b);
+      const b = this.br || 0, f = this.bz || 0, ro = Math.sin(f) * 0.32 * b, sup = this.agua - this.yv, y0 = lerp(Math.max(0.42, sup - 0.5), sup - 0.2, b);
       this.raiz.position.y = this.yv;
       this.pc.set(0, y0 + Math.sin(t * 1.8 + a.id) * 0.025, lerp(0.04, 0.5, b));
       const mov = v > 0.3 ? Math.atan2(-(a.vx * c - a.vz * s), fw) : 0;
@@ -11367,10 +11391,11 @@ void main() {
         T2.set(k * 0.25, -0.32, -0.16 - cae * 0.1 + p * 0.05);
         if (i) T2.lerp(W.set(0.3 + Math.sin(t * 8) * 0.12 * sal, 0.62, -0.12), sal);
         this.brazo(i, T2.clone(), i && sal > 0.5 ? v3(0.1, 1, 0) : v3(0, -1, -0.15), i && sal > 0.5 ? v3(0, 0, -1) : v3(-k, 0, 0), 0, o);
-        giro(Qa, lerp(1 * cae, 0.2 + p * 0.2, aire), 0, k * 0.08);
-        this.L[m].quaternion.copy(Qa);
-        this.L[m + 1].rotation.set(lerp(-1.75 * cae, -0.35 + p * 0.18, aire), 0, 0);
-        this.L[m + 2].rotation.set(-0.5 * aire - 0.3 * cae, 0, 0);
+        Qi.copy(Qc).invert();
+        this.pierna(i, k * 0.12, 0, cae * 0.16, 0, cae * 0.8, 0.4);
+        this.L[m].quaternion.slerp(giro(Qa, 0.2 + p * 0.2, 0, k * 0.08), aire);
+        this.L[m + 1].quaternion.slerp(giro(Qa, -0.35 + p * 0.18), aire);
+        this.L[m + 2].quaternion.slerp(giro(Qa, -0.5), aire);
       }
       this.colgajos(dt, t, 2, 0.5, 0, 0, 0);
     }
@@ -11533,7 +11558,10 @@ void main() {
         this.esf.center.set(a.x, a.y + 1, a.z);
         const ve = !cam2.fov || d < 12 || this.fr.intersectsSphere(this.esf);
         if (dt && (!ve && !a.en ? (this.n + a.id) % 6 : e > 110 ? (this.n + a.id) % 3 : e > 48 ? (this.n + a.id) % 2 : 0)) {
-          if (!a.fuera && !a.en) f.raiz.position.set(a.x, f.yv, a.z);
+          if (a.en?.malla) {
+            f.raiz.position.copy(a.en.malla.position);
+            f.cuerpo.quaternion.copy(a.en.malla.quaternion);
+          } else if (!a.fuera) f.raiz.position.set(a.x, f.yv, a.z);
           continue;
         }
         const h = Math.min(f.acu, 0.1);
@@ -13559,7 +13587,7 @@ void main() {
       g.putImageData(im, 0, 0);
     }
     // Dibuja el mapa centrado en (cx, cz) con un ancho en metros dado.
-    mapa(cv, lienzo2, isla2, { cx = 0, cz = 0, ancho = HALF * 2, nombres = false, cumbre = true, debajo = null } = {}) {
+    mapa(cv, lienzo2, isla2, { cx = 0, cz = 0, ancho = HALF * 2, nombres = false, cumbre = true, debajo = null, evita = [] } = {}) {
       const g = cv.getContext("2d"), W4 = cv.width, px = Math.max(W4 * 0.027, 13 * W4 / (cv.clientWidth || W4)), e = W4 / ancho, X2 = (x) => (x - cx) * e + W4 / 2, Z2 = (z) => (z - cz) * e + W4 / 2;
       g.fillStyle = "#135e6b";
       g.fillRect(0, 0, W4, W4);
@@ -13597,6 +13625,7 @@ void main() {
         g.lineJoin = "round";
         const puestos = [], cr = [X2(isla2.cumbre.x), Z2(isla2.cumbre.z)], mio = px * 0.5;
         puestos.push([cr[0] - mio, cr[1] - mio, cr[0] + mio, cr[1] + mio]);
+        for (const [x, z, q] of evita) puestos.push([X2(x) - q, Z2(z) - q, X2(x) + q, Z2(z) + q]);
         for (const l of isla2.lugares) {
           const w = g.measureText(l.nombre).width / 2 + px * 0.12;
           let mejor = null;
@@ -13658,6 +13687,10 @@ void main() {
       }
     }
     // Los tres puestos: rombo del color de quien lo tiene, con el avance de la toma alrededor. Las bases, un cuadrado.
+    tapan(F, r) {
+      return [...F.bases.map((b) => [b.x, b.z, r]), ...F.puestos.map((p) => [p.x, p.z, r * 1.5])];
+    }
+    // lugares donde no conviene escribir
     puestos(g, X2, Z2, F, r, hundidos = true) {
       F.bases.forEach((b, i) => {
         g.fillStyle = BANDOS[i].css;
@@ -13844,7 +13877,7 @@ void main() {
             g.stroke();
           }
         }
-        if (!yo2 || yo2.fuera) {
+        if (!yo2 || yo2.fuera && !B3) {
           for (const a of P4.gente) if (!a.fuera && a !== f) this.flecha(g, X2(a.x), Z2(a.z), a.yaw, 9, a.bando != null ? BANDOS[a.bando].css : hex(colorDe(a)));
         } else if (B3) {
           for (const a of P4.gente) if (!a.fuera && a !== f && (a.bando === yo2.bando || P4.t - a.visto < 1.6)) this.flecha(g, X2(a.x), Z2(a.z), a.yaw, this.tactil ? 14 : 10, BANDOS[a.bando].css);
@@ -14540,14 +14573,14 @@ void main() {
       this.isla = isla2;
       this.tx = lamina(isla2, isla3d2.lienzo);
       this.ropa = [];
-      for (const o of isla2.hechas) {
+      for (const o of isla2.hechas) for (const k of o.t === "muelle" ? [0, 27] : [0]) {
         this.o = o;
         this.P = [];
-        this[o.t]?.(o);
+        this[o.t]?.(o, k);
         if (this.P.length) {
           const q = juntar(this.P);
           this.P.forEach((g) => g.dispose());
-          this.zona(o.x, o.z).G.push(poner(q, o.x, o.y, o.z, 0, -o.g * Math.PI / 2, 0));
+          this.zona(o.x + k, o.z).G.push(poner(q, o.x, o.y, o.z, 0, -o.g * Math.PI / 2, 0));
         }
       }
       this.mat = isla3d2.mat;
@@ -14600,15 +14633,15 @@ void main() {
     }
     valija(x, z, ry, c, y = 0.12, ac = false) {
       const P4 = [caja(0.56, 0.38, 0.17, c, 0, 0, 0), caja(0.05, 0.4, 0.19, 4927262, -0.15, 0, 0), caja(0.05, 0.4, 0.19, 4927262, 0.15, 0, 0), caja(0.16, 0.05, 0.04, 3351322, 0, 0.215, 0)];
-      this.mas(poner(juntar(P4), x, y + (ac ? 0.09 : 0.19), z, ac ? Math.PI / 2 : 0, ry, 0));
+      this.mas(poner(poner(juntar(P4), 0, 0, 0, ac ? Math.PI / 2 : 0, 0, 0), x, y + (ac ? 0.095 : 0.19), z, 0, ry, 0));
     }
     silla(x, z, ry, tumbada, c = MAD) {
       const P4 = [caja(0.42, 0.04, 0.42, c, 0, 0.44, 0), caja(0.42, 0.4, 0.04, c, 0, 0.72, -0.19)];
       for (const a of [-1, 1]) for (const b of [-1, 1]) P4.push(caja(0.04, 0.44, 0.04, c, a * 0.18, 0.22, b * 0.18));
-      this.mas(poner(juntar(P4), x, 0.12 + (tumbada ? 0.21 : 0), z, tumbada ? -Math.PI / 2 : 0, ry, 0));
+      this.mas(poner(poner(juntar(P4), 0, 0, 0, tumbada ? -Math.PI / 2 : 0, 0, 0), x, 0.12 + (tumbada ? 0.21 : 0), z, 0, ry, 0));
     }
     soga(x, y, z, r, n = 3, c = 13215850) {
-      for (let i = 0; i < n; i++) this.mas(poner(toro(r - i % 2 * 0.02, 0.032, 5, 10, c), x, y + 0.03 + i * 0.055, z, Math.PI / 2, i * 0.4, 0));
+      for (let i = 0; i < n; i++) this.mas(poner(toro(r - i % 2 * 0.02, 0.032, 5, 10, c), x, y + 0.03 + i * 0.055, z, Math.PI / 2, 0, i * 0.4));
     }
     trampa(x, z, ry) {
       const P4 = [caja(0.7, 0.03, 0.44, MAD, 0, 0.02, 0)];
@@ -14680,7 +14713,7 @@ void main() {
       this.pega(-X2 + 0.035, 1.68, z, 0.38, 0.5, "x", 1, uvPapel([6, 9, 7, 8][Math.floor(S3(10) * 4)]), 0.04 - S3(11) * 0.08);
       if (S3(12) < 0.6) this.pega(X2 - 0.035, 1.66, z2, 0.4, 0.53, "x", -1, uvPapel(S3(13) < 0.5 ? 1 : 10), 0.03);
       const e = d / 2 + 0.172, l = dx ? -Math.sign(dx) : 1;
-      this.pega(dx + l * 1.36, 1.62, e, 0.46, 0.61, "z", 1, uvPapel([0, 0, 1, 2, 3, 11, 4, 5][Math.floor(S3(14) * 8)]), S3(15) * 0.12 - 0.06);
+      this.pega(dx + (dx && w < 8 ? -l : l) * 1.36, 1.62, e, 0.46, 0.61, "z", 1, uvPapel([0, 0, 1, 2, 3, 11, 4, 5][Math.floor(S3(14) * 8)]), S3(15) * 0.12 - 0.06);
       if (!dx) this.pega(-1.42, 1.6, e, 0.46, 0.61, "z", 1, uvPapel([3, 2, 11, 7][Math.floor(S3(16) * 4)]), 0.05 - S3(17) * 0.1);
       this.pega(dx, 2.62, e, 0.62, 0.31, "z", 1, uvSena(Math.floor(S3(18) * 4)), 0.03);
       const vx = dx + l * 1.42;
@@ -14765,15 +14798,15 @@ void main() {
     }
     barco() {
       for (const s of [-1, 1]) this.pega(s > 0 ? -9.4 : -3.2, 2.35, s * 4.18, 5.6, 0.656, "z", s, uvBarco);
-      this.pega(-9.6, 4.6, 2.62, 0.4, 0.53, "z", -1, uvPapel(9), 0.03);
+      this.pega(-7.9, 4.6, 2.62, 0.4, 0.53, "z", -1, uvPapel(9), 0.03);
       this.pega(-12.84, 4.7, 0.6, 0.5, 0.66, "x", 1, uvPapel(1), -0.03);
       this.soga(-5, 3.08, 2.6, 0.32, 5);
       this.soga(9, 3.08, 2.4, 0.26, 4, 14715450);
       this.farolito(-12.3, 3.08, -2.2);
-      this.pega(3.4, 1.7, -4.18, 0.5, 0.66, "z", -1, uvPapel(2), 0.05);
+      this.pega(2.3, 1.7, -4.18, 0.5, 0.66, "z", -1, uvPapel(2), 0.05);
     }
     faro() {
-      this.pega(0, 1.75, 2.95, 0.6, 0.8, "z", 1, uvPapel(4), 0.02);
+      this.pega(0, 1.75, 2.86, 0.46, 0.61, "z", 1, uvPapel(4), 0.02);
       this.bolsas(0, 4.6, 5);
       this.farolito(1, 0.5, 3.2);
     }
@@ -14781,7 +14814,7 @@ void main() {
       const e = o.w / 2 + 0.172;
       this.pega(0.6, 1.7, e, 0.6, 0.8, "z", 1, uvPapel(7), 0.03);
       this.pega(-0.6, 1.7, -e, 0.6, 0.8, "z", -1, uvPapel(1), -0.03);
-      this.estante(-3.5, 1.7, o.w / 2 - 0.25, 1.1);
+      this.estante(-5.4, 1.7, o.w / 2 - 0.25, 0.9);
       this.farolito(-3.2, 0.96, 3);
       this.mas(caja(0.7, 0.012, 0.5, 15721416, -3.7, 0.967, 3, 0, 0.2, 0));
     }
@@ -14799,17 +14832,15 @@ void main() {
       this.soga(1.6, 6.2, -1.7, 0.2, 3);
       this.pega(-2.02, 6.72, 0, 0.36, 0.44, "x", 1, uvPapel(7), 0.04);
     }
-    muelle() {
-      const y = 1.77;
-      for (const [x, z] of [[-6.8, 1.5], [5, -1.5], [18, 1.45]]) {
-        this.soga(x, y, z, 0.28, 4, x > 6 ? 14715450 : 13215850);
-      }
-      for (const [x, z, r] of [[-1, 1.45, 0.1], [-0.2, 1.4, -0.1], [27.4, -3.6, 0.6], [27.5, -2.9, 0.5]]) {
+    muelle(o, k) {
+      const y = 1.77 - o.y, va = (x) => x > 10 === k > 0;
+      for (const [x, z] of [[1.6, 1.5], [5, -1.5], [18, 1.45]]) if (va(x)) this.soga(x, y, z, 0.28, 4, x > 6 ? 14715450 : 13215850);
+      for (const [x, z, r] of [[-1, 1.45, 0.1], [-0.2, 1.4, -0.1], [27.4, -3.6, 0.6], [27.5, -2.9, 0.5]]) if (va(x)) {
         const n = this.P.length;
         this.trampa(x, z, r);
         this.P.slice(n).forEach((g) => poner(g, 0, y, 0));
       }
-      for (const [x, z, r, c] of [[29, 0.6, 0.3, 9062958], [29.6, 0.9, 1.4, 4153192], [30, 0.2, 0.7, 11038778]]) this.valija(x, z, r, c, y);
+      for (const [x, z, r, c] of [[29, 0.6, 0.3, 9062958], [29.6, 0.9, 1.4, 4153192], [30, 0.2, 0.7, 11038778]]) if (va(x)) this.valija(x, z, r, c, y);
     }
     // Sogas con ropa que mueve el viento, detrás de algunas casas
     tender(isla3d2) {
@@ -14824,7 +14855,9 @@ void main() {
         for (let i = 0; i < 6; i++) {
           const t = (i + 0.55) / 6.1, k = (S3 * 97 + i * 0.37) % 1;
           if (k < 0.12) continue;
-          const e = { x: a[0] + (q[0] - a[0]) * t, z: a[1] + (q[1] - a[1]) * t, y: y + 2.05, g: Math.atan2(-(q[1] - a[1]), q[0] - a[0]), c: C4[Math.floor(k * 7)], t: k < 0.55 ? 0 : 1 };
+          const e = { x: a[0] + (q[0] - a[0]) * t, z: a[1] + (q[1] - a[1]) * t, y: y + 2.05, g: Math.atan2(-(q[1] - a[1]), q[0] - a[0]), c: C4[Math.floor(k * 7)], t: k < 0.55 ? 0 : 1 }, f = (i % 2 ? 0.03 : -0.03) / 4.2;
+          e.x -= (q[1] - a[1]) * f;
+          e.z += (q[0] - a[0]) * f;
           L.push(e);
           (P4.get(z) || P4.set(z, []).get(z)).push(e);
         }
@@ -14989,7 +15022,7 @@ void main() {
       }
     }
     impacto(e, mat, cam2) {
-      if (!e.n || mat === "agua" || e.que === "gente" || e.que === "chapa" || hyp(e.x - cam2.x, e.z - cam2.z) > 46) return;
+      if (!e.n || e.hueco || mat === "agua" || e.que === "gente" || e.que === "chapa" || hyp(e.x - cam2.x, e.z - cam2.z) > 46) return;
       N3.set(...e.n);
       if (N3.lengthSq() < 0.5) return;
       N3.normalize();
@@ -15016,6 +15049,7 @@ void main() {
       this.l = this.l.filter((q) => (q.v -= dt) > 0);
       for (const q of this.l) {
         if (q.w) {
+          q.piso = this.P.fisica.apoyo(q.x, q.z, q.y - 0.5) + 0.015;
           q.vy -= 9.8 * dt;
           q.x += q.vx * dt;
           q.y += q.vy * dt;
@@ -15217,7 +15251,7 @@ void main() {
     if (P3.batalla) {
       const B3 = P3.batalla, o = BANDOS[1 - B3.mio];
       if (yo) capturar();
-      tab.cartel("Faroleros contra Estibadores", yo ? B3.umbral ? `Ganás cuando queden ${B3.umbral === 1 ? "un solo " + o.uno : B3.umbral + " " + o.nombre} o menos.` : `Ganás cuando no quede ${o.uno.toLowerCase()} en pie.` : "Mirás la batalla.", 4.6);
+      tab.cartel("Faroleros contra Estibadores", yo ? B3.umbral === 1 ? `Ganás cuando quede un solo ${o.uno}.` : B3.umbral ? `Ganás cuando queden ${B3.umbral} ${o.nombre} o menos.` : `Ganás cuando caigan todos los ${o.nombre}.` : "Mirás la batalla.", 4.6);
     } else if (yo) {
       capturar();
       tab.cartel("Elegí dónde caer", TACTIL ? "Movete con la palanca." : "W A S D para moverte. C para caer más rápido.", 4.2);
@@ -15260,8 +15294,8 @@ void main() {
     document.documentElement.classList.toggle("modo-bandos", op.juego === "bandos");
     $("lema").textContent = op.juego === "bandos" ? "Faroleros y Estibadores pelean por tres puestos antes de que suba el agua. Bajás armado y con compañeros." : "La isla se hunde de a tramos. Bajás en globo, juntás lo que encontrás y trepás. Gana quien quede en pie.";
     if (op.juego === "bandos") {
-      const F = trazar(isla, semilla2), { g, X: X2, Z: Z2 } = tab.mapa($("cartaC"), isla3d.lienzo, isla, { nombres: true, cumbre: false });
-      tab.puestos(g, X2, Z2, F, 19);
+      const F = trazar(isla, semilla2);
+      tab.mapa($("cartaC"), isla3d.lienzo, isla, { nombres: true, cumbre: false, evita: tab.tapan(F, 19), debajo: (g, X2, Z2) => tab.puestos(g, X2, Z2, F, 19) });
       $("caeEn").textContent = `Tu base: ${F.bases[op.bando].nombre}. En el medio: ${F.puestos[1].nombre}.`;
       return;
     }
@@ -15422,7 +15456,7 @@ void main() {
     else if (estaba) lienzo.focus({ preventScroll: true });
   }
   function dibujarMapa() {
-    const { g, X: X2, Z: Z2 } = tab.mapa($("mapaC"), isla3d.lienzo, isla, { nombres: true, debajo: (g2, X3, Z3) => {
+    const { g, X: X2, Z: Z2 } = tab.mapa($("mapaC"), isla3d.lienzo, isla, { nombres: true, evita: P3.batalla ? tab.tapan(P3.batalla, 17) : [], debajo: (g2, X3, Z3) => {
       tab.naves(g2, X3, Z3, P3, 11);
       if (P3.batalla) tab.puestos(g2, X3, Z3, P3.batalla, 17);
     } });
@@ -15437,7 +15471,7 @@ void main() {
       g.fill();
     }
     const f = foco();
-    for (const a of P3.gente) if (!a.fuera && a !== f && (!yo || yo.fuera || P3.amigos(yo, a))) tab.flecha(g, X2(a.x), Z2(a.z), a.yaw, 13, a.bando != null ? BANDOS[a.bando].css : "#fff6e6");
+    for (const a of P3.gente) if (!a.fuera && a !== f && (!yo || yo.fuera && !P3.batalla || P3.amigos(yo, a))) tab.flecha(g, X2(a.x), Z2(a.z), a.yaw, 13, a.bando != null ? BANDOS[a.bando].css : "#fff6e6");
     tab.flecha(g, X2(f.x), Z2(f.z), f.yaw, 21, "#ff5a1f");
   }
   function elegir(r) {
@@ -16079,6 +16113,7 @@ void main() {
           }
           break;
         case "puesto": {
+          if (relevoEn > 0) break;
           const p = e.p, b = yo ? yo.bando : -1;
           if (e.q === "hunde") {
             tab.cartel("Se inundó un puesto", p.nombre, 2.2);
@@ -16096,6 +16131,7 @@ void main() {
           break;
         }
         case "frente": {
+          if (relevoEn > 0) break;
           const n = BANDOS[e.b].nombre, mio2 = yo && e.b === yo.bando;
           if (e.q === "mitad") tab.cartel(mio2 ? "Queda la mitad de tu bando" : `Queda la mitad de los ${n}`, "", 2.2);
           else {
@@ -16330,7 +16366,7 @@ void main() {
   function finBatalla() {
     const B3 = P3.batalla, g = B3.gana, v = [B3.vivos(0), B3.vivos(1)], G2 = BANDOS[g], gane = yo && yo.bando === g;
     $("fTit").textContent = gane ? "Ganó tu bando" : `Ganaron los ${G2.nombre}`;
-    $("fSub").textContent = `Quedaron ${v[g]} ${v[g] === 1 ? G2.uno : G2.nombre} en pie contra ${v[1 - g]} ${v[1 - g] === 1 ? BANDOS[1 - g].uno : BANDOS[1 - g].nombre}.` + (yo && B3.relevos ? ` Pasaste por ${B3.relevos + 1} personajes.` : "");
+    $("fSub").textContent = `${v[g] === 1 ? "Quedó" : "Quedaron"} ${v[g]} ${v[g] === 1 ? G2.uno : G2.nombre} en pie contra ${v[1 - g]} ${v[1 - g] === 1 ? BANDOS[1 - g].uno : BANDOS[1 - g].nombre}.` + (yo && B3.relevos ? ` Pasaste por ${B3.relevos + 1} personajes.` : "");
     $("fDat").innerHTML = (yo ? [["Tus bajas", B3.sumaMia("bajas")], ["Daño", Math.round(B3.sumaMia("danoHecho"))], ["Duró", reloj(P3.t)]] : [[BANDOS[0].nombre, v[0]], [BANDOS[1].nombre, v[1]], ["Duró", reloj(P3.t)]]).map(([k, v2]) => `<div><dt>${k}</dt><dd>${v2}</dd></div>`).join("");
     const li = document.createDocumentFragment();
     [...P3.gente].sort((p, q) => q.bajas - p.bajas).slice(0, 5).forEach((p, i) => {
@@ -16611,6 +16647,7 @@ void main() {
     }
     if (!Q3.has("sindibujo")) rend.render(escena, cam);
     cuadros++;
+    if (!P3 && listo && cuadros % 6 === 0) coserAntes(op);
     if (cuadros === 2) {
       listo = true;
       $("jugar").disabled = $("mirar").disabled = false;

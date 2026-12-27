@@ -1,8 +1,8 @@
 # Pleamar
 
-Juego 3D de supervivencia para jugar en el navegador, solo contra rivales manejados por la computadora. Bajás en globo a una isla, juntás armas, manejás autos, motos y botes, y trepás antes de que la marea tape todo. Gana quien quede en pie.
+Juego 3D de supervivencia para jugar en el navegador, solo contra rivales manejados por la computadora. Bajás en globo a una isla, juntás armas, manejás autos, motos y botes, y trepás antes de que la marea tape todo. Hay dos modos: gana quien quede en pie, o gana el bando que deja al otro casi sin gente.
 
-Es un juego original: isla, vehículos, personajes, interfaz, dibujos y sonidos se hicieron para este proyecto. Toma del género una sola idea, la de juntar cosas y pelear hasta que quede uno. Las armas llevan nombres de modelos reales; su dibujo, su sonido y sus valores son propios.
+Es un juego original: isla, bandos, vehículos, personajes, interfaz, dibujos y sonidos se hicieron para este proyecto. Del género toma solo las mecánicas: juntar cosas y pelear hasta que quede uno, y la batalla grande entre dos equipos. Las armas llevan nombres de modelos reales; su dibujo, su sonido y sus valores son propios.
 
 ## Cómo jugar
 
@@ -29,6 +29,19 @@ En **Opciones** (portada o pausa) se puede:
 - sumar un segundo botón de disparo a la izquierda;
 - arrastrar cada botón a otro lugar y cambiarle el tamaño, con posiciones aparte para el teléfono acostado y parado;
 - hacer que el clic derecho alterne la mira, sin mantenerlo apretado.
+
+## Modos
+
+**Quede uno.** Bajás en globo donde quieras, contra 9, 19, 29 o 39 rivales. Gana quien quede en pie.
+
+**Dos bandos.** Faroleros contra Estibadores, 10, 15 o 20 por lado. Unos quieren la isla con el faro prendido; los otros, sacar la carga antes de que suba el agua.
+
+- Se gana al dejar al otro bando casi sin gente (uno de cada diez) o sin un solo integrante, según lo que elijas.
+- Elegís equipo: Asalto, Choque, Tirador o Apoyo. Cada uno baja con sus armas.
+- En el medio hay tres puestos. Se toman parándose cerca unos segundos y reponen balas, algo de vida y chaleco a quien pase.
+- Si te eliminan, seguís con el compañero más cercano.
+- Entre compañeros no hay daño. Tu bando lleva un cono de color sobre la cabeza y se ve siempre en el mapa; los rivales, solo cuando los acaban de ver.
+- La marea espera más antes de subir. Una batalla dura entre dos y cinco minutos.
 
 ## Armas
 
@@ -62,6 +75,12 @@ Los autos y las motos se ahogan en el agua honda. Con el casco en cero se prende
 - El día arranca claro y termina en tormenta: al oscurecer llueve y se encienden las ventanas, los faroles y las guirnaldas.
 - Hay lengas en otoño, lupinos, gaviotas, pingüinos en las playas y, cada tanto, la cola de una ballena mar adentro.
 - La cumbre, último lugar seco, puede cambiar de una isla a otra.
+- La isla fue evacuada y se nota: casas a medio vaciar, valijas en la puerta, ropa tendida, avisos en las paredes y las crecidas de 1958, 1974 y 1991 pintadas en los galpones.
+- Lo que pasa deja rastro: huellas de bota, marcas de ruedas, agujeros de bala, vainas en el piso y tizne de las explosiones.
+
+## Personajes
+
+Cada personaje tiene esqueleto propio, animado por código. Los pies pisan donde hay piso, las rodillas y los codos doblan, el cuerpo se inclina al doblar y al frenar, y la ropa, la mochila y el arma acompañan. Hay poses para caminar, correr, agacharse, saltar, caer, nadar, manejar, apuntar, recargar, curarse, tirar una granada, agarrar algo del suelo y bajar en globo.
 
 ## Sonido
 
@@ -76,7 +95,7 @@ Todo se genera por código, sin grabaciones: el juego sigue siendo un solo archi
 
 ## Archivos
 
-- `src/juego/`: la partida (relieve, choques, rutas, rivales, marea). No depende de los gráficos.
+- `src/juego/`: la partida (relieve, choques, rutas, rivales, marea y batalla de dos bandos). No depende de los gráficos.
 - `src/sonido/`: recetas de cada sonido, en JavaScript puro. Generan la onda muestra por muestra y se pueden medir sin navegador. `obrero.js` las prepara en otro hilo para que la partida no se trabe.
 - `src/vista/`: dibujo con Three.js, mezcla de sonido e interfaz.
 - `src/main.js`: cámara, controles y bucle.
@@ -88,6 +107,7 @@ Todo se genera por código, sin grabaciones: el juego sigue siendo un solo archi
 npm install
 npm run build                          # genera dist/index.html
 node tools/sim.mjs 20 19 marejada      # 20 partidas sin pantalla contra 19 rivales
+node tools/bandos.mjs 3 15             # 3 batallas sin pantalla de 15 contra 15
 node tools/isla.mjs 6                  # trazado: obras encimadas, accesos, cosas mal apoyadas
 node tools/cuerpo.mjs                  # el cuerpo contra los edificios: nadar, salir, agacharse, bajar en globo
 node tools/vehiculos.mjs               # vehículos: manejo, choques, agua, daño, final de partida
