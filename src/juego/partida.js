@@ -2,7 +2,7 @@
 import { makeRng, clamp, lerp, hyp, angDiff, yawTo } from './util.js';
 import { HALF, CELL, N } from './terreno.js';
 import { Isla } from './isla.js';
-import { ARMAS, BALAS, ITEMS, NOMBRES, DIFICULTAD, TABLAS } from './datos.js';
+import { ARMAS, BALAS, ITEMS, NOMBRES, NOMBRES2, DIFICULTAD, TABLAS } from './datos.js';
 import { Mente, AJ } from './rival.js';
 import { Garage } from './vehiculos.js';
 import { Batalla, claseDe, mirarA } from './bandos.js';
@@ -36,7 +36,7 @@ export class Partida {
     this.seed = seed; this.R = makeRng(seed * 7919 + 13); this.isla = isla || new Isla(seed); this.t = 0; this.eventos = []; this.modo = modo || DIFICULTAD[dificultad]; this.clima = CLIMAS[clima] || CLIMAS.manana;
     this.terreno = this.isla.terreno; this.fisica = this.isla.fisica; this.rutas = this.isla.rutas; this.marea = new Marea(this.terreno, this.isla.cumbre, bandos ? CALMA : ESPERA, bandos?.desde || 0); this.batalla = null;
     this.gente = []; this.botin = []; this.vuelo = []; this.cajones = []; this.ruidos = []; this.ids = 0; this.ganador = null; this.cupoRutas = 0; this.duelo = !!bandos; this.zonaSegura(); void this.rutas.ancho; this.garage = new Garage(this);
-    this.repartir(); const R = this.R, nombres = R.shuffle([...NOMBRES]); if (bandos) { this.formar(bandos, nombres, mirar); this.total = this.gente.length; return; } const sitios = this.sitios(rivales + 1, caida);
+    this.repartir(); const R = this.R, nombres = R.shuffle([...NOMBRES]); if (bandos) { this.formar(bandos, [...nombres, ...makeRng(seed * 7 + 5).shuffle([...NOMBRES2])], mirar); this.total = this.gente.length; return; } const sitios = this.sitios(rivales + 1, caida);
     if (!mirar) { this.yo = this.nuevo('Vos', sitios[0], true); } for (let i = 0; i < rivales + (mirar ? 1 : 0); i++) { const b = this.nuevo(nombres[i % nombres.length], sitios[mirar ? i : i + 1], false); b.mente = new Mente(b, this); }
     this.total = this.gente.length;
   }

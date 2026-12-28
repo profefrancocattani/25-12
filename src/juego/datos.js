@@ -29,6 +29,8 @@ export const ITEMS = {
   boya: { nombre: 'Granada', art: 'una', max: 4, desc: 'Se tira, rebota y revienta a los dos segundos.' },
 };
 export const NOMBRES = ['Corvina', 'Centolla', 'Tonina', 'Petrel', 'Róbalo', 'Cholga', 'Albatros', 'Skúa', 'Langostino', 'Macá', 'Erizo', 'Cachalote', 'Pejerrey', 'Gaviotín', 'Calamar', 'Abadejo', 'Mejillón', 'Orca', 'Besugo', 'Lenguado', 'Cormorán', 'Brótola', 'Anchoíta', 'Caballa', 'Palometa', 'Almeja', 'Pingüino', 'Merluza', 'Congrio', 'Ostrero', 'Vieira', 'Pulpito', 'Navaja', 'Sardina', 'Tiburón', 'Pescadilla', 'Lapa', 'Rayador', 'Bacalao', 'Estornino', 'Morena', 'Cangrejo'];
+// Para las batallas grandes: se suman detrás de los primeros, así las chicas quedan como estaban.
+export const NOMBRES2 = ['Delfín', 'Marsopa', 'Ballena', 'Foca', 'Huillín', 'Chungungo', 'Chorlito', 'Playero', 'Garza', 'Biguá', 'Gaviota', 'Cauquén', 'Caranca', 'Quetro', 'Paíño', 'Fardela', 'Pardela', 'Carancho', 'Chimango', 'Tero', 'Flamenco', 'Cisne', 'Zarapito', 'Bandurria', 'Salmón', 'Trucha', 'Puyén', 'Perca', 'Sargo', 'Chucho', 'Raya', 'Cazón', 'Gatuzo', 'Lisa', 'Pargo', 'Mero', 'Anguila', 'Lamprea', 'Camarón', 'Percebe', 'Ostra', 'Caracol', 'Medusa', 'Anémona', 'Coral', 'Cochayuyo', 'Luche', 'Sargazo', 'Nautilo', 'Coscoroba', 'Martineta', 'Castañeta'];
 // Difieren solo en cómo te enfrentan a vos: entre rivales pelean siempre parejo.
 export const DIFICULTAD = {
   calma: { nombre: 'Mar calmo', punteria: 0.062, reaccion: 0.85, dano: 0.5 },

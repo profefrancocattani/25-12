@@ -35,19 +35,20 @@ En **Opciones** (portada o pausa) se puede:
 
 **Quede uno.** Bajás en globo donde quieras, contra 9, 19, 29 o 39 rivales. Gana quien quede en pie.
 
-**Dos bandos.** Faroleros contra Estibadores, 10, 15 o 20 por lado. Unos quieren la isla con el faro prendido; los otros, sacar la carga antes de que suba el agua.
+**Dos bandos.** Faroleros contra Estibadores, 10, 15, 20, 30 o 40 por lado en la compu y hasta 20 en el celular. Unos quieren la isla con el faro prendido; los otros, sacar la carga antes de que suba el agua.
 
 - Se gana al dejar al otro bando casi sin gente (uno de cada diez) o sin un solo integrante, según lo que elijas.
 - Elegís equipo: Asalto, Choque, Tirador o Apoyo. Cada uno baja con sus armas.
 - En el medio hay tres puestos. Se toman parándose cerca unos segundos y reponen balas, algo de vida y chaleco a quien pase.
 - Si te eliminan, seguís con el compañero más cercano.
 - Entre compañeros no hay daño. Tu bando lleva un cono de color sobre la cabeza y se ve siempre en el mapa; los rivales, solo cuando los acaban de ver.
-- La marea espera más antes de subir. Una batalla dura entre dos y cinco minutos.
+- La marea espera más antes de subir. Una batalla dura entre dos y seis minutos.
 - Tu grupo tiene hasta cinco personas y recibe tres órdenes: seguime, defendé acá y ataquen. Si te faltan manos, se suman las que estén cerca. En el celular salen del botón de la bandera.
 
 **La guerra.** Tres batallas seguidas en la misma isla: El desembarco, La noche de los faroles y La última marea.
 
 - Las dos primeras valen un punto y la última, dos. Si empatan, decide cuántos quedaron en pie entre las tres.
+- El tamaño que elegís es el de la última: la primera va con la mitad y la segunda, con tres cuartos.
 - Cada batalla tiene su frente, su clima y el agua más alta que la anterior.
 - El resultado ajusta la que sigue: cuántos son por lado, cómo apuntan los rivales y cuánto daña su bando. La portada lo cuenta antes de bajar.
 - Quien gana arranca la próxima con el puesto del medio. Quienes terminan en tu grupo vuelven con vos y traen yelmo.
@@ -128,6 +129,7 @@ node tools/sim.mjs 20 19 marejada      # 20 partidas sin pantalla contra 19 riva
 node tools/bandos.mjs 3 15             # 3 batallas sin pantalla de 15 contra 15
 node tools/ordenes.mjs 3                # órdenes al grupo: seguir, defender, atacar
 node tools/guerra.mjs 3 20 medio       # 3 guerras completas con un jugador automático
+node tools/multitud.mjs                # batallas de 30 y 40 por bando: opciones, nombres, piezas y costo (usa Playwright)
 node tools/tanda.mjs                   # órdenes, clima, cuaderno y guerra en pantalla (usa Playwright)
 node tools/isla.mjs 6                  # trazado: obras encimadas, accesos, cosas mal apoyadas
 node tools/cuerpo.mjs                  # el cuerpo contra los edificios: nadar, salir, agacharse, bajar en globo

@@ -7,7 +7,7 @@ import { caja, cil, bola, juntar } from './malla.js';
 import { MODELOS, globoGeo } from './objetos.js';
 import { punto } from './isla3d.js';
 import { BANDOS } from '../juego/bandos.js';
-import { B, LARGO, esqueleto, vestir, ficha, clave, colorDe, chaleco, yelmo, pata, materialCuerpo, relojTela } from './cuerpo.js';
+import { B, LARGO, esqueleto, vestir, ficha, clave, colorDe, chaleco, chalecoLejos, yelmo, yelmoLejos, pata, materialCuerpo, relojTela } from './cuerpo.js';
 export { colorDe };
 
 const armaG = {}, geoArma = k => (armaG[k] ||= MODELOS[k]()), P2 = Math.PI * 2;
@@ -54,14 +54,23 @@ const lista = (a, n) => ropa[clave(a)]?.[n];
 let modoRopa = null; // al pasar de un modo al otro se guarda un solo juego de prendas, para no llenar la memoria
 const mudar = m => { if (m === modoRopa) return; modoRopa = m; for (const k in ropa) { ropa[k].forEach(g => g?.dispose()); delete ropa[k]; } };
 // Con la portada abierta se prepara la ropa de la próxima partida, de a una prenda, para que el arranque no se trabe.
-export function coserAntes({ juego, rivales, por, bando }) {
-  const b = juego === 'bandos', n = b ? por * 2 : rivales + 1; mudar(b ? 'b' : 't'); for (const k of [1, 0]) for (let id = 0; id < n; id++) { const a = b ? { id, bando: id < por ? bando : 1 - bando } : { id, vos: id === 0 }; if (!lista(a, k)) { prenda(a, k); return; } }
+// n: cuántos por bando, [los del bando 0, los del 1]; sin bandos, null.
+export function coserAntes({ rivales, n, bando }) {
+  const b = !!n, tot = b ? n[0] + n[1] : rivales + 1; mudar(b ? 'b' : 't'); for (const k of [1, 0]) for (let id = 0; id < tot; id++) { const a = b ? { id, bando: id < n[bando] ? bando : 1 - bando } : { id, vos: id === 0 }; if (!lista(a, k)) { prenda(a, k); return; } }
 }
 let matCosas, geo;
 
+// Armas, chalecos, yelmos, patas de rana, globos y lo que llevan en la mano: un solo dibujo por modelo para toda la gente.
+class Piezas {
+  constructor(escena, tope) { this.escena = escena; this.tope = tope; this.l = new Map(); }
+  poner(g, m, sombra) { let q = this.l.get(g); if (!q) { q = new THREE.InstancedMesh(g, matCosas, this.tope); q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); q.frustumCulled = false; q.castShadow = sombra; q.n = 0; this.l.set(g, q); this.escena.add(q); } if (q.n < this.tope) m.toArray(q.instanceMatrix.array, q.n++ * 16); }
+  cerrar() { for (const q of this.l.values()) { q.count = q.n; q.visible = q.n > 0; if (q.n) { q.instanceMatrix.clearUpdateRanges(); q.instanceMatrix.addUpdateRange(0, q.n * 16); q.instanceMatrix.needsUpdate = true; } q.n = 0; } }
+  quitar() { for (const q of this.l.values()) { this.escena.remove(q); q.dispose(); } this.l.clear(); }
+}
+
 class Figura {
   constructor(a, escena, fino) {
-    this.a = a; const m = g => { const q = new THREE.Mesh(g, matCosas); q.castShadow = true; q.visible = false; return q; }; this.raiz = new THREE.Group(); this.cuerpo = new THREE.Group(); this.cuerpo.rotation.order = 'YXZ'; this.raiz.add(this.cuerpo); escena.add(this.raiz);
+    this.a = a; this.piezas = []; const m = g => { const q = new THREE.Object3D(); q.geometry = g; q.visible = false; this.piezas.push(q); return q; }; this.raiz = new THREE.Group(); this.cuerpo = new THREE.Group(); this.cuerpo.rotation.order = 'YXZ'; this.raiz.add(this.cuerpo); escena.add(this.raiz);
     this.esq = esqueleto(); const L = (this.L = this.esq.bones); this.cuerpo.add(L[0]); this.mat = materialCuerpo(fino); this.malla = new THREE.SkinnedMesh(prenda(a, 0), this.mat); this.malla.castShadow = true; this.malla.bind(this.esq, new THREE.Matrix4()); this.malla.boundingSphere = new THREE.Sphere(v3(0, 1, 0), 2.1); this.raiz.add(this.malla); this.nivel = 0;
     this.chal = m(geo.chal); this.yel = m(geo.yel); this.yel.position.set(0, 0.135, 0); this.arma = m(geoArma('remo')); this.atras = m(geoArma('remo')); this.cosa = m(geo.mate); L[B.pecho].add(this.chal, this.arma, this.atras); L[B.cabeza].add(this.yel); L[B.manoD].add(this.cosa); this.pt = [B.pieI, B.pieD].map(i => { const q = m(geo.pata); L[i].add(q); return q; }); this.globo = m(a.bando != null ? geo.globoB[a.bando] : a.vos ? geo.globoYo : geo.globo); this.raiz.add(this.globo);
     this.idA = 'remo'; this.idB = null; this.gol = this.pat = this.saca = 0; this.ph = a.id * 0.137 % 1; this.deb = 0; this.pie = [-1, 1].map(s => ({ s, x: 0, y: 0, z: 0, g: 0, ap: false, u: 1, rx: 0, rz: 0, b: 0, q: 0, h: 0 })); this.nuevo = true; this.mus = [0, 0]; this.cad = 0; this.re = { x: 0, v: 0 }; this.he = { x: 0, z: 0, vx: 0, vz: 0 };
@@ -158,7 +167,7 @@ class Figura {
   // Piernas: del hueco de la cadera al tobillo, con la rodilla hacia donde mira el pie
   piernas(abre) {
     const a = this.a, c = Math.cos(a.yaw), s = Math.sin(a.yaw); Qi.copy(Qc).invert(); for (let i = 0; i < 2; i++) {
-      const p = this.pie[i], dx = p.x - a.x, dz = p.z - a.z; this.pierna(i, dx * c - dz * s, p.y - this.yv, dx * s + dz * c, angDiff(p.g, a.yaw), p.h, abre);
+      const p = this.pie[i], dx = p.x - a.x, dz = p.z - a.z; /* bajando una ladera a la carrera, el pie de apoyo no queda más arriba que la cadera */ this.pierna(i, dx * c - dz * s, Math.min(p.y - this.yv, this.pc.y - 0.26), dx * s + dz * c, angDiff(p.g, a.yaw), p.h, abre);
     }
   }
   pierna(i, x, y, z, gy, h, abre) { // punto de apoyo en coordenadas del cuerpo; h: cuánto levanta el talón
@@ -264,30 +273,34 @@ class Figura {
   quitar(e) { e.remove(this.raiz); this.esq.dispose(); this.mat.dispose(); }
 }
 
-const FINO = { alta: 2, media: 1, baja: 0 }, CORTE = { alta: [11, 46], media: [6, 34], baja: [0, 22] };
+const FINO = { alta: 2, media: 1, baja: 0 }, CORTE = { alta: [11, 46], media: [6, 34], baja: [0, 22] }, CUPO = { alta: [34, 40], media: [24, 26], baja: [16, 0] }; // CUPO: cuántos van con detalle medio y cuántos con sombra dibujada
 export class Gente3D {
   constructor(escena, P, calidad = 'media') {
-    matCosas ||= new THREE.MeshLambertMaterial({ vertexColors: true }); geo ||= { chal: juntar(chaleco()), yel: juntar(yelmo()), pata: juntar(pata()), globo: globoGeo(), globoYo: globoGeo(0xffd23e), globoB: BANDOS.map(b => globoGeo(b.color)), venda: juntar([cil(0.034, 0.034, 0.05, 10, 0xf1ece0, 0, 0, 0, 0, 0, Math.PI / 2), cil(0.014, 0.014, 0.054, 8, 0xb9c4c4, 0, 0, 0, 0, 0, Math.PI / 2)]), mate: juntar([bola(0.042, 1, 0x8a5a34, 0, 0, 0), cil(0.032, 0.034, 0.018, 10, 0xb9c4c4, 0, 0.036, 0), cil(0.028, 0.028, 0.006, 10, 0x5f7a3a, 0, 0.045, 0), caja(0.006, 0.12, 0.006, 0xd9dcdc, 0.006, 0.09, 0.02, 0.35)]) };
-    mudar(P.batalla ? 'b' : 't'); this.escena = escena; this.P = P; this.l = P.gente.map(a => { const f = new Figura(a, escena, FINO[calidad]); f.P = P; return f; }); this.fr = new THREE.Frustum(); this.m = new THREE.Matrix4(); this.esf = new THREE.Sphere(v3(), 2.2); this.n = 0; this.calidad(calidad);
+    matCosas ||= new THREE.MeshLambertMaterial({ vertexColors: true }); geo ||= { chal: juntar(chaleco()), yel: juntar(yelmo()), chalL: juntar(chalecoLejos()), yelL: juntar(yelmoLejos()), pata: juntar(pata()), globo: globoGeo(), globoYo: globoGeo(0xffd23e), globoB: BANDOS.map(b => globoGeo(b.color)), venda: juntar([cil(0.034, 0.034, 0.05, 10, 0xf1ece0, 0, 0, 0, 0, 0, Math.PI / 2), cil(0.014, 0.014, 0.054, 8, 0xb9c4c4, 0, 0, 0, 0, 0, Math.PI / 2)]), mate: juntar([bola(0.042, 1, 0x8a5a34, 0, 0, 0), cil(0.032, 0.034, 0.018, 10, 0xb9c4c4, 0, 0.036, 0), cil(0.028, 0.028, 0.006, 10, 0x5f7a3a, 0, 0.045, 0), caja(0.006, 0.12, 0.006, 0xd9dcdc, 0.006, 0.09, 0.02, 0.35)]) };
+    mudar(P.batalla ? 'b' : 't'); this.escena = escena; this.P = P; this.l = P.gente.map(a => { const f = new Figura(a, escena, FINO[calidad]); f.P = P; return f; }); this.pz = new Piezas(escena, P.gente.length * 2); escena.onBeforeRender = () => this.juntar(); this.c1 = this.cs = 1e9; this.fr = new THREE.Frustum(); this.m = new THREE.Matrix4(); this.esf = new THREE.Sphere(v3(), 2.2); this.n = 0; this.calidad(calidad);
     // Sombra de contacto: apoya a cada personaje en el piso, también cuando la calidad no dibuja sombras
-    const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); this.som = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ map: punto(), color: 0x1c1826, transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 96); this.som.frustumCulled = false; this.som.renderOrder = 2; this.som.count = 0; escena.add(this.som); this.o = new THREE.Object3D();
+    const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); this.som = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ map: punto(), color: 0x1c1826, transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), P.gente.length * 3); this.som.frustumCulled = false; this.som.renderOrder = 2; this.som.count = 0; escena.add(this.som); this.o = new THREE.Object3D();
   }
   calidad(q) { this.q = q; for (const f of this.l) if (f.mat.defines.FINO !== FINO[q]) { f.mat.defines.FINO = FINO[q]; f.mat.needsUpdate = true; } for (const f of this.l) f.malla.receiveShadow = q === 'alta'; }
   de(a) { return this.l[a.id]; }
   set huella(h) { for (const f of this.l) f.huella = h; }
   paso(dt, t, agua, cam, ocultar) {
-    relojTela(t); const pos = cam.position || cam, lup = cam.fov ? Math.tan(cam.fov * Math.PI / 360) / 0.7265 : 1; if (cam.fov) { cam.updateMatrixWorld(); this.fr.setFromProjectionMatrix(this.m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); } this.n++; const [c2, c1] = CORTE[this.q]; let pide = null, pd = 1e9, ns = 0;
+    relojTela(t); const pos = cam.position || cam, lup = cam.fov ? Math.tan(cam.fov * Math.PI / 360) / 0.7265 : 1; if (cam.fov) { cam.updateMatrixWorld(); this.fr.setFromProjectionMatrix(this.m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); } if (this.n++ % 6 === 0) this.repartir(); const c2 = CORTE[this.q][0], c1 = this.c1; let pide = null, pd = 1e9, ns = 0;
     for (const f of this.l) {
-      const a = f.a, d = Math.hypot(a.x - pos.x, a.y - pos.y, a.z - pos.z), e = d * lup; if (d > 330 && lup > 0.5) { f.raiz.visible = false; f.acu = 0; continue; } f.raiz.visible = a !== ocultar && !(a.fuera && t - (f.tf ?? t) > 9); f.lejos = e > 60; f.acu += dt;
+      const a = f.a, d = Math.hypot(a.x - pos.x, a.y - pos.y, a.z - pos.z), e = d * lup; if (d > 330 && lup > 0.5) { f.raiz.visible = false; f.acu = 0; continue; } f.raiz.visible = a !== ocultar && !(a.fuera && t - (f.tf ?? t) > 9); f.lejos = e > 60; f.d = d; f.e = e; f.malla.castShadow = d < this.cs; f.acu += dt;
       // Fuera de cuadro o lejos se anima menos seguido
-      this.esf.center.set(a.x, a.y + 1, a.z); const ve = !cam.fov || d < 12 || this.fr.intersectsSphere(this.esf); if (dt && (!ve && !a.en ? (this.n + a.id) % 6 : e > 110 ? (this.n + a.id) % 3 : e > 48 ? (this.n + a.id) % 2 : 0)) { if (a.en?.malla) { f.raiz.position.copy(a.en.malla.position); f.cuerpo.quaternion.copy(a.en.malla.quaternion); } else if (!a.fuera) f.raiz.position.set(a.x, f.yv, a.z); continue; }
+      this.esf.center.set(a.x, a.y + 1, a.z); const ve = !cam.fov || d < 12 || this.fr.intersectsSphere(this.esf); f.ve = ve; if (dt && (!ve && !a.en ? (this.n + a.id) % 6 : e > 110 ? (this.n + a.id) % 3 : e > 48 ? (this.n + a.id) % 2 : 0)) { if (a.en?.malla) { f.raiz.position.copy(a.en.malla.position); f.cuerpo.quaternion.copy(a.en.malla.quaternion); } else if (!a.fuera) f.raiz.position.set(a.x, f.yv, a.z); continue; }
       const h = Math.min(f.acu, 0.1); f.acu = 0; f.paso(h, t, agua, e); if (!a.fuera && !a.en && !a.cayendo) f.mojar(h);
       const n = e < c2 ? 2 : e < c1 ? 1 : 0; let k = n; while (k > 0 && !lista(a, k)) k--; if (k < n && e < pd) { pd = e; pide = [a, n]; } if (f.nivel !== k) { f.nivel = k; f.malla.geometry = prenda(a, k); f.conY = null; f.paso(0, t, agua, e); }
-      if (ve && e < 55 && !a.en && !a.cayendo && !a.nada && !a.fuera && a !== ocultar && ns < 94) ns = this.apoya(f, ns);
+      if (ve && e < 55 && !a.en && !a.cayendo && !a.nada && !a.fuera && a !== ocultar) ns = this.apoya(f, ns);
     }
     // Las prendas de cerca se cosen de a una, cada pocos cuadros, para que no se note
     if (this.n % 3 === 0) { if (!pide) for (const f of this.l) if (!lista(f.a, 1) && !f.a.fuera) { pide = [f.a, 1]; break; } if (pide) prenda(...pide); } this.som.count = ns; this.som.instanceMatrix.needsUpdate = true;
   }
-  apoya(f, n) { const o = this.o, a = f.a, alto = Math.max(0, f.yv - this.P.fisica.apoyo(a.x, a.z, a.y + 0.1)), k = Math.max(0, 1 - alto * 0.55); if (k <= 0) return n; const T = this.P.terreno, y = f.yv - alto, plano = y > T.at(a.x, a.z) + 0.08, px = plano ? 0 : T.at(a.x + 0.3, a.z) - T.at(a.x - 0.3, a.z), pz = plano ? 0 : T.at(a.x, a.z + 0.3) - T.at(a.x, a.z - 0.3); o.rotation.set(-Math.atan(-pz / 0.6), 0, Math.atan(px / 0.6)); o.position.set(a.x, y + 0.03, a.z); o.scale.setScalar(1.25 * (0.6 + k * 0.4)); o.updateMatrix(); this.som.setMatrixAt(n++, o.matrix); for (const p of f.pie) if (p.ap && n < 96) { o.position.set(p.x, p.y + 0.025, p.z); o.scale.setScalar(0.42); o.updateMatrix(); this.som.setMatrixAt(n++, o.matrix); } return n; }
-  quitar() { this.l.forEach(f => f.quitar(this.escena)); this.escena.remove(this.som); this.som.geometry.dispose(); this.som.material.dispose(); this.som.dispose(); }
+  apoya(f, n) { const o = this.o, a = f.a, alto = Math.max(0, f.yv - this.P.fisica.apoyo(a.x, a.z, a.y + 0.1)), k = Math.max(0, 1 - alto * 0.55); if (k <= 0) return n; const T = this.P.terreno, y = f.yv - alto, plano = y > T.at(a.x, a.z) + 0.08, px = plano ? 0 : T.at(a.x + 0.3, a.z) - T.at(a.x - 0.3, a.z), pz = plano ? 0 : T.at(a.x, a.z + 0.3) - T.at(a.x, a.z - 0.3); o.rotation.set(-Math.atan(-pz / 0.6), 0, Math.atan(px / 0.6)); o.position.set(a.x, y + 0.03, a.z); o.scale.setScalar(1.25 * (0.6 + k * 0.4)); o.updateMatrix(); this.som.setMatrixAt(n++, o.matrix); for (const p of f.pie) if (p.ap) { o.position.set(p.x, p.y + 0.025, p.z); o.scale.setScalar(0.42); o.updateMatrix(); this.som.setMatrixAt(n++, o.matrix); } return n; }
+  // Con mucha gente cerca, el detalle y la sombra dibujada quedan para quienes están más cerca; la mancha del piso la conservan todos.
+  repartir() { const [n1, ns] = CUPO[this.q], c1 = CORTE[this.q][1], L = this.l.filter(f => f.raiz.visible && f.e != null), corte = (k, n) => (L.length > n ? L.map(f => f[k]).sort((a, b) => a - b)[n] : 1e9); this.c1 = Math.min(c1, Math.max(18, corte('e', n1))); this.cs = Math.max(16, corte('d', ns)); }
+  // Justo antes de dibujar, con los huesos ya en su lugar, se copia dónde quedó cada pieza.
+  juntar() { for (const f of this.l) { if (!f.raiz.visible || !(f.ve || f.d < 40)) continue; const l = f.e > 20; for (const q of f.piezas) if (q.visible) { const g = q.geometry; this.pz.poner(l ? (g === geo.chal ? geo.chalL : g === geo.yel ? geo.yelL : g) : g, q.matrixWorld, g !== geo.chal); } } this.pz.cerrar(); }
+  quitar() { this.escena.onBeforeRender = () => {}; this.pz.quitar(); this.l.forEach(f => f.quitar(this.escena)); this.escena.remove(this.som); this.som.geometry.dispose(); this.som.material.dispose(); this.som.dispose(); }
 }

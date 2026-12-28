@@ -5,7 +5,7 @@ import { hyp } from '../src/juego/util.js';
 const n = +process.argv[2] || 6, N = +process.argv[3] || 20, todos = process.argv[4] === 'todos', dur = [], gana = [0, 0], falla = []; let ms = 0, pasos = 0, peor = 0, tomas = 0, relevos = 0, causas = {}, prim = [];
 for (let s = 1; s <= n; s++) {
   const con = s % 2 === 0, P = new Partida({ seed: s * 131, dificultad: 'marejada', mirar: !con, bandos: { n: N, mio: s % 3 ? 0 : 1, todos } }), B = P.batalla, di = (m) => falla.push(`semilla ${s * 131}: ${m}`); let t0 = 0, dist = hyp(B.bases[0].x - B.bases[1].x, B.bases[0].z - B.bases[1].z), espera = 0;
-  if (P.gente.length !== N * 2 || B.vivos(0) !== N || B.vivos(1) !== N) di('los bandos no arrancan parejos'); if (P.gente.some(a => !a.ranuras[0])) di('alguien baja sin arma');
+  if (P.gente.length !== N * 2 || B.vivos(0) !== N || B.vivos(1) !== N) di('los bandos no arrancan parejos'); if (P.gente.some(a => !a.ranuras[0])) di('alguien baja sin arma'); if (new Set(P.gente.map(a => a.nombre)).size !== N * 2) di('nombres repetidos'); if (P.gente.some((a, i) => P.gente.some((c, j) => j > i && hyp(a.x - c.x, a.z - c.z) < 2))) di('bajan encimados');
   while (!P.ganador && P.t < 900) {
     const q = performance.now(); P.paso(0.02); const d = performance.now() - q; ms += d; pasos++; if (d > peor) peor = d;
     for (const e of P.eventos) { if (e.t === 'sale') { t0 ||= P.t; causas[e.id] = (causas[e.id] || 0) + 1; if (e.de && e.de !== e.a && e.de.bando === e.a.bando) di('baja entre compañeros'); } if (e.t === 'dano' && e.de && e.de !== e.a && e.de.bando === e.a.bando) di('daño entre compañeros'); if (e.t === 'puesto' && e.q === 'toma') tomas++; } P.eventos.length = 0;
