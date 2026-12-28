@@ -22,8 +22,8 @@ export const umbral = (n, todos) => (todos ? 0 : Math.max(1, Math.floor(n * 0.1)
 // En la guerra, cada batalla pide otro frente (n), con el agua ya más alta (nivel) y sin repetir el lugar del medio (veta).
 export function trazar(isla, semilla, { n: num = 0, nivel = 0, veta = [] } = {}) {
   const clave = `${semilla}.${num}.${nivel.toFixed(2)}.${veta.join()}`, guardados = (isla.frentes ||= new Map()); if (guardados.has(clave)) return guardados.get(clave); const R = makeRng(semilla * 53 + 5 + num * 7717), T = isla.terreno, F = isla.fisica, rutas = isla.rutas, L = isla.lugares.filter(l => T.at(l.x, l.z) > nivel + 1.6);
-  const claro = (x, z, r = 1.3) => { for (let k = 0; k < 9; k++) { const a = k * 0.785, q = k < 8 ? r : 0, u = x + Math.cos(a) * q, w = z + Math.sin(a) * q; if (T.at(u, w) < nivel + 0.9 || !rutas.libre(u, w) || F.apoyo(u, w, 999) > T.at(u, w) + 0.4) return false; } return T.pend(x, z) < 0.5; };
-  const hueco = (x, z, r = 1.3, max = 26) => { for (let d = 0; d < max; d += 1.3) for (let k = 0, n = Math.max(1, Math.round(d * 3)); k < n; k++) { const a = k / n * 6.283 + d, u = x + Math.cos(a) * d, w = z + Math.sin(a) * d; if (claro(u, w, r)) return [u, w]; } return null; };
+  const claro = (x, z, r = 1.3, N = nivel) => { for (let k = 0; k < 9; k++) { const a = k * 0.785, q = k < 8 ? r : 0, u = x + Math.cos(a) * q, w = z + Math.sin(a) * q; if (T.at(u, w) < N + 0.9 || !rutas.libre(u, w) || F.apoyo(u, w, 999) > T.at(u, w) + 0.4) return false; } return T.pend(x, z) < 0.5; };
+  const hueco = (x, z, r = 1.3, max = 26, N = nivel) => { for (let d = 0; d < max; d += 1.3) for (let k = 0, n = Math.max(1, Math.round(d * 3)); k < n; k++) { const a = k / n * 6.283 + d, u = x + Math.cos(a) * d, w = z + Math.sin(a) * d; if (claro(u, w, r, N)) return [u, w]; } return null; };
   const camino = (o, m) => { const r = rutas.buscar(o[0], o[1], m[0], m[1], nivel, T.at(o[0], o[1])); if (!r || !r.llega) return null; const v = [o, ...r]; let l = 0; for (let i = 1; i < v.length; i++) l += hyp(v[i][0] - v[i - 1][0], v[i][1] - v[i - 1][1]); return { v, l }; };
   const punto = ({ v, l }, k) => { let q = l * k; for (let i = 1; i < v.length; i++) { const d = hyp(v[i][0] - v[i - 1][0], v[i][1] - v[i - 1][1]); if (q <= d) { const t = q / (d || 1); return [v[i - 1][0] + (v[i][0] - v[i - 1][0]) * t, v[i - 1][1] + (v[i][1] - v[i - 1][1]) * t]; } q -= d; } return v[v.length - 1]; };
   let r = null; for (const [lejos, cerca, difer] of [[130, 58, 45], [84, 38, 80]]) { // si no aparece un frente ideal, uno más apretado
@@ -58,10 +58,10 @@ export class Batalla {
     if (!G.length) { P.ev('orden', { q, n: 0 }); return null; }
     const L = this.puestos.filter(p => !p.hundido), mira = yaw == null ? null : L.map(p => [Math.abs(angDiff(yawTo(p.x - y.x, p.z - y.z), yaw)), p]).filter(([g, p]) => g < 0.15 && D(p) < 240).sort((p, r) => p[0] - r[0])[0]?.[1]; let p = null;
     if (q === 'defender') p = L.find(p => D(p) < RADIO * 2) || mira || null; if (q === 'atacar') p = mira && mira.de !== b ? mira : L.filter(p => p.de !== b).sort((p, r) => D(p) - D(r))[0] || null;
-    this.tOri = 0; const w = p ? [p.x, p.z] : (q === 'defender' && this.orilla(y)) || [y.x, y.z]; this.orden = { q, i: p ? p.i : -1, x: w[0], z: w[1], t: P.t }; for (const a of G) if (a.mente) { a.mente.soltarRuta(); a.mente.cosa = null; a.mente.modo = 'ronda'; a.mente.tNave = Math.max(a.mente.tNave, P.t + 12); } P.ev('orden', { q, p, n: G.length }); return this.orden;
+    this.tOri = 0; const w = p ? [p.x, p.z] : (q === 'defender' && this.orilla(y, 0.3)) || [y.x, y.z]; this.orden = { q, i: p ? p.i : -1, x: w[0], z: w[1], t: P.t }; for (const a of G) if (a.mente) { a.mente.soltarRuta(); a.mente.cosa = null; a.mente.modo = 'ronda'; a.mente.tNave = Math.max(a.mente.tNave, P.t + 12); } P.ev('orden', { q, p, n: G.length }); return this.orden;
   }
   // Hasta dónde se puede alejar alguien de tu grupo: [x, z, radio], o null si va suelto.
-  atado(a) { const y = this.P.yo, o = this.orden; if (!a.escolta || !y || y.bando !== a.bando) return null; return o.q === 'defender' ? [o.x, o.z, 15] : o.q === 'seguir' && !y.fuera ? [y.x, y.z, 24] : null; }
+  atado(a) { const y = this.P.yo, o = this.orden; if (!a.escolta || !y || y.bando !== a.bando) return null; if (o.q === 'defender') return [o.x, o.z, 15]; if (o.q !== 'seguir' || y.fuera) return null; const w = this.orilla(y) || [y.x, y.z]; return [w[0], w[1], 24]; }
   // La orden de atacar pasa sola al puesto que falta; la de defender se levanta si el lugar se inunda.
   cuidarOrden() {
     const o = this.orden, P = this.P, b = P.yo?.bando; if (b == null) return; if (o.q === 'defender' && P.marea.nivel > P.terreno.at(o.x, o.z) + 0.3) { this.orden = { ...o, q: 'seguir', i: -1, t: P.t }; if (this.grupo.length) P.ev('orden', { q: 'seguir', n: this.grupo.length, solo: true }); }
@@ -69,9 +69,9 @@ export class Batalla {
   }
   // Uno de cada tres grupos cuida lo propio; el resto va por lo que falta. El tuyo hace lo que le ordenaste.
   // Con agua honda abajo (en bote, en el muelle o a nado), el lugar seco más cercano; en tierra, null.
-  orilla(y) {
-    const P = this.P, T = P.terreno, N = P.marea.nivel; if (N - T.at(y.x, y.z) < 1) return null; if (P.t < (this.tOri || 0)) return this.ori; this.tOri = P.t + 1.5;
-    let w = this.hueco(y.x, y.z, 1.3, 60), l = 1e9; if (!w || T.at(...w) < N + 0.5) for (const c of P.seco) { const e = hyp(c[0] - y.x, c[1] - y.z); if (e < l) { l = e; w = c; } } return (this.ori = w);
+  orilla(y, hondo = 1) {
+    const P = this.P, T = P.terreno, N = P.marea.nivel; if (N - T.at(y.x, y.z) < hondo) return null; if (P.t < (this.tOri || 0)) return this.ori; this.tOri = P.t + 1.5;
+    let w = this.hueco(y.x, y.z, 1.3, 60, N), l = 1e9; if (!w) for (const c of P.seco) { const e = hyp(c[0] - y.x, c[1] - y.z); if (e < l) { l = e; w = c; } } return (this.ori = w);
   }
   objetivo(m) {
     const a = m.a, P = this.P, b = a.bando, yo = P.yo, o = this.orden, mia = a.escolta && yo && yo.bando === b && yo !== a, g = a.id * 2.4, cerca = (x, z, r, l) => [x + Math.cos(g) * r, z + Math.sin(g) * r, l]; let suelto = false;

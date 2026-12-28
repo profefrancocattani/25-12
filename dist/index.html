@@ -7352,17 +7352,17 @@ void main() {
     const clave3 = `${semilla3}.${num}.${nivel.toFixed(2)}.${veta.join()}`, guardados = isla2.frentes ||= /* @__PURE__ */ new Map();
     if (guardados.has(clave3)) return guardados.get(clave3);
     const R = makeRng(semilla3 * 53 + 5 + num * 7717), T3 = isla2.terreno, F = isla2.fisica, rutas = isla2.rutas, L = isla2.lugares.filter((l) => T3.at(l.x, l.z) > nivel + 1.6);
-    const claro = (x, z, r2 = 1.3) => {
+    const claro = (x, z, r2 = 1.3, N4 = nivel) => {
       for (let k = 0; k < 9; k++) {
         const a = k * 0.785, q = k < 8 ? r2 : 0, u = x + Math.cos(a) * q, w = z + Math.sin(a) * q;
-        if (T3.at(u, w) < nivel + 0.9 || !rutas.libre(u, w) || F.apoyo(u, w, 999) > T3.at(u, w) + 0.4) return false;
+        if (T3.at(u, w) < N4 + 0.9 || !rutas.libre(u, w) || F.apoyo(u, w, 999) > T3.at(u, w) + 0.4) return false;
       }
       return T3.pend(x, z) < 0.5;
     };
-    const hueco = (x, z, r2 = 1.3, max = 26) => {
+    const hueco = (x, z, r2 = 1.3, max = 26, N4 = nivel) => {
       for (let d = 0; d < max; d += 1.3) for (let k = 0, n = Math.max(1, Math.round(d * 3)); k < n; k++) {
         const a = k / n * 6.283 + d, u = x + Math.cos(a) * d, w = z + Math.sin(a) * d;
-        if (claro(u, w, r2)) return [u, w];
+        if (claro(u, w, r2, N4)) return [u, w];
       }
       return null;
     };
@@ -7501,7 +7501,7 @@ void main() {
       if (q === "defender") p = L.find((p2) => D4(p2) < RADIO2 * 2) || mira2 || null;
       if (q === "atacar") p = mira2 && mira2.de !== b ? mira2 : L.filter((p2) => p2.de !== b).sort((p2, r) => D4(p2) - D4(r))[0] || null;
       this.tOri = 0;
-      const w = p ? [p.x, p.z] : q === "defender" && this.orilla(y) || [y.x, y.z];
+      const w = p ? [p.x, p.z] : q === "defender" && this.orilla(y, 0.3) || [y.x, y.z];
       this.orden = { q, i: p ? p.i : -1, x: w[0], z: w[1], t: P4.t };
       for (const a of G2) if (a.mente) {
         a.mente.soltarRuta();
@@ -7516,7 +7516,10 @@ void main() {
     atado(a) {
       const y = this.P.yo, o = this.orden;
       if (!a.escolta || !y || y.bando !== a.bando) return null;
-      return o.q === "defender" ? [o.x, o.z, 15] : o.q === "seguir" && !y.fuera ? [y.x, y.z, 24] : null;
+      if (o.q === "defender") return [o.x, o.z, 15];
+      if (o.q !== "seguir" || y.fuera) return null;
+      const w = this.orilla(y) || [y.x, y.z];
+      return [w[0], w[1], 24];
     }
     // La orden de atacar pasa sola al puesto que falta; la de defender se levanta si el lugar se inunda.
     cuidarOrden() {
@@ -7540,13 +7543,13 @@ void main() {
     }
     // Uno de cada tres grupos cuida lo propio; el resto va por lo que falta. El tuyo hace lo que le ordenaste.
     // Con agua honda abajo (en bote, en el muelle o a nado), el lugar seco más cercano; en tierra, null.
-    orilla(y) {
+    orilla(y, hondo = 1) {
       const P4 = this.P, T3 = P4.terreno, N4 = P4.marea.nivel;
-      if (N4 - T3.at(y.x, y.z) < 1) return null;
+      if (N4 - T3.at(y.x, y.z) < hondo) return null;
       if (P4.t < (this.tOri || 0)) return this.ori;
       this.tOri = P4.t + 1.5;
-      let w = this.hueco(y.x, y.z, 1.3, 60), l = 1e9;
-      if (!w || T3.at(...w) < N4 + 0.5) for (const c of P4.seco) {
+      let w = this.hueco(y.x, y.z, 1.3, 60, N4), l = 1e9;
+      if (!w) for (const c of P4.seco) {
         const e = hyp(c[0] - y.x, c[1] - y.z);
         if (e < l) {
           l = e;
@@ -8008,7 +8011,7 @@ void main() {
           }
         }
       }
-      if (this.duelo && this.marea.fase < 3) {
+      if (this.duelo && this.marea.fase < 1) {
         for (let i = -K2; i < K2; i++) for (let j = -K2; j < K2; j++) if (!sec[id(i, j)] && T3.at(i * paso3, j * paso3) > L) {
           sec[id(i, j)] = 1;
           if (rutas.libre(i * paso3, j * paso3)) S3.push([i * paso3, j * paso3]);
@@ -13990,7 +13993,7 @@ void main() {
         g.lineWidth = r * w;
         g.strokeStyle = c;
         g.beginPath();
-        g.arc(X2(o.x), Z2(o.z), r * 2.15, 0, 7);
+        g.arc(X2(o.x), Z2(o.z), r * 2.4, 0, 7);
         g.stroke();
       }
     }
@@ -16807,7 +16810,7 @@ void main() {
           son.hacer("boton", null, true);
           vibra(14);
           const q = e.n === 1, p = e.p;
-          tab.toma = { t: 2, h: corto ? e.q === "defender" ? `Cuidan el ${corto}` : `Van al puesto ${corto}` : e.q === "seguir" ? q ? "Te sigue uno" : `Te siguen ${e.n}` : e.q === "defender" ? `${q ? "Defiende uno" : `Defienden ${e.n}`}: ${p ? p.nombre : "este lugar"}` : `${q ? "Ataca uno" : `Atacan ${e.n}`}: ${p ? p.nombre : "a quien quede"}` };
+          tab.toma = { t: 2, h: corto ? e.q === "defender" ? `${e.n === 1 ? "Cuida" : "Cuidan"} el ${corto}` : `${e.n === 1 ? "Va" : "Van"} al puesto ${corto}` : e.q === "seguir" ? q ? "Te sigue uno" : `Te siguen ${e.n}` : e.q === "defender" ? `${q ? "Defiende uno" : `Defienden ${e.n}`}: ${p ? p.nombre : "este lugar"}` : `${q ? "Ataca uno" : `Atacan ${e.n}`}: ${p ? p.nombre : "a quien quede"}` };
           break;
         }
         case "cumple":
