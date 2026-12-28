@@ -30,8 +30,8 @@ export class Mente {
   }
   buscarCosa() {
     const { a, P } = this, arm = this.armado(), max = !arm ? 170 : P.batalla ? 14 : 58, L = P.marea.nivel, prox = P.marea.proximo, apuro = P.marea.falta < 14; let r = null, mv = 0;
-    for (const b of P.botin) { if (b.alto || b.ido) continue; const d = hyp(b.x - a.x, b.z - a.z); if (d > max || (this.vetos.get(b.i) || 0) > P.t) continue; const h = P.terreno.at(b.x, b.z); if (L - h > 0.9 || (apuro && h < prox)) continue; const q = this.quiere(b); if (!q) continue; const v = q / (d + 7); if (v > mv) { mv = v; r = b; } }
-    for (const c of P.cajones) if (!c.abierto && arm && P.t - c.t > 7) { const d = hyp(c.x - a.x, c.z - a.z); if (d < 75 && this.garra > 0.4 && (this.vetos.get(c.i) || 0) < P.t) { const v = 26 / (d + 7); if (v > mv) { mv = v; r = c; } } } return r;
+    for (const b of P.botin) { if (b.alto || b.ido) continue; const d = hyp(b.x - a.x, b.z - a.z); if (d > max || (this.vetos.get(b.i) || 0) > P.t) continue; const h = P.terreno.at(b.x, b.z); if (L - h > 0.9 || (apuro && h < prox)) continue; const q = this.quiere(b); if (!q) continue; const o = b.va; if (o && o !== a && P.batalla && !o.fuera && o.mente?.cosa === b && P.amigos(a, o) && hyp(b.x - o.x, b.z - o.z) < d) continue; /* ya va alguien del bando que está más cerca */ const v = q / (d + 7); if (v > mv) { mv = v; r = b; } }
+    for (const c of P.cajones) if (!c.abierto && arm && P.t - c.t > 7) { const d = hyp(c.x - a.x, c.z - a.z); if (d < 75 && this.garra > 0.4 && (this.vetos.get(c.i) || 0) < P.t) { const v = 26 / (d + 7); if (v > mv) { mv = v; r = c; } } } if (r && P.batalla) r.va = a; return r;
   }
   ir(x, z, que, cerca = 1) {
     const P = this.P, a = this.a; if (this.meta && this.metaQue === que && hyp(this.meta[0] - x, this.meta[1] - z) < 2.5 && this.ruta) return true;
@@ -57,7 +57,7 @@ export class Mente {
     const { a, P, R } = this, c = this.ctl; c.x = c.z = 0; c.salta = c.corre = c.agacha = c.dispara = c.apunta = c.recarga = c.boya = false; c.sube = c.freno = false; c.acel = c.giro = 0; c.usa = null; c.ranura = null; c.mira = null; c.error = 0; c.yaw = undefined; c.pitch = 0;
     if (a.cayendo) return c;
     this.tPensar -= dt; const M = P.marea, h = P.terreno.at(a.x, a.z), T = this.obj && !this.obj.fuera ? this.obj : (this.obj = null);
-    if (this.tPensar <= 0) { this.tPensar = R.range(0.13, 0.22); this.mirar(); if (!a.en) this.plan(h); }
+    if (this.tPensar <= 0) { this.tPensar = R.range(0.13, 0.22); this.mirar(); if (!a.en) this.plan(h); this.separa(); }
     if (a.en) return this.conducir(c, dt);
     const O = this.obj, d = O ? hyp(O.x - a.x, O.z - a.z) : 1e9; if (O && this.veo) this.tVer += dt; else this.tVer = Math.max(0, this.tVer - dt * 0.6); void T;
     const enAgua = a.nada, corriendo = this.modo === 'marea' || this.modo === 'huye';
@@ -69,7 +69,16 @@ export class Mente {
       if (O && !this.veo && P.t - this.tVisto < 3 && this.modo !== 'marea') this.yawM = yawTo(this.visto[0] - a.x, this.visto[2] - a.z); else if (llego && this.modo === 'espera') { this.yawM += Math.sin(P.t * 0.7 + a.id) * dt * 1.4; if (a.escolta && a.id % 2 && P.batalla?.orden.q === 'defender') c.agacha = true; }
       if (enAgua && !this.ruta && P.cupoRutas > 0) { const s = this.destino(); this.ir(s[0], s[1], 'marea'); }
     }
-    if (c.yaw === undefined) a.yawD = this.yawM; const g = angDiff(a.yawD ?? this.yawM, a.yaw), vel = (O && this.veo ? 7.5 : 5) * dt; c.yaw = a.yaw + clamp(g, -vel, vel); this.apartarse(c); return c;
+    if (c.yaw === undefined) a.yawD = this.yawM; const g = angDiff(a.yawD ?? this.yawM, a.yaw), vel = (O && this.veo ? 7.5 : 5) * dt; c.yaw = a.yaw + clamp(g, -vel, vel); if (this.sx || this.sz) { c.x += this.sx; c.z += this.sz; } this.apartarse(c); return c;
+  }
+  // Entre compañeros se abren un poco para no quedar uno dentro del otro
+  separa() {
+    const { a, P } = this; this.sx = this.sz = 0; if (!P.batalla || a.en || a.nada || a.usa || this.modo === 'curar') return; // para curarse hay que estar quieto
+    for (const b of P.gente) {
+      if (b === a || b.fuera || b.en || b.cayendo || b.bando !== a.bando || Math.abs(b.y - a.y) > 1) continue; let dx = a.x - b.x, dz = a.z - b.z, d = hyp(dx, dz); if (d > 0.7) continue;
+      if (d < 0.02) { dx = Math.cos(a.id * 2.4); dz = Math.sin(a.id * 2.4); d = 1; } const f = (0.7 - Math.min(d, 0.7)) / 0.7 * 0.6 + 0.1; this.sx += dx / d * f; this.sz += dz / d * f;
+    }
+    const m = hyp(this.sx, this.sz); if (m > 0.7) { this.sx *= 0.7 / m; this.sz *= 0.7 / m; }
   }
   // Si viene un vehículo de frente, corre hacia un costado.
   apartarse(c) {

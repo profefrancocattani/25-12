@@ -8,7 +8,7 @@ export const MARCA = { bota: 0, rueda: 1, tiro: 2, tierra: 3, tizne: 4 };
 
 export class Marcas {
   constructor(escena, P, calidad) {
-    this.escena = escena; this.P = P; this.n = 0; this.tope = CUPO[calidad] || 360; this.rod = new Map(); this.cerca = 34; const g = new THREE.PlaneGeometry(1, 1), max = CUPO.alta; this.d = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.d.setUsage(THREE.DynamicDrawUsage); g.setAttribute('d', this.d);
+    this.escena = escena; this.P = P; /* en las batallas grandes hay más lugar, y las huellas no borran los agujeros de bala */ this.k = P.gente.length > 40 ? 3 : 1; this.n = [0, 0]; this.tope = (CUPO[calidad] || 360) * this.k; this.rod = new Map(); this.cerca = 34; const g = new THREE.PlaneGeometry(1, 1), max = CUPO.alta * this.k; this.d = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.d.setUsage(THREE.DynamicDrawUsage); g.setAttribute('d', this.d);
     this.m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, uniforms: { t: { value: 0 }, niv: { value: 0 }, nie: { value: 0 } },
       vertexShader: 'attribute vec4 d; varying vec2 u; varying vec4 e; varying vec3 w; void main(){ u=uv-.5; e=d; vec4 p=instanceMatrix*vec4(position,1.); w=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
       fragmentShader: `uniform float t, niv, nie; varying vec2 u; varying vec4 e; varying vec3 w;
@@ -25,11 +25,11 @@ export class Marcas {
     // Vainas: caen, rebotan y quedan un rato
     this.vG = juntar([cil(0.011, 0.011, 0.05, 6, 0xe0b04a, 0, 0, 0, Math.PI / 2, 0, 0), cil(0.013, 0.013, 0.007, 6, 0xb98a2c, 0, 0, 0.026, Math.PI / 2, 0, 0)]); this.vM = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x2a1c06 }); this.v = new THREE.InstancedMesh(this.vG, this.vM, NV); this.v.count = 0; this.v.frustumCulled = false; escena.add(this.v); this.l = [];
   }
-  calidad(q) { this.tope = CUPO[q] || 360; this.n = this.lleno = this.m.count = 0; }
+  calidad(q) { this.tope = (CUPO[q] || 360) * this.k; this.n = [0, 0]; this.lleno = this.m.count = 0; this.m.instanceMatrix.array.fill(0); }
   normal(x, z) { const T = this.P.terreno; return N.set(T.at(x - 0.25, z) - T.at(x + 0.25, z), 0.5, T.at(x, z - 0.25) - T.at(x, z + 0.25)).normalize(); }
   // Pega una marca en (x, y, z) mirando hacia n, con el eje largo hacia (fx, fz).
   pega(k, x, y, z, n, fx, fy, fz, an, la, vida, alza = 0.012) {
-    const i = this.n; this.n = (this.n + 1) % this.tope; this.lleno = Math.min(this.tope, this.lleno + 1); B.set(fx, fy, fz).addScaledVector(n, -(fx * n.x + fy * n.y + fz * n.z)); if (B.lengthSq() < 1e-5) B.set(n.y, n.z, n.x).addScaledVector(n, -(n.y * n.x + n.z * n.y + n.x * n.z)); B.normalize(); A.crossVectors(B, n); M.makeBasis(A.multiplyScalar(an), B.multiplyScalar(la), P0.copy(n)); M.setPosition(x + n.x * alza, y + n.y * alza, z + n.z * alza); this.m.setMatrixAt(i, M); this.d.setXYZW(i, k, this.t || 0, vida, Math.random()); this.m.count = this.lleno; this.m.instanceMatrix.needsUpdate = true; this.d.needsUpdate = true;
+    const g = this.k > 1 && k > MARCA.rueda ? 1 : 0, L = this.k > 1 ? this.tope >> 1 : this.tope, i = g * L + this.n[g]; this.n[g] = (this.n[g] + 1) % L; this.lleno = Math.max(this.lleno, i + 1); B.set(fx, fy, fz).addScaledVector(n, -(fx * n.x + fy * n.y + fz * n.z)); if (B.lengthSq() < 1e-5) B.set(n.y, n.z, n.x).addScaledVector(n, -(n.y * n.x + n.z * n.y + n.x * n.z)); B.normalize(); A.crossVectors(B, n); M.makeBasis(A.multiplyScalar(an), B.multiplyScalar(la), P0.copy(n)); M.setPosition(x + n.x * alza, y + n.y * alza, z + n.z * alza); this.m.setMatrixAt(i, M); this.d.setXYZW(i, k, this.t || 0, vida, Math.random()); this.m.count = this.lleno; this.m.instanceMatrix.needsUpdate = true; this.d.needsUpdate = true;
   }
   huella(a, p, cam) { // solo sobre el suelo: en pisos de madera o chapa no queda marca
     const T = this.P.terreno; if (hyp(p.x - cam.x, p.z - cam.z) > this.cerca || a.en || a.cayendo) return; const h = T.at(p.x, p.z); if (Math.abs(p.y - h) > 0.09 || h < this.P.marea.nivel + 0.1) return; this.pega(MARCA.bota, p.x, h, p.z, this.normal(p.x, p.z), -Math.sin(p.g), 0, -Math.cos(p.g), 0.32, 0.42, (a.yo ? 34 : 24) * (this.nieve ? 1.8 : 1), 0.02);

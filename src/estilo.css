@@ -96,3 +96,7 @@ html:not(.modo-guerra) .de-guerra,.modo-guerra .sin-guerra,.guerra-va .al-inicio
 @media(max-height:820px) and (min-width:901px){#portada h1{font-size:clamp(76px,9vw,116px);margin-bottom:10px}#portada #lema{margin-bottom:14px}#portada .opc{margin-bottom:6px}#portada .bot{margin:12px 0 8px}#gBox{margin-bottom:10px}}
 @media(max-height:560px){#final .bot{gap:6px}#final .bot button{min-height:44px;padding-inline:13px;font-size:17px}#final.lista #fSub{font-size:17px;line-height:1.3}#fDat dd{font-size:32px}}
 @media(min-width:621px){html.modo-bandos.tactil #cartel{left:calc(50% + 72px);max-width:calc(100vw - 400px)}}
+/* Letra clara sobre nieve o niebla */
+#porNota,#record,#lema{text-shadow:0 1px 2px rgba(4,26,32,.95),0 0 6px rgba(4,26,32,.8)}
+/* Ventanas bajas: menos avisos de baja, para que no lleguen a la caja del arma */
+@media(max-height:620px){html:not(.tactil) #diario li:nth-child(n+3){display:none}}@media(max-height:525px){html:not(.tactil) #diario li:nth-child(n+2){display:none}}

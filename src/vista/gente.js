@@ -119,7 +119,7 @@ class Figura {
 
     // Altura y vaivén de la cadera
     const ph = this.ph * P2, mk = mueve ? Math.min(1, this.vel / 2) : 0, bob = mk * (lerp(-0.02 * Math.cos(2 * ph), -0.04 * Math.cos(2 * (ph - dur * Math.PI)), kr)), res = Math.sin(t * lerp(1.5, 4.2, this.can) + id) * lerp(0.006, 0.016, this.can);
-    let alto = lerp(lerp(0.9, 0.872, Math.max(kr, ap * 0.5)), 0.845, cor) - ag * lerp(0.4, 0.35, mk) - mk * (1 - kr) * 0.008; const yb = Math.min(0, pasos[0].ap ? pasos[0].y - this.yv : 0, pasos[1].ap ? pasos[1].y - this.yv : 0); if (dt) this.pel = suave(this.pel, sg ? Math.max(yb, -0.3) * 0.85 : 0, 12, dt); alto = lerp(alto + bob + this.pel, 0.9, air) + this.re.x * (1 - air * 0.5) + res * 0.4 - arco(1 - this.rec) * 0.13 * (this.rec > 0 ? 1 : 0) * (1 - kr);
+    let alto = lerp(lerp(0.9, 0.872, Math.max(kr, ap * 0.5)), 0.845, cor) - ag * lerp(0.4, 0.35, mk) - mk * (1 - kr) * 0.008; const yb = Math.min(0, pasos[0].ap ? pasos[0].y - this.yv : 0, pasos[1].ap ? pasos[1].y - this.yv : 0); if (dt) this.pel = suave(this.pel, sg ? Math.max(yb, -0.3) * 0.85 : 0, 12, dt); alto = lerp(alto + bob + this.pel * (1 - 0.7 * ag), 0.9, air) + this.re.x * (1 - air * 0.5) + res * 0.4 - arco(1 - this.rec) * 0.13 * (this.rec > 0 ? 1 : 0) * (1 - kr);
     const ti = (1 - mk) * (1 - ag), osc = Math.sin(t * 0.42 + id * 1.7), Cx = Math.sin(ph) * 0.022 * mk * (1 - kr * 0.5) * -1 + osc * 0.014 * ti, Cz = ag * 0.05 + cor * 0.03;
     this.pc.set(Cx, alto, Cz);
 
@@ -287,9 +287,9 @@ export class Gente3D {
   paso(dt, t, agua, cam, ocultar) {
     relojTela(t); const pos = cam.position || cam, lup = cam.fov ? Math.tan(cam.fov * Math.PI / 360) / 0.7265 : 1; if (cam.fov) { cam.updateMatrixWorld(); this.fr.setFromProjectionMatrix(this.m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); } if (this.n++ % 6 === 0) this.repartir(); const c2 = CORTE[this.q][0], c1 = this.c1; let pide = null, pd = 1e9, ns = 0;
     for (const f of this.l) {
-      const a = f.a, d = Math.hypot(a.x - pos.x, a.y - pos.y, a.z - pos.z), e = d * lup; if (d > 330 && lup > 0.5) { f.raiz.visible = false; f.acu = 0; continue; } f.raiz.visible = a !== ocultar && !(a.fuera && t - (f.tf ?? t) > 9); f.lejos = e > 60; f.d = d; f.e = e; f.malla.castShadow = d < this.cs; f.acu += dt;
+      const a = f.a, R = a.fuera ? f.raiz.position : a, gl = f.globo.visible, d = Math.hypot(R.x - pos.x, R.y - pos.y, R.z - pos.z), e = d * lup; /* quien queda afuera se mide donde sube, no donde cayó */ if (d > 330 && lup > 0.5) { f.raiz.visible = false; f.acu = 0; continue; } f.raiz.visible = a !== ocultar && !(a.fuera && t - (f.tf ?? t) > 9); f.lejos = e > 60; f.d = d; f.e = e; f.malla.castShadow = d < this.cs + (f.malla.castShadow ? 3 : 0); f.acu += dt;
       // Fuera de cuadro o lejos se anima menos seguido
-      this.esf.center.set(a.x, a.y + 1, a.z); const ve = !cam.fov || d < 12 || this.fr.intersectsSphere(this.esf); f.ve = ve; if (dt && (!ve && !a.en ? (this.n + a.id) % 6 : e > 110 ? (this.n + a.id) % 3 : e > 48 ? (this.n + a.id) % 2 : 0)) { if (a.en?.malla) { f.raiz.position.copy(a.en.malla.position); f.cuerpo.quaternion.copy(a.en.malla.quaternion); } else if (!a.fuera) f.raiz.position.set(a.x, f.yv, a.z); continue; }
+      this.esf.center.set(R.x, R.y + (gl ? 3.3 : 1), R.z); this.esf.radius = gl ? 4.2 : 2.2; const ve = !cam.fov || d < 12 || this.fr.intersectsSphere(this.esf); f.ve = ve; if (dt && (!ve && !a.en ? (this.n + a.id) % 6 : e > 110 ? (this.n + a.id) % 3 : e > 48 ? (this.n + a.id) % 2 : 0)) { if (a.en?.malla) { f.raiz.position.copy(a.en.malla.position); f.cuerpo.quaternion.copy(a.en.malla.quaternion); } else if (!a.fuera) f.raiz.position.set(a.x, f.yv, a.z); continue; }
       const h = Math.min(f.acu, 0.1); f.acu = 0; f.paso(h, t, agua, e); if (!a.fuera && !a.en && !a.cayendo) f.mojar(h);
       const n = e < c2 ? 2 : e < c1 ? 1 : 0; let k = n; while (k > 0 && !lista(a, k)) k--; if (k < n && e < pd) { pd = e; pide = [a, n]; } if (f.nivel !== k) { f.nivel = k; f.malla.geometry = prenda(a, k); f.conY = null; f.paso(0, t, agua, e); }
       if (ve && e < 55 && !a.en && !a.cayendo && !a.nada && !a.fuera && a !== ocultar) ns = this.apoya(f, ns);

@@ -107,6 +107,10 @@ html:not(.modo-guerra) .de-guerra,.modo-guerra .sin-guerra,.guerra-va .al-inicio
 @media(max-height:820px) and (min-width:901px){#portada h1{font-size:clamp(76px,9vw,116px);margin-bottom:10px}#portada #lema{margin-bottom:14px}#portada .opc{margin-bottom:6px}#portada .bot{margin:12px 0 8px}#gBox{margin-bottom:10px}}
 @media(max-height:560px){#final .bot{gap:6px}#final .bot button{min-height:44px;padding-inline:13px;font-size:17px}#final.lista #fSub{font-size:17px;line-height:1.3}#fDat dd{font-size:32px}}
 @media(min-width:621px){html.modo-bandos.tactil #cartel{left:calc(50% + 72px);max-width:calc(100vw - 400px)}}
+/* Letra clara sobre nieve o niebla */
+#porNota,#record,#lema{text-shadow:0 1px 2px rgba(4,26,32,.95),0 0 6px rgba(4,26,32,.8)}
+/* Ventanas bajas: menos avisos de baja, para que no lleguen a la caja del arma */
+@media(max-height:620px){html:not(.tactil) #diario li:nth-child(n+3){display:none}}@media(max-height:525px){html:not(.tactil) #diario li:nth-child(n+2){display:none}}
 
 </style>
 </head>
@@ -6803,6 +6807,8 @@ void main() {
         if (L - h > 0.9 || apuro && h < prox) continue;
         const q = this.quiere(b);
         if (!q) continue;
+        const o = b.va;
+        if (o && o !== a && P4.batalla && !o.fuera && o.mente?.cosa === b && P4.amigos(a, o) && hyp(b.x - o.x, b.z - o.z) < d) continue;
         const v = q / (d + 7);
         if (v > mv) {
           mv = v;
@@ -6819,6 +6825,7 @@ void main() {
           }
         }
       }
+      if (r && P4.batalla) r.va = a;
       return r;
     }
     ir(x, z, que, cerca = 1) {
@@ -6931,6 +6938,7 @@ void main() {
         this.tPensar = R.range(0.13, 0.22);
         this.mirar();
         if (!a.en) this.plan(h);
+        this.separa();
       }
       if (a.en) return this.conducir(c, dt);
       const O2 = this.obj, d = O2 ? hyp(O2.x - a.x, O2.z - a.z) : 1e9;
@@ -6968,8 +6976,36 @@ void main() {
       if (c.yaw === void 0) a.yawD = this.yawM;
       const g = angDiff(a.yawD ?? this.yawM, a.yaw), vel = (O2 && this.veo ? 7.5 : 5) * dt;
       c.yaw = a.yaw + clamp(g, -vel, vel);
+      if (this.sx || this.sz) {
+        c.x += this.sx;
+        c.z += this.sz;
+      }
       this.apartarse(c);
       return c;
+    }
+    // Entre compañeros se abren un poco para no quedar uno dentro del otro
+    separa() {
+      const { a, P: P4 } = this;
+      this.sx = this.sz = 0;
+      if (!P4.batalla || a.en || a.nada || a.usa || this.modo === "curar") return;
+      for (const b of P4.gente) {
+        if (b === a || b.fuera || b.en || b.cayendo || b.bando !== a.bando || Math.abs(b.y - a.y) > 1) continue;
+        let dx = a.x - b.x, dz = a.z - b.z, d = hyp(dx, dz);
+        if (d > 0.7) continue;
+        if (d < 0.02) {
+          dx = Math.cos(a.id * 2.4);
+          dz = Math.sin(a.id * 2.4);
+          d = 1;
+        }
+        const f = (0.7 - Math.min(d, 0.7)) / 0.7 * 0.6 + 0.1;
+        this.sx += dx / d * f;
+        this.sz += dz / d * f;
+      }
+      const m2 = hyp(this.sx, this.sz);
+      if (m2 > 0.7) {
+        this.sx *= 0.7 / m2;
+        this.sz *= 0.7 / m2;
+      }
     }
     // Si viene un vehículo de frente, corre hacia un costado.
     apartarse(c) {
@@ -11215,7 +11251,7 @@ void main() {
       let alto = lerp(lerp(0.9, 0.872, Math.max(kr, ap * 0.5)), 0.845, cor) - ag * lerp(0.4, 0.35, mk) - mk * (1 - kr) * 8e-3;
       const yb = Math.min(0, pasos[0].ap ? pasos[0].y - this.yv : 0, pasos[1].ap ? pasos[1].y - this.yv : 0);
       if (dt) this.pel = suave(this.pel, sg ? Math.max(yb, -0.3) * 0.85 : 0, 12, dt);
-      alto = lerp(alto + bob + this.pel, 0.9, air) + this.re.x * (1 - air * 0.5) + res * 0.4 - arco(1 - this.rec) * 0.13 * (this.rec > 0 ? 1 : 0) * (1 - kr);
+      alto = lerp(alto + bob + this.pel * (1 - 0.7 * ag), 0.9, air) + this.re.x * (1 - air * 0.5) + res * 0.4 - arco(1 - this.rec) * 0.13 * (this.rec > 0 ? 1 : 0) * (1 - kr);
       const ti = (1 - mk) * (1 - ag), osc2 = Math.sin(t * 0.42 + id * 1.7), Cx = Math.sin(ph) * 0.022 * mk * (1 - kr * 0.5) * -1 + osc2 * 0.014 * ti, Cz = ag * 0.05 + cor * 0.03;
       this.pc.set(Cx, alto, Cz);
       if (dt) {
@@ -11863,7 +11899,7 @@ void main() {
       const c2 = CORTE[this.q][0], c1 = this.c1;
       let pide = null, pd = 1e9, ns = 0;
       for (const f of this.l) {
-        const a = f.a, d = Math.hypot(a.x - pos.x, a.y - pos.y, a.z - pos.z), e = d * lup;
+        const a = f.a, R = a.fuera ? f.raiz.position : a, gl = f.globo.visible, d = Math.hypot(R.x - pos.x, R.y - pos.y, R.z - pos.z), e = d * lup;
         if (d > 330 && lup > 0.5) {
           f.raiz.visible = false;
           f.acu = 0;
@@ -11873,9 +11909,10 @@ void main() {
         f.lejos = e > 60;
         f.d = d;
         f.e = e;
-        f.malla.castShadow = d < this.cs;
+        f.malla.castShadow = d < this.cs + (f.malla.castShadow ? 3 : 0);
         f.acu += dt;
-        this.esf.center.set(a.x, a.y + 1, a.z);
+        this.esf.center.set(R.x, R.y + (gl ? 3.3 : 1), R.z);
+        this.esf.radius = gl ? 4.2 : 2.2;
         const ve = !cam2.fov || d < 12 || this.fr.intersectsSphere(this.esf);
         f.ve = ve;
         if (dt && (!ve && !a.en ? (this.n + a.id) % 6 : e > 110 ? (this.n + a.id) % 3 : e > 48 ? (this.n + a.id) % 2 : 0)) {
@@ -15317,11 +15354,12 @@ void main() {
     constructor(escena2, P4, calidad2) {
       this.escena = escena2;
       this.P = P4;
-      this.n = 0;
-      this.tope = CUPO3[calidad2] || 360;
+      this.k = P4.gente.length > 40 ? 3 : 1;
+      this.n = [0, 0];
+      this.tope = (CUPO3[calidad2] || 360) * this.k;
       this.rod = /* @__PURE__ */ new Map();
       this.cerca = 34;
-      const g = new THREE14.PlaneGeometry(1, 1), max = CUPO3.alta;
+      const g = new THREE14.PlaneGeometry(1, 1), max = CUPO3.alta * this.k;
       this.d = new THREE14.InstancedBufferAttribute(new Float32Array(max * 4), 4);
       this.d.setUsage(THREE14.DynamicDrawUsage);
       g.setAttribute("d", this.d);
@@ -15360,8 +15398,10 @@ void main() {
       this.l = [];
     }
     calidad(q) {
-      this.tope = CUPO3[q] || 360;
-      this.n = this.lleno = this.m.count = 0;
+      this.tope = (CUPO3[q] || 360) * this.k;
+      this.n = [0, 0];
+      this.lleno = this.m.count = 0;
+      this.m.instanceMatrix.array.fill(0);
     }
     normal(x, z) {
       const T3 = this.P.terreno;
@@ -15369,9 +15409,9 @@ void main() {
     }
     // Pega una marca en (x, y, z) mirando hacia n, con el eje largo hacia (fx, fz).
     pega(k, x, y, z, n, fx, fy, fz, an, la, vida2, alza = 0.012) {
-      const i = this.n;
-      this.n = (this.n + 1) % this.tope;
-      this.lleno = Math.min(this.tope, this.lleno + 1);
+      const g = this.k > 1 && k > MARCA.rueda ? 1 : 0, L = this.k > 1 ? this.tope >> 1 : this.tope, i = g * L + this.n[g];
+      this.n[g] = (this.n[g] + 1) % L;
+      this.lleno = Math.max(this.lleno, i + 1);
       B2.set(fx, fy, fz).addScaledVector(n, -(fx * n.x + fy * n.y + fz * n.z));
       if (B2.lengthSq() < 1e-5) B2.set(n.y, n.z, n.x).addScaledVector(n, -(n.y * n.x + n.z * n.y + n.x * n.z));
       B2.normalize();
@@ -15901,7 +15941,7 @@ void main() {
     tab.mojar(isla.terreno, nivP, nivP);
     if (listo) $("jugar").textContent = !G2 ? "Bajar a la isla" : va() ? `Pelear la batalla ${G2.i + 1}` : "Empezar la guerra";
     $("porNota").hidden = op.juego === "todos" || va() || op.por <= 20;
-    if (op.por > 20) $("porNota").textContent = G2 ? `Serían ${BATALLAS.map((b) => Math.round(op.por * b.parte)).join(", ").replace(/, (\d+)$/, " y $1")} por lado. Si se traba, bajá la calidad en Opciones.` : "Si se traba, bajá la calidad en Opciones.";
+    if (op.por > 20) $("porNota").textContent = G2 ? `Serían ${BATALLAS.map((b) => Math.round(op.por * b.parte)).join(", ").replace(/, (\d+)$/, " y $1")} por lado. Si se traba, bajá la cantidad o la calidad.` : "Si se traba, bajá la cantidad o la calidad.";
     if (G2) {
       $("gTira").replaceChildren(tira(va() ? guerra : null));
       lista2("gCam", va() ? cambios(guerra) : []);

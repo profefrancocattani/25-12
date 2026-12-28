@@ -1,6 +1,6 @@
 # Pleamar
 
-Juego 3D de supervivencia para jugar en el navegador, solo contra rivales manejados por la computadora. Bajás en globo a una isla, juntás armas, manejás autos, motos y botes, y trepás antes de que la marea tape todo. Hay dos modos: gana quien quede en pie, o gana el bando que deja al otro casi sin gente.
+Juego 3D de supervivencia para jugar en el navegador, solo contra rivales manejados por la computadora. Bajás en globo a una isla, juntás armas, manejás autos, motos y botes, y trepás antes de que la marea tape todo. Hay tres modos: gana quien quede en pie, gana el bando que deja al otro casi sin gente, o se juega una guerra de tres batallas seguidas.
 
 Es un juego original: isla, bandos, vehículos, personajes, interfaz, dibujos y sonidos se hicieron para este proyecto. Del género toma solo las mecánicas: juntar cosas y pelear hasta que quede uno, y la batalla grande entre dos equipos. Las armas llevan nombres de modelos reales; su dibujo, su sonido y sus valores son propios.
 
@@ -33,7 +33,7 @@ En **Opciones** (portada o pausa) se puede:
 
 ## Modos
 
-**Quede uno.** Bajás en globo donde quieras, contra 9, 19, 29 o 39 rivales. Gana quien quede en pie.
+**Todos contra todos.** Bajás en globo donde quieras, contra 9, 19, 29 o 39 rivales. Gana quien quede en pie.
 
 **Dos bandos.** Faroleros contra Estibadores, 10, 15, 20, 30 o 40 por lado en la compu y hasta 20 en el celular. Unos quieren la isla con el faro prendido; los otros, sacar la carga antes de que suba el agua.
 
