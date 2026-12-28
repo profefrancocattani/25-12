@@ -58,19 +58,24 @@ export class Batalla {
     if (!G.length) { P.ev('orden', { q, n: 0 }); return null; }
     const L = this.puestos.filter(p => !p.hundido), mira = yaw == null ? null : L.map(p => [Math.abs(angDiff(yawTo(p.x - y.x, p.z - y.z), yaw)), p]).filter(([g, p]) => g < 0.15 && D(p) < 240).sort((p, r) => p[0] - r[0])[0]?.[1]; let p = null;
     if (q === 'defender') p = L.find(p => D(p) < RADIO * 2) || mira || null; if (q === 'atacar') p = mira && mira.de !== b ? mira : L.filter(p => p.de !== b).sort((p, r) => D(p) - D(r))[0] || null;
-    this.orden = { q, i: p ? p.i : -1, x: p ? p.x : y.x, z: p ? p.z : y.z, t: P.t }; for (const a of G) if (a.mente) { a.mente.soltarRuta(); a.mente.cosa = null; a.mente.modo = 'ronda'; a.mente.tNave = Math.max(a.mente.tNave, P.t + 12); } P.ev('orden', { q, p, n: G.length }); return this.orden;
+    this.tOri = 0; const w = p ? [p.x, p.z] : (q === 'defender' && this.orilla(y)) || [y.x, y.z]; this.orden = { q, i: p ? p.i : -1, x: w[0], z: w[1], t: P.t }; for (const a of G) if (a.mente) { a.mente.soltarRuta(); a.mente.cosa = null; a.mente.modo = 'ronda'; a.mente.tNave = Math.max(a.mente.tNave, P.t + 12); } P.ev('orden', { q, p, n: G.length }); return this.orden;
   }
   // Hasta dónde se puede alejar alguien de tu grupo: [x, z, radio], o null si va suelto.
   atado(a) { const y = this.P.yo, o = this.orden; if (!a.escolta || !y || y.bando !== a.bando) return null; return o.q === 'defender' ? [o.x, o.z, 15] : o.q === 'seguir' && !y.fuera ? [y.x, y.z, 24] : null; }
   // La orden de atacar pasa sola al puesto que falta; la de defender se levanta si el lugar se inunda.
   cuidarOrden() {
-    const o = this.orden, P = this.P, b = P.yo?.bando; if (b == null) return; if (o.q === 'defender' && P.marea.nivel > P.terreno.at(o.x, o.z) + 0.3) { this.orden = { ...o, q: 'seguir', i: -1, t: P.t }; P.ev('orden', { q: 'seguir', n: this.grupo.length, solo: true }); }
+    const o = this.orden, P = this.P, b = P.yo?.bando; if (b == null) return; if (o.q === 'defender' && P.marea.nivel > P.terreno.at(o.x, o.z) + 0.3) { this.orden = { ...o, q: 'seguir', i: -1, t: P.t }; if (this.grupo.length) P.ev('orden', { q: 'seguir', n: this.grupo.length, solo: true }); }
     if (o.q === 'atacar') { const p = this.puestos[o.i]; if (!p || p.hundido || p.de === b) { const n = this.puestos.filter(q => !q.hundido && q.de !== b).sort((q, r) => hyp(q.x - o.x, q.z - o.z) - hyp(r.x - o.x, r.z - o.z))[0]; o.i = n ? n.i : -1; if (n) { o.x = n.x; o.z = n.z; } } }
   }
   // Uno de cada tres grupos cuida lo propio; el resto va por lo que falta. El tuyo hace lo que le ordenaste.
+  // Con agua honda abajo (en bote, en el muelle o a nado), el lugar seco más cercano; en tierra, null.
+  orilla(y) {
+    const P = this.P, T = P.terreno, N = P.marea.nivel; if (N - T.at(y.x, y.z) < 1) return null; if (P.t < (this.tOri || 0)) return this.ori; this.tOri = P.t + 1.5;
+    let w = this.hueco(y.x, y.z, 1.3, 60), l = 1e9; if (!w || T.at(...w) < N + 0.5) for (const c of P.seco) { const e = hyp(c[0] - y.x, c[1] - y.z); if (e < l) { l = e; w = c; } } return (this.ori = w);
+  }
   objetivo(m) {
     const a = m.a, P = this.P, b = a.bando, yo = P.yo, o = this.orden, mia = a.escolta && yo && yo.bando === b && yo !== a, g = a.id * 2.4, cerca = (x, z, r, l) => [x + Math.cos(g) * r, z + Math.sin(g) * r, l]; let suelto = false;
-    if (mia) { if (o.q === 'seguir' && !yo.fuera) return cerca(yo.x, yo.z, 3.5 + (a.id % 3) * 2, 7); if (o.q === 'defender') return cerca(o.x, o.z, 2.2 + (a.id % 3) * 1.7, 2.4); if (o.q === 'atacar') { if (o.i >= 0) return cerca(o.x, o.z, 1.6 + (a.id % 3) * 1.6, 3); suelto = true; } }
+    if (mia) { if (o.q === 'seguir' && !yo.fuera) { const w = this.orilla(yo); return w ? cerca(w[0], w[1], (a.id % 3) * 1.2, 5) : cerca(yo.x, yo.z, 3.5 + (a.id % 3) * 2, 7); } if (o.q === 'defender') return cerca(o.x, o.z, 2.2 + (a.id % 3) * 1.7, 2.4); if (o.q === 'atacar') { if (o.i >= 0) return cerca(o.x, o.z, 1.6 + (a.id % 3) * 1.6, 3); suelto = true; } }
     const L = b ? [2, 1, 0] : [0, 1, 2], secos = L.map(i => this.puestos[i]).filter(p => !p.hundido), falta = secos.filter(p => p.de !== b), e = a.grupo; let q = null; if (P.t < 200 && secos.length && !suelto) { const mios = secos.filter(p => p.de === b); q = e % 3 === 2 && mios.length ? mios[mios.length - 1] : falta[e % 2 ? falta.length - 1 : 0]; }
     if (q) return cerca(q.x, q.z, 2 + (a.id % 4) * 1.4, 3);
     let c0 = null, d = 1e9; for (const c of P.gente) { if (c.fuera || c.bando === b) continue; const l = hyp(c.x - a.x, c.z - a.z); if (l < d) { d = l; c0 = c; } } return c0 ? [c0.x + Math.cos(a.id) * 5, c0.z + Math.sin(a.id) * 5, 6] : null; // sin puestos que tomar, sale a buscar al otro bando
@@ -87,13 +92,13 @@ export class Batalla {
   }
   // Después de cada baja: ¿alcanza para terminar?
   revisar() {
-    const P = this.P, v = [this.vivos(0), this.vivos(1)]; if (P.ganador) return; for (const b of [0, 1]) { const u = this.umbral[b], mitad = this.n[b] / 2, pocos = u + Math.max(2, Math.round(this.n[b] * 0.15)); for (const [k, q] of [[mitad, 'mitad'], [pocos, 'pocos']]) if (v[b] <= k && this.aviso[b] > k) { this.aviso[b] = k; if (v[b] > u) P.ev('frente', { b, q, n: v[b] - u }); } }
+    const P = this.P, v = [this.vivos(0), this.vivos(1)]; if (P.ganador) return; for (const b of [0, 1]) { const u = this.umbral[b], mitad = this.n[b] / 2, pocos = u + Math.max(2, Math.round(this.n[b] * 0.15)); for (const [k, q] of [[mitad > pocos ? mitad : -1, 'mitad'], [pocos, 'pocos']]) if (v[b] <= k && this.aviso[b] > k) { this.aviso[b] = k; if (v[b] > u) P.ev('frente', { b, q, n: v[b] - u }); } }
     const c = [0, 1].filter(b => v[b] <= this.umbral[b]); if (!c.length) return; const pierde = c.length === 2 ? (v[0] <= v[1] ? 0 : 1) : c[0]; this.gana = 1 - pierde; const L = P.gente.filter(a => a.bando === this.gana).sort((p, q) => (p.fuera - q.fuera) || q.bajas - p.bajas); for (const a of P.gente) if (!a.fuera) { if (a.bando === this.gana) a.festeja = P.t; else a.rinde = P.t; a.usa = null; a.tRec = 0; } P.ganador = L[0]; P.ev('gana', { a: L[0], bando: this.gana });
   }
   // Te sacaron: seguís con el compañero en pie más cercano.
   relevo() {
     const P = this.P, y = P.yo; if (!y || !y.fuera || P.ganador) return null; let b = null, m = 1e9; for (const a of P.gente) { if (a.fuera || a.bando !== y.bando) continue; const d = hyp(a.x - y.x, a.z - y.z) + (a.escolta ? -30 : 0) + (a.vida < 40 ? 40 : 0) + (a.en ? 60 : 0) + (a.nada ? 60 : 0); if (d < m) { m = d; b = a; } } if (!b) return null;
-    y.yo = false; y.fueYo = true; b.antes = { bajas: b.bajas, danoHecho: b.danoHecho }; b.yo = true; b.mente = null; b.escolta = false; b.vida = Math.max(b.vida, 70); b.usa = null; b.gatillo = false; P.yo = b; this.relevos++; for (const a of P.gente.filter(a => !a.fuera && !a.yo && a.bando === b.bando && !a.escolta).sort((p, q) => hyp(p.x - b.x, p.z - b.z) - hyp(q.x - b.x, q.z - b.z)).slice(0, Math.max(0, 3 - P.gente.filter(a => a.escolta && !a.fuera && a.bando === b.bando).length))) a.escolta = true; return b;
+    y.yo = false; y.fueYo = true; b.antes = { bajas: b.bajas, danoHecho: b.danoHecho }; b.yo = true; b.mente = null; b.escolta = false; b.vida = Math.max(b.vida, 70); b.usa = null; b.gatillo = false; P.yo = b; this.relevos++; if (!this.grupo.length) this.orden = { ...this.orden, q: 'seguir', i: -1, t: P.t }; /* la orden era para quienes ya no están */ for (const a of P.gente.filter(a => !a.fuera && !a.yo && a.bando === b.bando && !a.escolta).sort((p, q) => hyp(p.x - b.x, p.z - b.z) - hyp(q.x - b.x, q.z - b.z)).slice(0, Math.max(0, 3 - P.gente.filter(a => a.escolta && !a.fuera && a.bando === b.bando).length))) a.escolta = true; return b;
   }
   sumaMia(k) { return this.P.gente.reduce((s, a) => s + (a.fueYo || a.yo ? a[k] - (a.antes?.[k] || 0) : 0), 0); }
 }

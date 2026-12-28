@@ -44,7 +44,7 @@ export class Cielo {
       float cruz(vec2 a){ float q=0.; q+=smoothstep(.0085,.0,length(a-vec2(0.,.105))); q+=smoothstep(.0095,.0,length(a-vec2(.012,-.09))); q+=smoothstep(.0085,.0,length(a-vec2(-.072,.022))); q+=smoothstep(.007,.0,length(a-vec2(.062,.044))); q+=.5*smoothstep(.006,.0,length(a-vec2(.034,-.02))); return q; }
       void main(){ vec3 v=normalize(d); float up=max(v.y,0.), s=max(dot(v,dir),0.); vec3 h=tinte(hor,v), c=mix(h,cen,pow(smoothstep(0.,.52,up),.6)); c=mix(c,cen*.62,smoothstep(.35,1.,up)*.6);
       if(est>.01&&v.y>0.){ vec2 p=v.xz/(1.+v.y); float vi=smoothstep(.02,.22,v.y)*est, b=1.-abs(dot(p,vec2(.55,.83))+.12), mi=smoothstep(.72,1.,b)*fb(p*7.+3.); c+=vec3(.42,.5,.78)*mi*mi*.55*vi; c+=vec3(.86,.92,1.)*(brilla(p*64.,.90-.16*mi)*.9+brilla(p*31.+9.,.955)*1.5)*vi; c+=vec3(.9,.95,1.)*cruz(vec2(atan(v.z,v.x)+.62,asin(v.y)-.62)*vec2(.81,1.))*2.2*vi; }
-      c+=sol*(pow(s,5.)*.13+pow(s,34.)*.26+pow(s,420.)*1.1+smoothstep(.9980,.9987,s)*3.2)*(1.-lun*.86);
+      c+=sol*(pow(s,5.)*.13+pow(s,34.)*.26+(pow(s,420.)*1.1+smoothstep(.9980,.9987,s)*3.2)*(1.-smoothstep(.86,.95,nub)))*(1.-lun*.86);
       if(lun>.01){ float bo=smoothstep(.99905,.99925,s); vec2 q=vec2(dot(v,normalize(vec3(-dir.z,0.,dir.x))),v.y-dir.y)*60.; c=mix(c,vec3(.93,.96,1.)*(1.18-.42*smoothstep(.38,.7,fb(q*.9+2.))),bo*lun); c+=vec3(.42,.52,.80)*(pow(s,160.)*.34+pow(s,18.)*.13)*lun; }
       vec3 lu=mix(h,vec3(1.),.5)+sol*(.08+pow(s,5.)*.75), so=mix(cen,h,.46)*mix(1.,.46,nub);
       if(v.y>.012){ vec2 q=v.xz/(v.y+.2)*vec2(.55,1.5)+vec2(t*.007,t*.001); float n=fb(q), m=ns(q*3.1+n*2.)*.6+ns(q*7.3-n)*.4, f=n+.2*m, um=mix(.86,.45,nub), k=smoothstep(um,um+.075,f)*smoothstep(.012,.13,v.y);

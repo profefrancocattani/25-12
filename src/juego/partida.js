@@ -12,7 +12,7 @@ const ESPERA = [62, 42, 32, 24, 18, 14, 8], CALMA = [170, 60, 45, 34, 24, 16, 10
 export const ALTO = 1.78, ALTO_AG = 1.22;
 
 export class Marea {
-  // desde: cuánto subió ya antes de empezar, de 0 a 1 (en la guerra, el agua queda donde la dejó la batalla anterior).
+  // desde: cuánto subió ya antes de empezar, de 0 a 1 (en la guerra, cada batalla arranca con el agua más alta que la anterior al empezar).
   constructor(t, cumbre, espera = ESPERA, desde = 0) {
     this.espera = espera;
     const hs = []; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const h = t.h[i * N + j]; if (h > 0.25) hs.push(h); } hs.sort((a, b) => a - b);
@@ -35,7 +35,7 @@ export class Partida {
   constructor({ seed = 1, rivales = 19, dificultad = 'marejada', caida = null, mirar = false, isla = null, bandos = null, clima = 'manana', modo = null } = {}) {
     this.seed = seed; this.R = makeRng(seed * 7919 + 13); this.isla = isla || new Isla(seed); this.t = 0; this.eventos = []; this.modo = modo || DIFICULTAD[dificultad]; this.clima = CLIMAS[clima] || CLIMAS.manana;
     this.terreno = this.isla.terreno; this.fisica = this.isla.fisica; this.rutas = this.isla.rutas; this.marea = new Marea(this.terreno, this.isla.cumbre, bandos ? CALMA : ESPERA, bandos?.desde || 0); this.batalla = null;
-    this.gente = []; this.botin = []; this.vuelo = []; this.cajones = []; this.ruidos = []; this.ids = 0; this.ganador = null; this.cupoRutas = 0; this.zonaSegura(); void this.rutas.ancho; this.garage = new Garage(this);
+    this.gente = []; this.botin = []; this.vuelo = []; this.cajones = []; this.ruidos = []; this.ids = 0; this.ganador = null; this.cupoRutas = 0; this.duelo = !!bandos; this.zonaSegura(); void this.rutas.ancho; this.garage = new Garage(this);
     this.repartir(); const R = this.R, nombres = R.shuffle([...NOMBRES]); if (bandos) { this.formar(bandos, nombres, mirar); this.total = this.gente.length; return; } const sitios = this.sitios(rivales + 1, caida);
     if (!mirar) { this.yo = this.nuevo('Vos', sitios[0], true); } for (let i = 0; i < rivales + (mirar ? 1 : 0); i++) { const b = this.nuevo(nombres[i % nombres.length], sitios[mirar ? i : i + 1], false); b.mente = new Mente(b, this); }
     this.total = this.gente.length;
@@ -49,7 +49,7 @@ export class Partida {
   // ---------- Preparación ----------
   // Dos bandos enfrentados: cada uno baja junto a su base, con equipo, y sale por los puestos.
   formar(o, nombres, mirar) {
-    const R = this.R, B = (this.batalla = new Batalla(this, o)), vet = mirar ? [] : o.vet || []; let i = 0; nombres = nombres.filter(n => !vet.includes(n)); for (const b of [B.mio, 1 - B.mio]) B.sitios(b).forEach((s, k) => { const yo = !mirar && !k && b === B.mio, v = b === B.mio && k > 0 ? vet[k - 1] : null, a = this.nuevo(yo ? 'Vos' : v || nombres[i++ % nombres.length], s, yo); a.bando = b; a.y = this.terreno.at(...s) + 17 + (k % 5) * 2.2; a.yaw = mirarA(a, B.bases[1 - b]); a.grupo = Math.floor(k / 4); a.escolta = !mirar && b === B.mio && k > 0 && k < 4; if (yo) this.yo = a; else { a.mente = new Mente(a, this); a.mente.tNave = R() * 25; } B.equipar(a, yo ? B.equipo : claseDe(k), R); if (v) { a.yelmo = true; a.vet = true; } });
+    const R = this.R, B = (this.batalla = new Batalla(this, o)), vet = mirar ? [] : o.vet || []; let i = 0; nombres = nombres.filter(n => !vet.includes(n)); for (const b of [B.mio, 1 - B.mio]) B.sitios(b).forEach((s, k) => { const yo = !mirar && !k && b === B.mio, v = b === B.mio && k > 0 ? vet[k - 1] : null, a = this.nuevo(yo ? 'Vos' : v || nombres[i++ % nombres.length], s, yo); a.bando = b; a.y = this.terreno.at(...s) + 17 + (k % 5) * 2.2; a.yaw = mirarA(a, B.bases[1 - b]); a.grupo = Math.floor(k / 4); a.escolta = !mirar && b === B.mio && k > 0 && (k < 4 || !!v); if (yo) this.yo = a; else { a.mente = new Mente(a, this); a.mente.tNave = R() * 25; } B.equipar(a, yo ? B.equipo : claseDe(k), R); if (v) { a.yelmo = true; a.vet = true; } });
   }
   sitios(n, caida) {
     const R = this.R, out = []; if (caida) out.push([caida.x, caida.z]);
@@ -78,6 +78,7 @@ export class Partida {
     const { terreno: T, rutas, isla } = this, L = this.marea.proximo + 0.8, paso = 4, K = HALF / paso, v = new Uint8Array((2 * K) ** 2), sec = new Uint8Array(v.length), c = isla.cumbre, id = (i, j) => (i + K) * 2 * K + j + K, S = [], q = [];
     const i0 = Math.round(c.x / paso), j0 = Math.round(c.z / paso); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { q.push([i0 + a, j0 + b]); v[id(i0 + a, j0 + b)] = 1; }
     while (q.length) { const [i, j] = q.pop(), x = i * paso, z = j * paso; if (T.at(x, z) > L) { sec[id(i, j)] = 1; if (rutas.libre(x, z)) S.push([x, z]); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = i + a, w = j + b; if (u < -K || w < -K || u >= K || w >= K || v[id(u, w)]) continue; v[id(u, w)] = 1; q.push([u, w]); } } }
+    if (this.duelo && this.marea.fase < 3) for (let i = -K; i < K; i++) for (let j = -K; j < K; j++) if (!sec[id(i, j)] && T.at(i * paso, j * paso) > L) { sec[id(i, j)] = 1; if (rutas.libre(i * paso, j * paso)) S.push([i * paso, j * paso]); } // en una batalla, una loma aparte sirve hasta las últimas mareas
     if (S.length < 3) for (let a = 0; a < 16; a++) { const r = 2 + (a % 4) * 2.6, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; if (rutas.libre(x, z)) S.push([x, z]); } if (!S.length) S.push([c.x, c.z]); this.seco = S;
     // ¿Este punto va a quedar unido a la cumbre? Un cerro aparte no sirve: al final hay que cruzar nadando.
     this.enSeco = (x, z) => { const i = Math.round(x / paso), j = Math.round(z / paso); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const u = i + a, w = j + b; if (u >= -K && w >= -K && u < K && w < K && sec[id(u, w)]) return true; } return false; };

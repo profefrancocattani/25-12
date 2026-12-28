@@ -71,6 +71,7 @@ html:not(.tactil) .de-dedo,.tactil .de-mouse{display:none}
 #acomodar{position:fixed;left:50%;top:calc(12px + var(--st));transform:translateX(-50%);z-index:7;width:max-content;max-width:calc(100vw - 24px);background:var(--papel);color:var(--tinta);border-radius:8px;padding:10px 14px}#acomodar p{margin:0 0 8px;font-weight:700;text-align:center}#acomodar div{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center}#acomodar [aria-label]{font-size:24px;line-height:1;width:48px}#acomodar button{padding:8px 12px;font-size:16px;color:var(--papel)}#acomodar .p{color:#2a0c00}#acomodar :focus-visible{outline-color:var(--tinta)}
 #hud.acomoda>:not(#tacto){display:none!important}#hud.acomoda #tacto button.no:not(#tToma):not(#tSube):not([data-t=freno]){display:grid}#hud.acomoda #tacto #tSube{display:none}#hud.acomoda #tacto [data-t=pausa]{display:none}#hud.acomoda #tacto button:not(#tToma):not(#tSube),#hud.acomoda #palanca{border-style:dashed;border-width:2px;pointer-events:auto;touch-action:none;background-color:rgba(14,47,54,.7)}#hud.acomoda #tacto button.g:not(#tToma){background-color:rgba(255,90,31,.9)}
 #armas button,#mini{touch-action:none}
+html:not(.tactil) #cosas{gap:6px}html:not(.tactil) #cosas span,html:not(.tactil) #armas button:not(.on){background:rgba(14,47,54,.78);border-radius:4px;padding:2px 9px;text-shadow:none}#hud.acomoda #ordenes{display:none}
 @media(max-width:760px){html:not(.tactil) #cuerpo{width:calc(100vw - 300px)}html:not(.tactil) #cosas{display:block}}
 @media(max-height:560px){html:not(.tactil) #estado{width:140px}html:not(.tactil) #regla{display:none}html:not(.tactil) #datos{padding:3px 8px 5px}html:not(.tactil) #datos dt{font-size:14px}html:not(.tactil) #datos dd{font-size:19px;white-space:nowrap}html:not(.tactil) #datos #fSubi{margin:2px -8px;padding:0 8px}
 #final.lista>div{width:min(700px,100%);grid-template-columns:1fr 1fr;gap:8px 24px;padding:16px 20px;align-items:start}#final h2{font-size:40px}#final.lista #fTit,#final.lista #fSub,#final.lista #fDat,#final.lista .bot{grid-column:1}#final.lista #fLis{grid-column:2;grid-row:1/5}}
@@ -164,7 +165,7 @@ html:not(.modo-guerra) .de-guerra,.modo-guerra .sin-guerra,.guerra-va .al-inicio
     <div class="opc de-todos" role="radiogroup" aria-label="Rivales"><span>Rivales</span><div id="oRiv"></div></div>
     <div class="opc de-bandos al-inicio" role="radiogroup" aria-label="Tu bando"><span>Tu bando</span><div id="oBan"></div></div>
     <div class="opc de-bandos" role="radiogroup" aria-label="Equipo con el que bajás"><span>Equipo</span><div id="oEqu"></div></div>
-    <div class="opc de-bandos al-inicio" role="radiogroup" aria-label="Cuántos por bando"><span>Por bando</span><div id="oPor"></div></div>
+    <div class="opc de-bandos al-inicio" role="radiogroup" aria-label="Cuántos por bando"><span>Por bando<b class="de-guerra"> al final</b></span><div id="oPor"></div></div>
     <div class="opc de-bandos sin-guerra" role="radiogroup" aria-label="Cómo se gana"><span>Se gana</span><div id="oFin"></div></div>
     <div class="opc al-inicio" role="radiogroup" aria-label="Dificultad"><span>Dificultad</span><div id="oDif"></div></div>
     <div class="opc sin-guerra"><label for="oCli">Clima</label><select id="oCli"></select></div>
@@ -6994,7 +6995,8 @@ void main() {
       const sirve = (r) => M5.fase >= 6 || (r[2] ? r[2].y : P4.terreno.at(r[0], r[1])) >= M5.proximo + 0.4, arriba = M5.fase >= 5 && a.y > h + 2.5;
       if (this.modo === "marea" && this.ruta && this.faseR === M5.fase && sirve(this.refugio)) return;
       const seco = arriba || (M5.fase >= 5 ? h > M5.cima - 2.5 && h > M5.nivel : h > M5.proximo + 0.6 && P4.enSeco(a.x, a.z));
-      if (!seco || a.nada) {
+      const cruza = a.nada && this.metaQue === "frente" && this.ruta?.llega && !M5.subiendo && M5.falta > 10;
+      if ((!seco || a.nada) && !cruza) {
         if (!this.refugio || this.faseR !== M5.fase || !sirve(this.refugio)) {
           this.refugio = this.destino();
           this.faseR = M5.fase;
@@ -7498,7 +7500,9 @@ void main() {
       let p = null;
       if (q === "defender") p = L.find((p2) => D4(p2) < RADIO2 * 2) || mira2 || null;
       if (q === "atacar") p = mira2 && mira2.de !== b ? mira2 : L.filter((p2) => p2.de !== b).sort((p2, r) => D4(p2) - D4(r))[0] || null;
-      this.orden = { q, i: p ? p.i : -1, x: p ? p.x : y.x, z: p ? p.z : y.z, t: P4.t };
+      this.tOri = 0;
+      const w = p ? [p.x, p.z] : q === "defender" && this.orilla(y) || [y.x, y.z];
+      this.orden = { q, i: p ? p.i : -1, x: w[0], z: w[1], t: P4.t };
       for (const a of G2) if (a.mente) {
         a.mente.soltarRuta();
         a.mente.cosa = null;
@@ -7520,7 +7524,7 @@ void main() {
       if (b == null) return;
       if (o.q === "defender" && P4.marea.nivel > P4.terreno.at(o.x, o.z) + 0.3) {
         this.orden = { ...o, q: "seguir", i: -1, t: P4.t };
-        P4.ev("orden", { q: "seguir", n: this.grupo.length, solo: true });
+        if (this.grupo.length) P4.ev("orden", { q: "seguir", n: this.grupo.length, solo: true });
       }
       if (o.q === "atacar") {
         const p = this.puestos[o.i];
@@ -7535,11 +7539,30 @@ void main() {
       }
     }
     // Uno de cada tres grupos cuida lo propio; el resto va por lo que falta. El tuyo hace lo que le ordenaste.
+    // Con agua honda abajo (en bote, en el muelle o a nado), el lugar seco más cercano; en tierra, null.
+    orilla(y) {
+      const P4 = this.P, T3 = P4.terreno, N4 = P4.marea.nivel;
+      if (N4 - T3.at(y.x, y.z) < 1) return null;
+      if (P4.t < (this.tOri || 0)) return this.ori;
+      this.tOri = P4.t + 1.5;
+      let w = this.hueco(y.x, y.z, 1.3, 60), l = 1e9;
+      if (!w || T3.at(...w) < N4 + 0.5) for (const c of P4.seco) {
+        const e = hyp(c[0] - y.x, c[1] - y.z);
+        if (e < l) {
+          l = e;
+          w = c;
+        }
+      }
+      return this.ori = w;
+    }
     objetivo(m2) {
       const a = m2.a, P4 = this.P, b = a.bando, yo2 = P4.yo, o = this.orden, mia = a.escolta && yo2 && yo2.bando === b && yo2 !== a, g = a.id * 2.4, cerca = (x, z, r, l) => [x + Math.cos(g) * r, z + Math.sin(g) * r, l];
       let suelto = false;
       if (mia) {
-        if (o.q === "seguir" && !yo2.fuera) return cerca(yo2.x, yo2.z, 3.5 + a.id % 3 * 2, 7);
+        if (o.q === "seguir" && !yo2.fuera) {
+          const w = this.orilla(yo2);
+          return w ? cerca(w[0], w[1], a.id % 3 * 1.2, 5) : cerca(yo2.x, yo2.z, 3.5 + a.id % 3 * 2, 7);
+        }
         if (o.q === "defender") return cerca(o.x, o.z, 2.2 + a.id % 3 * 1.7, 2.4);
         if (o.q === "atacar") {
           if (o.i >= 0) return cerca(o.x, o.z, 1.6 + a.id % 3 * 1.6, 3);
@@ -7650,7 +7673,7 @@ void main() {
       if (P4.ganador) return;
       for (const b of [0, 1]) {
         const u = this.umbral[b], mitad2 = this.n[b] / 2, pocos = u + Math.max(2, Math.round(this.n[b] * 0.15));
-        for (const [k, q] of [[mitad2, "mitad"], [pocos, "pocos"]]) if (v[b] <= k && this.aviso[b] > k) {
+        for (const [k, q] of [[mitad2 > pocos ? mitad2 : -1, "mitad"], [pocos, "pocos"]]) if (v[b] <= k && this.aviso[b] > k) {
           this.aviso[b] = k;
           if (v[b] > u) P4.ev("frente", { b, q, n: v[b] - u });
         }
@@ -7694,6 +7717,7 @@ void main() {
       b.gatillo = false;
       P4.yo = b;
       this.relevos++;
+      if (!this.grupo.length) this.orden = { ...this.orden, q: "seguir", i: -1, t: P4.t };
       for (const a of P4.gente.filter((a2) => !a2.fuera && !a2.yo && a2.bando === b.bando && !a2.escolta).sort((p, q) => hyp(p.x - b.x, p.z - b.z) - hyp(q.x - b.x, q.z - b.z)).slice(0, Math.max(0, 3 - P4.gente.filter((a2) => a2.escolta && !a2.fuera && a2.bando === b.bando).length))) a.escolta = true;
       return b;
     }
@@ -7727,7 +7751,7 @@ void main() {
   var ALTO = 1.78;
   var ALTO_AG = 1.22;
   var Marea = class {
-    // desde: cuánto subió ya antes de empezar, de 0 a 1 (en la guerra, el agua queda donde la dejó la batalla anterior).
+    // desde: cuánto subió ya antes de empezar, de 0 a 1 (en la guerra, cada batalla arranca con el agua más alta que la anterior al empezar).
     constructor(t, cumbre, espera = ESPERA, desde = 0) {
       this.espera = espera;
       const hs = [];
@@ -7807,6 +7831,7 @@ void main() {
       this.ids = 0;
       this.ganador = null;
       this.cupoRutas = 0;
+      this.duelo = !!bandos;
       this.zonaSegura();
       void this.rutas.ancho;
       this.garage = new Garage(this);
@@ -7851,7 +7876,7 @@ void main() {
         a.y = this.terreno.at(...s) + 17 + k % 5 * 2.2;
         a.yaw = mirarA(a, B3.bases[1 - b]);
         a.grupo = Math.floor(k / 4);
-        a.escolta = !mirar && b === B3.mio && k > 0 && k < 4;
+        a.escolta = !mirar && b === B3.mio && k > 0 && (k < 4 || !!v);
         if (yo2) this.yo = a;
         else {
           a.mente = new Mente(a, this);
@@ -7981,6 +8006,12 @@ void main() {
             v[id(u, w)] = 1;
             q.push([u, w]);
           }
+        }
+      }
+      if (this.duelo && this.marea.fase < 3) {
+        for (let i = -K2; i < K2; i++) for (let j = -K2; j < K2; j++) if (!sec[id(i, j)] && T3.at(i * paso3, j * paso3) > L) {
+          sec[id(i, j)] = 1;
+          if (rutas.libre(i * paso3, j * paso3)) S3.push([i * paso3, j * paso3]);
         }
       }
       if (S3.length < 3) for (let a = 0; a < 16; a++) {
@@ -9381,9 +9412,11 @@ void main() {
       for (const m2 of this.gira) m2.rotation.z = t * m2.vel;
       if (this.hazM) {
         this.hazM.rotation.y = t * 0.55;
+        if (cielo2) this.kHaz.value = 0.2 * (1 - 0.8 * cielo2.v.vel);
       }
       this.luces.material.opacity = 0.35 + 0.65 * (Math.sin(t * 2.6) > 0.2 ? 1 : 0);
       for (const m2 of this.cortes) m2.visible = hyp(m2.boundingSphere.center.x - cam2.x, m2.boundingSphere.center.z - cam2.z) * k + (m2.fijo ? hc * 2 : 0) < m2.lejos + (m2.fijo ? 0 : mas);
+      if (this.u.nie.value) for (const m2 of this.flores) m2.visible = false;
     }
     // Prende o apaga la nieve. La primera vez arma un mapa con la altura de lo techado, para que adentro de las casas el piso quede limpio.
     nevar(k) {
@@ -9443,6 +9476,7 @@ void main() {
       M5.forEach((m2) => m2.dispose());
       this.tx.dispose();
       this.txC.dispose();
+      this.u.tec.value?.dispose();
     }
   };
   var _p;
@@ -9506,7 +9540,7 @@ void main() {
       float cruz(vec2 a){ float q=0.; q+=smoothstep(.0085,.0,length(a-vec2(0.,.105))); q+=smoothstep(.0095,.0,length(a-vec2(.012,-.09))); q+=smoothstep(.0085,.0,length(a-vec2(-.072,.022))); q+=smoothstep(.007,.0,length(a-vec2(.062,.044))); q+=.5*smoothstep(.006,.0,length(a-vec2(.034,-.02))); return q; }
       void main(){ vec3 v=normalize(d); float up=max(v.y,0.), s=max(dot(v,dir),0.); vec3 h=tinte(hor,v), c=mix(h,cen,pow(smoothstep(0.,.52,up),.6)); c=mix(c,cen*.62,smoothstep(.35,1.,up)*.6);
       if(est>.01&&v.y>0.){ vec2 p=v.xz/(1.+v.y); float vi=smoothstep(.02,.22,v.y)*est, b=1.-abs(dot(p,vec2(.55,.83))+.12), mi=smoothstep(.72,1.,b)*fb(p*7.+3.); c+=vec3(.42,.5,.78)*mi*mi*.55*vi; c+=vec3(.86,.92,1.)*(brilla(p*64.,.90-.16*mi)*.9+brilla(p*31.+9.,.955)*1.5)*vi; c+=vec3(.9,.95,1.)*cruz(vec2(atan(v.z,v.x)+.62,asin(v.y)-.62)*vec2(.81,1.))*2.2*vi; }
-      c+=sol*(pow(s,5.)*.13+pow(s,34.)*.26+pow(s,420.)*1.1+smoothstep(.9980,.9987,s)*3.2)*(1.-lun*.86);
+      c+=sol*(pow(s,5.)*.13+pow(s,34.)*.26+(pow(s,420.)*1.1+smoothstep(.9980,.9987,s)*3.2)*(1.-smoothstep(.86,.95,nub)))*(1.-lun*.86);
       if(lun>.01){ float bo=smoothstep(.99905,.99925,s); vec2 q=vec2(dot(v,normalize(vec3(-dir.z,0.,dir.x))),v.y-dir.y)*60.; c=mix(c,vec3(.93,.96,1.)*(1.18-.42*smoothstep(.38,.7,fb(q*.9+2.))),bo*lun); c+=vec3(.42,.52,.80)*(pow(s,160.)*.34+pow(s,18.)*.13)*lun; }
       vec3 lu=mix(h,vec3(1.),.5)+sol*(.08+pow(s,5.)*.75), so=mix(cen,h,.46)*mix(1.,.46,nub);
       if(v.y>.012){ vec2 q=v.xz/(v.y+.2)*vec2(.55,1.5)+vec2(t*.007,t*.001); float n=fb(q), m=ns(q*3.1+n*2.)*.6+ns(q*7.3-n)*.4, f=n+.2*m, um=mix(.86,.45,nub), k=smoothstep(um,um+.075,f)*smoothstep(.012,.13,v.y);
@@ -9976,7 +10010,7 @@ void main() {
       this.lluvia = ll;
       this.un.k.value = V4.cae * (1 - this.techo);
       this.cop.visible = this.un.k.value > 0.02;
-      if (this.cop.visible) this.un.col.value.copy(cielo2.hemi.color).lerp(BLANCO2, 0.55).multiplyScalar(lerp(0.98, 0.72, V4.noc));
+      if (this.cop.visible) this.un.col.value.copy(cielo2.hemi.color).lerp(BLANCO2, 0.55).multiplyScalar(lerp(0.98, 0.72, V4.noc)).convertLinearToSRGB();
       this.ul.t.value = t % 3600;
       this.ul.ojo.value.copy(c);
       this.ul.k.value = ll * (1 - this.techo);
@@ -13952,13 +13986,13 @@ void main() {
     destino(g, X2, Z2, B3, r) {
       const o = B3.orden;
       if (!B3.P.yo || o.q === "seguir" || o.q === "atacar" && o.i < 0 || !B3.grupo.length) return;
-      g.lineWidth = r * 0.42;
-      g.strokeStyle = "#ff5a1f";
-      g.setLineDash([r * 0.7, r * 0.45]);
-      g.beginPath();
-      g.arc(X2(o.x), Z2(o.z), r * 2.15, 0, 7);
-      g.stroke();
-      g.setLineDash([]);
+      for (const [c, w] of [["#0e2f36", 0.75], ["#fff6e6", 0.38]]) {
+        g.lineWidth = r * w;
+        g.strokeStyle = c;
+        g.beginPath();
+        g.arc(X2(o.x), Z2(o.z), r * 2.15, 0, 7);
+        g.stroke();
+      }
     }
     regla(nivel, prox, alt, cima) {
       const cv = $("regla"), g = cv.getContext("2d"), W4 = cv.width, H2 = cv.height, max = Math.ceil((cima + 5) / 5) * 5, Y2 = (h) => H2 - 14 - clamp(h / max, 0, 1.02) * (H2 - 34);
@@ -14410,7 +14444,7 @@ void main() {
       }
       {
         const B3 = P4.batalla, o = B3.orden, si = !!P4.yo && o.q !== "seguir" && !(o.q === "atacar" && o.i < 0) && !P4.ganador && B3.grupo.length > 0;
-        this.seña.visible = si;
+        this.seña.visible = si && (o.i >= 0 || Math.hypot(o.x - cam2.position.x, o.z - cam2.position.z) > 9);
         if (si) {
           const y = Math.max(P4.terreno.at(o.x, o.z), P4.marea.nivel), d = Math.hypot(o.x - cam2.position.x, o.z - cam2.position.z), k = Math.max(0.8, d * 0.03) * Math.tan(cam2.fov * Math.PI / 360) / 0.7265;
           this.seña.position.set(o.x, y + (o.i >= 0 ? 9.6 + d * 0.035 : 2.2) + Math.sin(t * 4) * 0.18 * k, o.z);
@@ -15354,7 +15388,7 @@ void main() {
   // src/juego/guerra.js
   var BATALLAS = [
     { nombre: "El desembarco", lema: "Los dos bandos llegan al mismo tiempo y pelean por el primer cruce.", parte: 0.5, desde: 0, vale: 1, todos: false, climas: ["manana", "niebla", "tarde"] },
-    { nombre: "La noche de los faroles", lema: "El agua subió y no vuelve a bajar. Se pelea a oscuras por el camino a la cumbre.", parte: 0.75, desde: 0.5, vale: 1, todos: false, climas: ["noche"] },
+    { nombre: "La noche de los faroles", lema: "Arranca con el agua más alta que el desembarco. Se pelea a oscuras por el camino a la cumbre.", parte: 0.75, desde: 0.5, vale: 1, todos: false, climas: ["noche"] },
     { nombre: "La última marea", lema: "Queda poca isla. Vale doble y termina cuando cae un bando entero.", parte: 1, desde: 1, vale: 2, todos: true, climas: ["tormenta", "nieve"] }
   ];
   var BASE = { calma: 0.2, marejada: 0.5, temporal: 0.8 };
@@ -15363,20 +15397,20 @@ void main() {
     return { v: 1, semilla: semilla3, bando, max, nivel: 0, fuerza: BASE[dificultad] ?? 0.5, antes: null, dif: 0, medio: -1, vet: [], climas: BATALLAS.map((b, i) => b.climas[(semilla3 + i) % b.climas.length]), medios: [], res: [] };
   }
   function valida(g) {
-    return !!g && g.v === 1 && Number.isInteger(g.semilla) && !!BANDOS[g.bando] && g.nivel >= 0 && g.nivel <= 3 && Array.isArray(g.res) && g.res.length === g.nivel && g.res.every((r) => Array.isArray(r.vivos) && (r.gana === 0 || r.gana === 1)) && Number.isFinite(g.fuerza) && Number.isFinite(g.dif) && g.max >= 8 && g.max <= 20 && Array.isArray(g.vet) && Array.isArray(g.climas) && g.climas.length === 3 && g.climas.every((c) => CLIMAS[c]) && Array.isArray(g.medios) && g.medios.length === g.nivel ? g : null;
+    return !!g && g.v === 1 && Number.isInteger(g.semilla) && !!BANDOS[g.bando] && g.nivel >= 0 && g.nivel <= 3 && Array.isArray(g.res) && g.res.length === g.nivel && g.res.every((r) => r && Array.isArray(r.vivos) && r.vivos.length === 2 && r.vivos.every(Number.isFinite) && (r.gana === 0 || r.gana === 1)) && Number.isFinite(g.fuerza) && Number.isFinite(g.dif) && g.max >= 8 && g.max <= 20 && Array.isArray(g.vet) && Array.isArray(g.climas) && g.climas.length === 3 && g.climas.every((c) => CLIMAS[c]) && Array.isArray(g.medios) && g.medios.length === g.nivel ? g : null;
   }
   function plan(g) {
     const i = Math.min(g.nivel, 2), B3 = BATALLAS[i], n = Math.max(5, Math.round(g.max * B3.parte)), m2 = g.bando, N4 = [0, 0], a = Math.abs(g.dif), mas = Math.ceil(a / 2), menos = a - mas;
     N4[g.dif > 0 ? 1 - m2 : m2] = n + mas;
     N4[g.dif > 0 ? m2 : 1 - m2] = n - menos;
     const pega = [1, 1];
-    pega[1 - m2] = 0.97 + 0.2 * g.fuerza;
+    pega[1 - m2] = 0.9 + 0.2 * g.fuerza;
     return { i, ...B3, n: N4, clima: g.climas[i], medio: g.medio, vet: g.vet, pega, frente: { n: i, veta: g.medios }, modo: { nombre: "La guerra", punteria: tri(g.fuerza, 0.07, 0.038, 0.021), reaccion: tri(g.fuerza, 0.95, 0.5, 0.27), dano: tri(g.fuerza, 0.42, 0.72, 1) } };
   }
   function anotar(g, r) {
     const m2 = g.bando, gane = r.gana === m2, margen = r.vivos[m2] / r.n[m2] - r.vivos[1 - m2] / r.n[1 - m2], tuyo = clamp((r.bajas - 2) / 6, -0.3, 0.5) - Math.min(0.4, r.relevos * 0.12);
     const s = (gane ? 0.5 : -0.5) + margen * 0.6 + tuyo * 0.5, q = Math.max(5, Math.round(g.max * BATALLAS[Math.min(2, g.nivel + 1)].parte)), tope = Math.max(1, Math.round(q * 0.15));
-    return { ...g, res: [...g.res, { gana: r.gana, vivos: [...r.vivos], bajas: r.bajas, relevos: r.relevos, t: Math.round(r.t) }], medios: [...g.medios, r.medio], nivel: g.nivel + 1, antes: g.fuerza, fuerza: clamp(g.fuerza + s * (s > 0 ? 0.15 : 0.2), 0.05, 1), dif: clamp(Math.round(s * q * 0.07), -tope, tope), medio: r.gana, vet: gane || r.vivos[m2] ? (r.vet || []).slice(0, 5) : [] };
+    return { ...g, res: [...g.res, { gana: r.gana, vivos: [...r.vivos], bajas: r.bajas, relevos: r.relevos, t: Math.round(r.t) }], medios: [...g.medios, r.medio], nivel: g.nivel + 1, antes: g.fuerza, fuerza: clamp(g.fuerza + s * (s > 0 ? 0.15 : 0.2), 0.05, 1), dif: clamp(gane ? Math.round(s * q * 0.07) : Math.min(-1, Math.round(s * q * 0.07)), -tope, tope), medio: r.gana, vet: gane || r.vivos[m2] ? (r.vet || []).slice(0, 5) : [] };
   }
   function puntos(g) {
     const p = [0, 0];
@@ -15576,8 +15610,9 @@ void main() {
   var enGuerra = null;
   var nivP = 0;
   var porDecir = [];
+  var logros = [];
   if (guerra?.nivel > 2) guerra = null;
-  var cua = new Cuaderno(lee("cuaderno", null));
+  var cua = new Cuaderno({ ...lee("cuaderno", {}), ganadas: lee("record", {})?.g, batallas: lee("recordB", {})?.g });
   var va = () => op.juego === "guerra" && guerra?.nivel > 0;
   var sobre = null;
   var tSobre = 0;
@@ -15642,9 +15677,12 @@ void main() {
     son.silencio();
     botin = gente = efec = naves = frente = marcas = null;
     relevoEn = 0;
+    dibujar.k = null;
     P3 = yo = null;
   }
   function empezar(mirar) {
+    $("cuaderno").hidden = true;
+    $("portada").inert = false;
     son.arrancar();
     limpiar();
     enGuerra = null;
@@ -15658,6 +15696,7 @@ void main() {
     P3 = new Partida({ seed: semilla2, clima, modo: G2?.modo || null, isla, rivales: op.rivales, dificultad: op.dificultad, caida: caida || lugarAlAzar(), mirar, bandos: G2 ? { n: G2.n, mio: guerra.bando, equipo: op.equipo, todos: G2.todos, desde: G2.desde, medio: G2.medio, vet: G2.vet, pega: G2.pega, frente: G2.frente } : op.juego !== "todos" ? { n: op.por, mio: op.bando, equipo: op.equipo, todos: op.todosF } : null });
     yo = P3.yo || null;
     porDecir = [];
+    logros = [];
     if (yo) {
       cua.empieza(clima);
       novedades();
@@ -15706,6 +15745,7 @@ void main() {
   function novedades() {
     if (cua.nuevos.length) {
       porDecir.push(...cua.nuevos);
+      logros.push(...cua.nuevos);
       cua.nuevos = [];
     }
     guarda("cuaderno", cua.d);
@@ -15836,6 +15876,7 @@ void main() {
   function verCuaderno(si) {
     if (modo !== "portada") return;
     $("cuaderno").hidden = !si;
+    $("portada").inert = si;
     if (!si) {
       $("aCua").focus({ preventScroll: true });
       return;
@@ -15959,6 +16000,7 @@ void main() {
   $("aCua").onclick = () => verCuaderno(true);
   $("cX").onclick = () => verCuaderno(false);
   $("gBorra").onclick = (e) => {
+    if (e.detail > 1) return;
     if (e.target.textContent !== "Sí, borrar esta") {
       e.target.textContent = "Sí, borrar esta";
       return;
@@ -16048,7 +16090,7 @@ void main() {
         tab.destino(g2, X3, Z3, P3.batalla, 17);
       }
     } });
-    $("mapaB").textContent = P3.batalla ? " Rombos: los puestos, del color de quien los tiene. Cuadrados grandes: las bases. Aro naranja: a dónde mandaste a tu grupo." : "";
+    $("mapaB").textContent = P3.batalla ? " Rombos: los puestos, del color de quien los tiene. Cuadrados grandes: las bases. Aro blanco: a dónde mandaste a tu grupo." : "";
     for (const c of P3.cajones) if (!c.abierto) {
       g.fillStyle = "#ff5a1f";
       g.strokeStyle = "#fff6e6";
@@ -16752,6 +16794,7 @@ void main() {
           break;
         }
         case "orden": {
+          const corto = TACTIL && e.p ? e.p.i + 1 : 0;
           if (e.solo) {
             tab.cartel("Se inunda ese lugar", "Tu grupo vuelve con vos.", 2);
             break;
@@ -16764,7 +16807,7 @@ void main() {
           son.hacer("boton", null, true);
           vibra(14);
           const q = e.n === 1, p = e.p;
-          tab.toma = { t: 2, h: e.q === "seguir" ? q ? "Te sigue uno" : `Te siguen ${e.n}` : e.q === "defender" ? `${q ? "Defiende uno" : `Defienden ${e.n}`}: ${p ? p.nombre : "este lugar"}` : `${q ? "Ataca uno" : `Atacan ${e.n}`}: ${p ? p.nombre : "a quien quede"}` };
+          tab.toma = { t: 2, h: corto ? e.q === "defender" ? `Cuidan el ${corto}` : `Van al puesto ${corto}` : e.q === "seguir" ? q ? "Te sigue uno" : `Te siguen ${e.n}` : e.q === "defender" ? `${q ? "Defiende uno" : `Defienden ${e.n}`}: ${p ? p.nombre : "este lugar"}` : `${q ? "Ataca uno" : `Atacan ${e.n}`}: ${p ? p.nombre : "a quien quede"}` };
           break;
         }
         case "cumple":
@@ -16789,7 +16832,7 @@ void main() {
               r.j++;
               if (g) r.g++;
               guarda("recordB", r);
-              cua.termina(g, true, P3.batalla.relevos);
+              cua.termina(g, true, P3.batalla.relevos + (yo.fuera ? 1 : 0));
               if (enGuerra) cierraBatalla(e.bando);
               novedades();
             }
@@ -16925,7 +16968,7 @@ void main() {
           if (mio) {
             mira.pitch = -0.08;
             requestAnimationFrame(acomodo);
-            if (P3.batalla) tab.cartel("Al puesto del medio", `${P3.batalla.puestos[1].nombre}. Tres compañeros van con vos.`, 3.2);
+            if (P3.batalla) tab.cartel("Al puesto del medio", `${P3.batalla.puestos[1].nombre}. ${["", "Un compañero va", "Dos compañeros van", "Tres compañeros van", "Cuatro compañeros van", "Cinco compañeros van"][Math.min(5, P3.batalla.grupo.length)]} con vos.`, 3.2);
             else tab.cartel("Buscá un arma", "Entrá en las casas: hay cosas adentro.", 2.8);
           }
           break;
@@ -17050,7 +17093,7 @@ void main() {
   }
   function mostrarFinal() {
     {
-      const n = [...new Set(porDecir)].map((q) => q.nombre);
+      const n = [...new Set(logros)].map((q) => q.nombre);
       $("fDes").hidden = !n.length;
       $("fDes").textContent = (n.length === 1 ? "Desafío cumplido: " : "Desafíos cumplidos: ") + n.join(", ") + ".";
       porDecir = [];
@@ -17309,7 +17352,7 @@ void main() {
       }
       son.oido = { x: cam.position.x, y: cam.position.y, z: cam.position.z, yaw: cam.rotation.y };
       if ((cuadros & 31) === 0) son.ambiente(Math.max(0, f.y - niv), cielo.v.tor, rincon(f));
-      if (P3 && cielo.clima === "tormenta" && cielo.lluvia > 0.6 && (dibujar.tr = (dibujar.tr ?? 9) - 32 / 60) < 0) {
+      if (P3 && cielo.clima === "tormenta" && cielo.lluvia > 0.6 && activo() && (dibujar.tr = (dibujar.tr ?? 9) - dt) < 0) {
         dibujar.tr = 13 + Math.random() * 16;
         truena();
       }
@@ -17338,6 +17381,7 @@ void main() {
     if (isla && modo === "portada") carta();
   });
   requestAnimationFrame(() => setTimeout(() => {
+    if (va()) semilla2 = guerra.semilla;
     crearIsla();
     calidad();
     record();

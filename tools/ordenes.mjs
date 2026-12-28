@@ -14,4 +14,10 @@ for (let s = 1; s <= N; s++) {
   B.ordenar('defender'); P.marea.niveles.fill(P.terreno.at(B.orden.x, B.orden.z) + 1); P.marea.nivel = P.terreno.at(B.orden.x, B.orden.z) + 1; const E2 = corre(P, 1); ok(`${T} si se inunda, vuelven con vos`, B.orden.q === 'seguir' && E2.some(e => e.t === 'orden' && e.solo));
   for (const a of P.gente) if (a !== y && a.bando === y.bando) P.sacar(a, null, 'frio'); P.eventos.length = 0; ok(`${T} sin compañeros, avisa`, B.ordenar('seguir') === null && (P.ganador || P.eventos.some(e => e.t === 'orden' && !e.n)));
 }
+// En el muelle: defender vale desde el primer minuto, y si salís al agua el grupo espera en la costa.
+for (const s of [77, 1055]) {
+  const P = new Partida({ seed: s, bandos: { n: 15, mio: 0 } }), B = P.batalla, y = P.yo, T = P.terreno; for (const a of P.gente) if (a.bando !== y.bando) a.mente.pensar = () => ({ x: 0, z: 0 }); corre(P, 6);
+  const l = P.isla.lugares.find(l => l.id === 'puerto'); let w = null; for (let r = 0; r < 90 && !w; r += 2) for (let k = 0; k < 24 && !w; k++) { const x = l.x + Math.cos(k / 24 * 6.28) * r, z = l.z + Math.sin(k / 24 * 6.28) * r; if (T.at(x, z) < P.marea.nivel - 1.4 && B.hueco(x, z, 1.3, 26)) w = [x, z]; } ok(`isla ${s}: hay agua honda junto al puerto`, !!w); if (!w) continue; const c = B.hueco(...w, 1.3, 26);
+  B.grupo.forEach((a, i) => { a.x = c[0] + i * 0.7; a.z = c[1]; a.y = T.at(a.x, a.z); }); const clava = () => { y.x = w[0]; y.z = w[1]; y.y = Math.max(P.marea.nivel, T.at(...w)) + 0.3; y.vy = 0; }; clava(); B.ordenar('defender'); corre(P, 6, clava); ok(`isla ${s}: defender junto al agua no se cancela`, B.orden.q === 'defender'); B.ordenar('seguir'); let lejos = 0, nada = 0; corre(P, 40, () => { clava(); for (const a of B.grupo) { lejos = Math.max(lejos, hyp(a.x - w[0], a.z - w[1])); if (a.nada) nada++; } }); ok(`isla ${s}: esperan en la costa`, lejos < 75, `${lejos.toFixed(0)} m, ${nada} pasos nadando`);
+}
 console.log(mal ? `${mal} fallas` : 'todo bien'); process.exit(mal ? 1 : 0);
