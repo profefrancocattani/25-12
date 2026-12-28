@@ -66,7 +66,7 @@ const pesoTronco = (x, y) => (y < 1.13 ? mezcla2(B.cadera, B.torso, y, 0.96, 1.1
 const pesoCuello = (x, y) => mezcla2(B.pecho, B.cabeza, y, 1.47, 1.53);
 const pesoPierna = s => (x, y) => { const m = s < 0 ? B.musloI : B.musloD; return y > 0.8 ? mezcla2(m, B.cadera, y, 0.82, 0.98) : y > 0.4 ? mezcla2(m + 1, m, y, 0.43, 0.55) : mezcla2(m + 2, m + 1, y, 0.07, 0.14); };
 const pesoBrazo = s => (x, y) => { const m = s < 0 ? B.brazoI : B.brazoD; return y > 1.25 ? (Math.abs(x) < 0.17 ? [m, 0.55, B.pecho, 0.45] : [m, 1]) : y > 0.95 ? mezcla2(m + 1, m, y, 1.06, 1.17) : mezcla2(m + 2, m + 1, y, 0.83, 0.88); };
-const pesoFalda = largo => (x, y, z) => { const t = smooth(1.0, Math.max(largo, 0.8), y), l = clamp(x / 0.07, -1, 1), at = smooth(0.0, 0.15, z), k = t * lerp(0.86, 0.34, at); return [B.cadera, 1 - k - 0.42 * t * at, B.musloI, k * (0.5 - l / 2), B.musloD, k * (0.5 + l / 2), B.faldon, 0.42 * t * at]; };
+const pesoFalda = largo => (x, y, z) => { const t = smooth(1.0, Math.max(largo, 0.8), y), l = clamp(x / 0.07, -1, 1), at = smooth(0.0, 0.15, z), k = t * lerp(0.86, 0.2, at); return [B.cadera, 1 - k - 0.56 * t * at, B.musloI, k * (0.5 - l / 2), B.musloD, k * (0.5 + l / 2), B.faldon, 0.56 * t * at]; };
 const fijo = h => () => [h, 1];
 
 // ---------- Cada personaje sale de su número: colores, prendas, sombrero, pelo y mochila ----------

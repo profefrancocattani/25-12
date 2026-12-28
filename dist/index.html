@@ -10440,8 +10440,8 @@ void main() {
     return y > 1.25 ? Math.abs(x) < 0.17 ? [m2, 0.55, B.pecho, 0.45] : [m2, 1] : y > 0.95 ? mezcla2(m2 + 1, m2, y, 1.06, 1.17) : mezcla2(m2 + 2, m2 + 1, y, 0.83, 0.88);
   };
   var pesoFalda = (largo) => (x, y, z) => {
-    const t = smooth(1, Math.max(largo, 0.8), y), l = clamp(x / 0.07, -1, 1), at = smooth(0, 0.15, z), k = t * lerp(0.86, 0.34, at);
-    return [B.cadera, 1 - k - 0.42 * t * at, B.musloI, k * (0.5 - l / 2), B.musloD, k * (0.5 + l / 2), B.faldon, 0.42 * t * at];
+    const t = smooth(1, Math.max(largo, 0.8), y), l = clamp(x / 0.07, -1, 1), at = smooth(0, 0.15, z), k = t * lerp(0.86, 0.2, at);
+    return [B.cadera, 1 - k - 0.56 * t * at, B.musloI, k * (0.5 - l / 2), B.musloD, k * (0.5 + l / 2), B.faldon, 0.56 * t * at];
   };
   var fijo = (h) => () => [h, 1];
   var PILOTO = [15906354, 13580843, 3116938, 5210024, 8034904, 11886714, 14711610, 7035797, 14275264, 4020844];
@@ -10974,6 +10974,7 @@ void main() {
       this.deb = 0;
       this.pie = [-1, 1].map((s) => ({ s, x: 0, y: 0, z: 0, g: 0, ap: false, u: 1, rx: 0, rz: 0, b: 0, q: 0, h: 0 }));
       this.nuevo = true;
+      this.mus = [0, 0];
       this.cad = 0;
       this.re = { x: 0, v: 0 };
       this.he = { x: 0, z: 0, vx: 0, vz: 0 };
@@ -11136,10 +11137,10 @@ void main() {
       this.marcha = !atrasa;
       if (atrasa) th -= Math.sign(th) * Math.PI;
       const mueve = v > 0.4 && sg, pasos = this.pie;
-      let hy = clamp(th, -1, 1) * 0.88;
+      let hy = clamp(th, -1.2, lerp(1.2, 0.85, ap));
       if (!mueve && sg) hy = clamp((angDiff(pasos[0].g, a.yaw) + angDiff(pasos[1].g, a.yaw)) / 2, -0.7, 0.7) * 0.75 - ap * (g.cl === 1 ? 0.28 : 0);
       if (dt) this.cad = suave(this.cad, hy, 11, dt);
-      const L = largoPaso(v) * (1 - ag * 0.22), dur = clamp(0.8 / (2 * L), 0.17, 0.6);
+      const lado = Math.abs(Math.sin(th - hy)), st = lerp(lerp(0.78, 0.68, kr), 0.74, cor) * (1 - 0.25 * lado) * (atrasa ? 0.82 : 1) - ag * 0.07, L = largoPaso(v) * (1 - ag * 0.28), dur = clamp(st / (2 * L), 0.17, 0.6);
       if (mueve && dt) {
         if (!this.anda) {
           const r = [0, 1].map((i) => (pasos[i].x - a.x) * a.vx + (pasos[i].z - a.z) * a.vz);
@@ -11150,9 +11151,9 @@ void main() {
         this.deb -= q;
         this.ph = (this.ph + v * dt / (2 * L) + q) % 1;
       } else if (!mueve) this.anda = false;
-      this.pies(dt, a, v, c, s, mueve, sg, dur, th, ap, ag, kr, cor, g);
+      this.pies(dt, a, v, c, s, mueve, sg, dur, st, atrasa, ap, ag, kr, cor, g);
       const ph = this.ph * P2, mk = mueve ? Math.min(1, this.vel / 2) : 0, bob = mk * lerp(-0.02 * Math.cos(2 * ph), -0.04 * Math.cos(2 * (ph - dur * Math.PI)), kr), res = Math.sin(t * lerp(1.5, 4.2, this.can) + id) * lerp(6e-3, 0.016, this.can);
-      let alto = lerp(lerp(0.9, 0.85, Math.max(kr, ap * 0.5)), 0.815, cor) - ag * 0.42 - mk * (1 - kr) * 8e-3;
+      let alto = lerp(lerp(0.9, 0.872, Math.max(kr, ap * 0.5)), 0.845, cor) - ag * lerp(0.4, 0.35, mk) - mk * (1 - kr) * 8e-3;
       const yb = Math.min(0, pasos[0].ap ? pasos[0].y - this.yv : 0, pasos[1].ap ? pasos[1].y - this.yv : 0);
       if (dt) this.pel = suave(this.pel, sg ? Math.max(yb, -0.3) * 0.85 : 0, 12, dt);
       alto = lerp(alto + bob + this.pel, 0.9, air) + this.re.x * (1 - air * 0.5) + res * 0.4 - arco(1 - this.rec) * 0.13 * (this.rec > 0 ? 1 : 0) * (1 - kr);
@@ -11176,7 +11177,7 @@ void main() {
       giro(Qn, pit * 0.75 + mir * Math.sin(t * 0.47 + id) * 0.07 - cor * 0.02 + e.z * -0.5 - (this.rec > 0 ? arco(1 - this.rec) * 0.4 : 0), ch * 0.55 * mir + (larga ? ap * -0.04 : 0), (larga ? -0.13 * ap : 0) - e.x * 0.6 - this.rol * 0.3);
       this.armar(dt, t, g, d, { ap, cor, ag, kr, mk, ph, zan, ti, pit, rel: 0, aire: air });
       this.montar();
-      this.piernas(ag, 0.25 + ag * 0.55);
+      this.piernas(lerp(0.12, 0.02, mk) + ag * 0.1);
       this.colgajos(dt, t, v, fw, rt, ph, mk);
     }
     // ---------- Pies: cada uno queda clavado en el mundo hasta que le toca avanzar ----------
@@ -11184,12 +11185,12 @@ void main() {
       const y = this.lejos ? this.yv : this.P.fisica.apoyo(x, z, this.a.y + 0.12, 0.07);
       return Math.abs(y - this.a.y) > 0.42 + Math.hypot(x - this.a.x, z - this.a.z) * 0.6 ? this.a.y : y;
     }
-    pies(dt, a, v, c, s, mueve, sg, dur, th, ap, ag, kr, cor, g) {
+    pies(dt, a, v, c, s, mueve, sg, dur, st, atrasa, ap, ag, kr, cor, g) {
       const F = this.pie, corr = this.reset || F.some((p) => Math.hypot(p.x - a.x, p.z - a.z) > 1.7), larga = g.cl === 1 || g.cl === 2;
       this.reset = false;
       for (let i = 0; i < 2; i++) {
-        const p = F[i], k = p.s, giroP = a.yaw + (mueve ? this.cad : 0) - k * lerp(0.2, 0.06, kr), an = lerp(0.105, 0.05, kr) + ag * 0.06 + ap * 0.03;
-        const ad2 = (k < 0 ? 1 : -1) * (0.05 + ap * (larga ? 0.12 : 0.04) + ag * 0.15), lx = k * an, qx = a.x + lx * c - ad2 * s, qz = a.z - lx * s - ad2 * c;
+        const p = F[i], k = p.s, giroP = a.yaw + (mueve ? this.cad : 0) - k * (mueve ? lerp(0.09, 0.03, kr) : 0.15), an = mueve ? lerp(0.075, 0.05, kr) + ag * 0.03 + ap * 0.01 : 0.1 + ag * 0.02 + ap * 0.03;
+        const ad2 = (k < 0 ? 1 : -1) * (0.05 + ap * (larga ? 0.12 : 0.04) * (1 - ag) + ag * (k < 0 ? 0.27 : 0.45)), lx = k * an, ox = mueve ? lx * Math.cos(a.yaw + this.cad) : lx * c, oz = mueve ? -lx * Math.sin(a.yaw + this.cad) : -lx * s, qx = a.x + ox - ad2 * s, qz = a.z + oz - ad2 * c;
         if (corr) {
           p.x = qx;
           p.z = qz;
@@ -11238,16 +11239,19 @@ void main() {
           if (q < dur) {
             if (!p.ap) this.planta(p, a);
             p.q = q / dur;
-            const tac = smooth(0.12, 0, p.q) * (1 - kr) * 0.32, des = smooth(0.5, 1, p.q);
-            p.h = des * lerp(0.7, 0.95, kr) - tac;
+            if (atrasa) p.h = smooth(0.4, 0, p.q) * 0.55 - smooth(0.7, 1, p.q) * 0.2;
+            else {
+              const tac = smooth(0.12, 0, p.q) * (1 - kr) * 0.32, des = smooth(0.5, 1, p.q);
+              p.h = des * lerp(0.7, 0.95, kr) - tac;
+            }
           } else {
             if (p.ap) this.suelta(p, a, 0);
-            const u = p.u = Math.max(p.u, Math.min(1, (q - dur) / (1 - dur))), ade = 0.3 + 0.03 * cor, tx = ux * ade + lx * c, tz = uz * ade - lx * s, e = smooth(0, 1, u) * 0.55 + u * 0.45, rx = lerp(p.rx, tx, e), rz = lerp(p.rz, tz, e);
+            const u = p.u = Math.max(p.u, Math.min(1, (q - dur) / (1 - dur))), ade = st * (atrasa ? 0.52 : 0.38), tx = ux * ade + ox, tz = uz * ade + oz, e = smooth(0, 1, u) * 0.55 + u * 0.45, rx = lerp(p.rx, tx, e), rz = lerp(p.rz, tz, e);
             p.x = a.x + rx;
             p.z = a.z + rz;
             p.b = suave(p.b, this.suelo(p.x, p.z) - this.yv, 22, dt);
             p.y = this.yv + p.b + Math.sin(Math.PI * Math.pow(u, 0.72)) * lerp(0.09, 0.3 + cor * 0.14, kr) * (1 - ag * 0.4);
-            p.h = lerp(0.8, -0.2, smooth(0.12, 0.96, u)) + kr * 0.75 * arco(u) * (1 - u);
+            p.h = atrasa ? lerp(-0.2, 0.55, smooth(0.1, 0.9, u)) : lerp(0.8, -0.2, smooth(0.12, 0.96, u)) + kr * 0.75 * arco(u) * (1 - u);
             p.g = p.g + angDiff(giroP, p.g) * (1 - Math.exp(-16 * dt));
           }
         } else if (!p.ap) {
@@ -11257,11 +11261,11 @@ void main() {
           p.z = lerp(a.z + p.rz, qz, e);
           p.b = suave(p.b, this.suelo(p.x, p.z) - this.yv, 22, dt);
           p.y = this.yv + p.b + arco(p.u) * 0.07;
-          p.h = arco(p.u) * 0.4 * (1 - p.u);
+          p.h = lerp(arco(p.u) * 0.4 * (1 - p.u), k > 0 ? ag * 1.15 : 0, p.u);
           p.g += angDiff(giroP, p.g) * e;
           if (p.u >= 1) this.planta(p, a);
         } else {
-          p.h = suave(p.h, 0, 14, dt);
+          p.h = suave(p.h, k > 0 ? ag * 1.15 : 0, 14, dt);
           p.q = 0;
           const lej = Math.hypot(p.x - qx, p.z - qz), des = Math.abs(angDiff(p.g, giroP));
           if ((lej > 0.13 + ag * 0.03 || des > 0.5) && F[1 - i].ap && (lej > Math.hypot(F[1 - i].x - a.x, F[1 - i].z - a.z) * 0.4 || des > 0.5)) this.suelta(p, a, 0);
@@ -11279,19 +11283,16 @@ void main() {
       p.ap = true;
       p.y = this.suelo(p.x, p.z);
       p.q = 0;
-      p.h = Math.min(p.h, 0);
       if (this.huella && this.vel > 0.6) this.huella(a, p);
     }
     // Piernas: del hueco de la cadera al tobillo, con la rodilla hacia donde mira el pie
-    piernas(ag, abre) {
-      const a = this.a, L = this.L, c = Math.cos(a.yaw), s = Math.sin(a.yaw);
+    piernas(abre) {
+      const a = this.a, c = Math.cos(a.yaw), s = Math.sin(a.yaw);
       Qi.copy(Qc).invert();
       for (let i = 0; i < 2; i++) {
         const p = this.pie[i], dx = p.x - a.x, dz = p.z - a.z;
         this.pierna(i, dx * c - dz * s, p.y - this.yv, dx * s + dz * c, angDiff(p.g, a.yaw), p.h, abre);
       }
-      void L;
-      void ag;
     }
     pierna(i, x, y, z, gy, h, abre) {
       const k = i ? 1 : -1, m2 = i ? B.musloD : B.musloI, L = this.L;
@@ -11305,6 +11306,8 @@ void main() {
       S2.set(k * 0.1, -0.02, 0).applyQuaternion(Qc).add(this.pc);
       N1.set(k * abre * 0.5, 0, -1).applyQuaternion(Qa).applyQuaternion(Qm.identity().slerp(Qc, 0.3));
       doblar(S2, T2, LARGO.muslo, LARGO.canilla, N1, 1, Q1[0], Q2[0]);
+      W.copy(H1).applyQuaternion(Qi);
+      this.mus[i] = Math.atan2(-W.z, Math.max(0.02, -W.y));
       L[m2].quaternion.copy(Qi).multiply(Q1[0]);
       Qm.copy(Q1[0]).invert();
       L[m2 + 1].quaternion.copy(Qm).multiply(Q2[0]);
@@ -11525,17 +11528,18 @@ void main() {
         this.fx = suave(this.fx, clamp(rt * 0.06, -0.45, 0.45), 8, dt);
       }
       const fl = Math.sin(t * 11 + id) * 0.09 * k + Math.sin(t * 2.1 + id) * 0.03;
-      L[B.faldon].rotation.set(this.fz * 0.75 + fl * 0.6 + Math.sin(2 * ph) * 0.06 * mk + this.ag * 0.5, 0, this.fx * 0.3);
+      L[B.faldon].rotation.set(-clamp(this.fz * 0.3 + fl * 0.6 + Math.sin(2 * ph) * 0.06 * mk + 0.8 * Math.max(0, -Math.min(...this.mus)) + 0.3 * Math.max(0, Math.max(...this.mus) - 0.2), -0.1, 0.95), 0, this.fx * 0.3);
       const mo = L[B.mochila];
       mo.position.y = 0.16 + Math.cos(2 * ph + 0.9) * 0.012 * mk * (0.4 + k) - this.re.x * 0.12;
       mo.rotation.set(-0.02 + Math.sin(2 * ph + 0.6) * 0.035 * mk * k + this.re.v * 0.02, Math.sin(ph + 0.6) * 0.05 * mk, Math.sin(ph) * 0.03 * mk);
-      L[B.cola].rotation.set(clamp(0.08 + this.fz * 1.6 + fl, -0.15, 1.5), Math.sin(t * 1.3 + id) * 0.25, this.fx * 0.9 + Math.sin(t * 6.3 + id) * 0.12 * (0.3 + k));
-      L[B.cola2].rotation.set(this.fz * 0.5 + Math.sin(t * 9.4 + id * 2) * 0.32 * (0.15 + k), 0, Math.sin(t * 7.1 + id) * 0.25 * (0.2 + k));
+      L[B.cola].rotation.set(-clamp(0.03 + fl * 0.4, -0.02, 0.07), Math.sin(t * 1.3 + id) * 0.12, this.fx * 0.9 + Math.sin(t * 6.3 + id) * 0.12 * (0.3 + k));
+      L[B.cola2].rotation.set(Math.sin(t * 9.4 + id * 2) * 0.07 * (0.15 + k), 0, Math.sin(t * 7.1 + id) * 0.25 * (0.2 + k));
     }
     // ---------- Nadar ----------
     nadar(dt, t, fw, v, c, s) {
       const a = this.a, k = clamp(v / 2.2, 0, 1);
       this.nado = true;
+      this.mus.fill(0);
       if (dt) {
         this.br = suave(this.br || 0, k, 4, dt);
         this.bz = ((this.bz || 0) + dt * lerp(2.4, a.patas ? 5.6 : 4.8, k)) % (P2 * 4);
@@ -11573,6 +11577,7 @@ void main() {
     // ---------- Caer en globo ----------
     bajar(dt, t) {
       const a = this.a, c = Math.cos(a.yaw), s = Math.sin(a.yaw), fw = -(a.vx * s + a.vz * c), rt = a.vx * c - a.vz * s, id = a.id, G2 = this.globo;
+      this.mus.fill(0);
       if (dt) {
         this.lean = suave(this.lean, fw * 0.045, 3, dt);
         this.rol = suave(this.rol, rt * 0.04, 3, dt);

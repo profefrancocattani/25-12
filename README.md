@@ -131,6 +131,7 @@ node tools/guerra.mjs 3 20 medio       # 3 guerras completas con un jugador auto
 node tools/tanda.mjs                   # órdenes, clima, cuaderno y guerra en pantalla (usa Playwright)
 node tools/isla.mjs 6                  # trazado: obras encimadas, accesos, cosas mal apoyadas
 node tools/cuerpo.mjs                  # el cuerpo contra los edificios: nadar, salir, agacharse, bajar en globo
+node tools/andar.mjs                   # cómo caminan: separación de rodillas y pies en cada marcha (usa Playwright)
 node tools/vehiculos.mjs               # vehículos: manejo, choques, agua, daño, final de partida
 node tools/medir.mjs alta              # carga y costo de dibujo (usa Playwright)
 node tools/controles.mjs               # teclado, mouse, paneles y táctil (usa Playwright)
