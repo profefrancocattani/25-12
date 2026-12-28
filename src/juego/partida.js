@@ -6,17 +6,19 @@ import { ARMAS, BALAS, ITEMS, NOMBRES, DIFICULTAD, TABLAS } from './datos.js';
 import { Mente, AJ } from './rival.js';
 import { Garage } from './vehiculos.js';
 import { Batalla, claseDe, mirarA } from './bandos.js';
+import { CLIMAS } from './clima.js';
 
 const ESPERA = [62, 42, 32, 24, 18, 14, 8], CALMA = [170, 60, 45, 34, 24, 16, 10], SUBE = [26, 24, 22, 20, 16, 14, 30], FRIO = [2, 3, 4.5, 6.5, 9, 14, 22], SECO = [0.6, 0.34, 0.16, 0.06, 0.02, 0.006];
 export const ALTO = 1.78, ALTO_AG = 1.22;
 
 export class Marea {
-  constructor(t, cumbre, espera = ESPERA) {
+  // desde: cuánto subió ya antes de empezar, de 0 a 1 (en la guerra, el agua queda donde la dejó la batalla anterior).
+  constructor(t, cumbre, espera = ESPERA, desde = 0) {
     this.espera = espera;
     const hs = []; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const h = t.h[i * N + j]; if (h > 0.25) hs.push(h); } hs.sort((a, b) => a - b);
     this.niveles = [0, ...SECO.map(f => hs[Math.min(hs.length - 1, Math.floor(hs.length * (1 - f)))])]; this.cima = t.at(cumbre.x, cumbre.z);
-    this.niveles[6] = Math.min(this.niveles[6], this.cima - 0.6); this.niveles.push(this.cima + 9);
-    this.fase = 0; this.t = 0; this.nivel = 0; this.subiendo = false; this.falta = espera[0]; this.fin = false;
+    this.niveles[6] = Math.min(this.niveles[6], this.cima - 0.6); this.niveles.push(this.cima + 9); if (desde) { const [, a, b] = this.niveles; this.niveles[0] = a * desde; this.niveles[1] = lerp(a, b, desde * 0.6); }
+    this.fase = 0; this.t = 0; this.nivel = this.niveles[0]; this.subiendo = false; this.falta = espera[0]; this.fin = false;
   }
   get proximo() { return this.niveles[Math.min(this.fase + 1, this.niveles.length - 1)]; }
   get frio() { return FRIO[Math.min(this.fase, FRIO.length - 1)]; }
@@ -30,9 +32,9 @@ export class Marea {
 }
 
 export class Partida {
-  constructor({ seed = 1, rivales = 19, dificultad = 'marejada', caida = null, mirar = false, isla = null, bandos = null } = {}) {
-    this.seed = seed; this.R = makeRng(seed * 7919 + 13); this.isla = isla || new Isla(seed); this.t = 0; this.eventos = []; this.modo = DIFICULTAD[dificultad];
-    this.terreno = this.isla.terreno; this.fisica = this.isla.fisica; this.rutas = this.isla.rutas; this.marea = new Marea(this.terreno, this.isla.cumbre, bandos ? CALMA : ESPERA); this.batalla = null;
+  constructor({ seed = 1, rivales = 19, dificultad = 'marejada', caida = null, mirar = false, isla = null, bandos = null, clima = 'manana', modo = null } = {}) {
+    this.seed = seed; this.R = makeRng(seed * 7919 + 13); this.isla = isla || new Isla(seed); this.t = 0; this.eventos = []; this.modo = modo || DIFICULTAD[dificultad]; this.clima = CLIMAS[clima] || CLIMAS.manana;
+    this.terreno = this.isla.terreno; this.fisica = this.isla.fisica; this.rutas = this.isla.rutas; this.marea = new Marea(this.terreno, this.isla.cumbre, bandos ? CALMA : ESPERA, bandos?.desde || 0); this.batalla = null;
     this.gente = []; this.botin = []; this.vuelo = []; this.cajones = []; this.ruidos = []; this.ids = 0; this.ganador = null; this.cupoRutas = 0; this.zonaSegura(); void this.rutas.ancho; this.garage = new Garage(this);
     this.repartir(); const R = this.R, nombres = R.shuffle([...NOMBRES]); if (bandos) { this.formar(bandos, nombres, mirar); this.total = this.gente.length; return; } const sitios = this.sitios(rivales + 1, caida);
     if (!mirar) { this.yo = this.nuevo('Vos', sitios[0], true); } for (let i = 0; i < rivales + (mirar ? 1 : 0); i++) { const b = this.nuevo(nombres[i % nombres.length], sitios[mirar ? i : i + 1], false); b.mente = new Mente(b, this); }
@@ -47,7 +49,7 @@ export class Partida {
   // ---------- Preparación ----------
   // Dos bandos enfrentados: cada uno baja junto a su base, con equipo, y sale por los puestos.
   formar(o, nombres, mirar) {
-    const R = this.R, B = (this.batalla = new Batalla(this, o)); let i = 0; for (const b of [B.mio, 1 - B.mio]) B.sitios(b).forEach((s, k) => { const yo = !mirar && !k && b === B.mio, a = this.nuevo(yo ? 'Vos' : nombres[i++ % nombres.length], s, yo); a.bando = b; a.y = this.terreno.at(...s) + 17 + (k % 5) * 2.2; a.yaw = mirarA(a, B.bases[1 - b]); a.grupo = Math.floor(k / 4); a.escolta = !mirar && b === B.mio && k > 0 && k < 4; if (yo) this.yo = a; else { a.mente = new Mente(a, this); a.mente.tNave = R() * 25; } B.equipar(a, yo ? B.equipo : claseDe(k), R); });
+    const R = this.R, B = (this.batalla = new Batalla(this, o)), vet = mirar ? [] : o.vet || []; let i = 0; nombres = nombres.filter(n => !vet.includes(n)); for (const b of [B.mio, 1 - B.mio]) B.sitios(b).forEach((s, k) => { const yo = !mirar && !k && b === B.mio, v = b === B.mio && k > 0 ? vet[k - 1] : null, a = this.nuevo(yo ? 'Vos' : v || nombres[i++ % nombres.length], s, yo); a.bando = b; a.y = this.terreno.at(...s) + 17 + (k % 5) * 2.2; a.yaw = mirarA(a, B.bases[1 - b]); a.grupo = Math.floor(k / 4); a.escolta = !mirar && b === B.mio && k > 0 && k < 4; if (yo) this.yo = a; else { a.mente = new Mente(a, this); a.mente.tNave = R() * 25; } B.equipar(a, yo ? B.equipo : claseDe(k), R); if (v) { a.yelmo = true; a.vet = true; } });
   }
   sitios(n, caida) {
     const R = this.R, out = []; if (caida) out.push([caida.x, caida.z]);
@@ -185,7 +187,7 @@ export class Partida {
     } return r;
   }
   danar(a, n, de, id, cabeza, p) {
-    if (a.fuera || this.ganador || n <= 0 || (de && this.amigos(a, de))) return; if (de && de.mente) n *= a.yo ? this.modo.dano : this.batalla ? 0.22 : AJ.dano;
+    if (a.fuera || this.ganador || n <= 0 || (de && this.amigos(a, de))) return; if (de && de.mente) n *= a.yo ? this.modo.dano : this.batalla ? 0.22 * this.batalla.pega[de.bando] : AJ.dano;
     if (cabeza && a.yelmo) { n *= 0.45; a.yelmo = false; this.ev('yelmo', { a, de }); }
     if (id !== 'frio' && id !== 'caida' && a.chaleco > 0) { const q = Math.min(a.chaleco, n * 0.6); a.chaleco -= q; n -= q; if (a.chaleco <= 0) this.ev('chalecoRoto', { a }); }
     a.vida -= n; a.ultimoDano = this.t; if (de && de !== a) { a.agresor = de; a.tAgresor = this.t; de.danoHecho += Math.min(n, a.vida + n); if (a.mente) a.mente.sentir(de); } if (id !== 'frio') this.ev('dano', { a, de, n, cabeza, p, id }); else a.enFrio = this.t;

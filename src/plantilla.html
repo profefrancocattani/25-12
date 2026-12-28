@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Pleamar</title>
-<meta name="claude:search" content="Pleamar es un juego 3D de supervivencia, tipo battle royale, para jugar solo contra rivales manejados por la computadora. Se baja en globo a una isla inventada, se juntan pistolas, escopetas, fusiles y rifles, se manejan autos, motos y botes, y se escapa de la marea que sube hasta tapar todo. Gana quien queda en pie al final. También se puede mirar una partida completa sin jugar. Estética de baja poligonización con casas de chapa de colores, faro y galpones.">
+<meta name="claude:search" content="Pleamar es un juego 3D de supervivencia, tipo battle royale, para jugar solo contra rivales manejados por la computadora. También tiene batallas de dos bandos con órdenes a los compañeros y una guerra de tres batallas que se ajusta a cómo te va, con seis climas distintos y un cuaderno de récords y desafíos. Se baja en globo a una isla inventada, se juntan pistolas, escopetas, fusiles y rifles, se manejan autos, motos y botes, y se escapa de la marea que sube hasta tapar todo. Gana quien queda en pie al final. También se puede mirar una partida completa sin jugar. Estética de baja poligonización con casas de chapa de colores, faro y galpones.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <style>
 /*__FUENTES__*/
@@ -24,6 +24,7 @@
       <div id="fB0" class="no ban"><dt><i></i><span id="tB0">Faroleros</span></dt><dd id="nB0">20</dd></div>
       <div id="fB1" class="no ban"><dt><i></i><span id="tB1">Estibadores</span></dt><dd id="nB1">20</dd></div>
       <div id="fPue" class="no"><dt>Puestos</dt><dd id="pips"><i></i><i></i><i></i></dd></div>
+      <div id="fOrd" class="no"><dt id="oGru">Tu grupo</dt><dd id="oQue">Te sigue</dd></div>
       <div id="fNave" class="no"><dt id="nNave">Catanga</dt><dd id="vNave">100 %</dd></div>
       <div id="fBajas" class="no"><dt>Tus bajas</dt><dd id="bajas">0</dd></div>
     </dl>
@@ -48,7 +49,7 @@
     <button data-t="dispara" class="g" aria-label="Disparar"><svg viewBox="0 0 24 24" aria-hidden="true" class="lleno"><polygon points="12.0,1.5 14.0,7.2 19.4,4.6 16.8,10.0 22.5,12.0 16.8,14.0 19.4,19.4 14.0,16.8 12.0,22.5 10.0,16.8 4.6,19.4 7.2,14.0 1.5,12.0 7.2,10.0 4.6,4.6 10.0,7.2"/></svg></button><button data-t="dispara" class="g iz" id="tIzq" aria-label="Disparar con la izquierda" hidden><svg viewBox="0 0 24 24" aria-hidden="true" class="lleno"><polygon points="12.0,1.5 14.0,7.2 19.4,4.6 16.8,10.0 22.5,12.0 16.8,14.0 19.4,19.4 14.0,16.8 12.0,22.5 10.0,16.8 4.6,19.4 7.2,14.0 1.5,12.0 7.2,10.0 4.6,4.6 10.0,7.2"/></svg></button>
     <button data-t="apunta" aria-label="Apuntar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></svg></button><button data-t="salta" aria-label="Saltar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l7-7 7 7M5 19l7-7 7 7"/></svg></button><button data-t="freno" aria-label="Freno de mano"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 9v3.5M12 15v.4M4.6 5.5a9.6 9.6 0 0 0 0 13M19.4 5.5a9.6 9.6 0 0 1 0 13"/></svg></button><button data-t="agacha" aria-label="Agacharse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 7 7-7M5 12l7 7 7-7"/></svg></button>
     <button data-t="recarga" aria-label="Recargar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5M19.5 3v4.6h-4.6"/></svg></button><button data-t="boya" aria-label="Tirar granada"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="14.5" r="6.5"/><path d="M15 9.5l3-3M18.5 2.5v2M21.5 6h-2M4.5 14.5h12"/></svg><small id="nBoya"></small></button><button data-t="mate" aria-label="Curarse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" stroke-width="4"/></svg><small id="nCura"></small></button>
-    <button data-t="pausa" aria-label="Pausa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke-width="3.4"/></svg></button><button data-t="toma" id="tToma" class="no">Cambiar</button><button data-t="sube" id="tSube" class="no">Subir</button>
+    <button data-t="pausa" aria-label="Pausa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke-width="3.4"/></svg></button><button data-t="orden" id="tOrd" aria-label="Órdenes a tu grupo" aria-haspopup="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21.5V3M6 4h12.5l-3.4 4.2 3.4 4.3H6"/></svg><small id="nOrd"></small></button><div id="ordenes" hidden><button data-o="seguir">Seguime</button><button data-o="defender">Defendé acá</button><button data-o="atacar">Ataquen</button></div><button data-t="toma" id="tToma" class="no">Cambiar</button><button data-t="sube" id="tSube" class="no">Subir</button>
   </div>
 </div>
 <div id="acomodar" hidden><p>Arrastrá cada botón hasta donde te quede cómodo.</p><div><span>Tamaño</span><button data-a="menos" aria-label="Más chicos">−</button><button data-a="mas" aria-label="Más grandes">+</button><button data-a="base">Como venían</button><button data-a="listo" class="p">Listo</button></div></div>
@@ -60,19 +61,21 @@
     <h1>Pleamar</h1>
     <p id="lema">La isla se hunde de a tramos. Bajás en globo, juntás lo que encontrás y trepás. Gana quien quede en pie.</p>
     <div class="opc" role="radiogroup" aria-label="Modo de juego"><span>Modo</span><div id="oJue"></div></div>
+    <div class="de-guerra" id="gBox"><div id="gTira"></div><ul id="gCam" hidden></ul></div>
     <div class="opc de-todos" role="radiogroup" aria-label="Rivales"><span>Rivales</span><div id="oRiv"></div></div>
-    <div class="opc de-bandos" role="radiogroup" aria-label="Tu bando"><span>Tu bando</span><div id="oBan"></div></div>
+    <div class="opc de-bandos al-inicio" role="radiogroup" aria-label="Tu bando"><span>Tu bando</span><div id="oBan"></div></div>
     <div class="opc de-bandos" role="radiogroup" aria-label="Equipo con el que bajás"><span>Equipo</span><div id="oEqu"></div></div>
-    <div class="opc de-bandos" role="radiogroup" aria-label="Cuántos por bando"><span>Por bando</span><div id="oPor"></div></div>
-    <div class="opc de-bandos" role="radiogroup" aria-label="Cómo se gana"><span>Se gana</span><div id="oFin"></div></div>
-    <div class="opc" role="radiogroup" aria-label="Dificultad"><span>Dificultad</span><div id="oDif"></div></div>
-    <div class="bot"><button id="jugar" class="p" disabled>Preparando la isla…</button><button id="mirar" disabled>Mirar una partida</button><button id="aOpc">Opciones</button></div>
+    <div class="opc de-bandos al-inicio" role="radiogroup" aria-label="Cuántos por bando"><span>Por bando</span><div id="oPor"></div></div>
+    <div class="opc de-bandos sin-guerra" role="radiogroup" aria-label="Cómo se gana"><span>Se gana</span><div id="oFin"></div></div>
+    <div class="opc al-inicio" role="radiogroup" aria-label="Dificultad"><span>Dificultad</span><div id="oDif"></div></div>
+    <div class="opc sin-guerra"><label for="oCli">Clima</label><select id="oCli"></select></div>
+    <div class="bot"><button id="jugar" class="p" disabled>Preparando la isla…</button><button id="mirar" class="sin-guerra" disabled>Mirar una partida</button><button id="aCua">Cuaderno</button><button id="aOpc">Opciones</button><button id="gBorra" class="de-guerra va">Empezar otra guerra</button></div>
     <p id="record"></p>
     <details id="ayuda"><summary>Controles y cómo se gana</summary><div id="teclas"></div></details>
   </section>
   <section id="carta">
     <canvas id="cartaC" width="1000" height="1000" tabindex="0" aria-label="Mapa de la isla. Tocá un punto para elegir dónde bajar."></canvas>
-    <p><b id="caeEn">Tocá el mapa para elegir dónde bajar</b><button id="otra">Otra isla</button></p>
+    <p><b id="caeEn">Tocá el mapa para elegir dónde bajar</b><button id="otra" class="al-inicio">Otra isla</button></p>
   </section>
 </main>
 
@@ -90,9 +93,16 @@
   <button id="dejar">Dejar la partida</button>
 </div></div>
 
+<div id="cuaderno" class="panel" hidden><div tabindex="-1" role="dialog" aria-labelledby="cNom">
+  <div class="cab"><h2 id="cNom">Cuaderno</h2><button id="cX">Cerrar</button></div>
+  <div id="cArma"><img id="cArmaI" alt=""><p><small>Arma más usada</small><b id="cArmaN"></b><span id="cArmaB"></span></p></div>
+  <dl id="cDat"></dl>
+  <h3 id="cTit"></h3><ul id="cDes"></ul>
+</div></div>
+
 <div id="final" class="panel" hidden><div tabindex="-1" role="dialog" aria-labelledby="fTit">
-  <h2 id="fTit"></h2><p id="fSub"></p>
-  <dl id="fDat"></dl><ol id="fLis"></ol>
+  <h2 id="fTit"></h2><p id="fSub"></p><p id="fDes" hidden></p>
+  <dl id="fDat"></dl><ol id="fLis"></ol><div id="fGue" hidden><div id="fTira"></div><h3 id="fPasa"></h3><ul id="fCam"></ul></div>
   <div class="bot"><button id="fOtra" class="p">Otra partida</button><button id="fVer">Seguir mirando</button><button id="fPort">Portada</button></div>
 </div></div>
 
