@@ -9902,8 +9902,8 @@ void main() {
       this.llu.frustumCulled = false;
       this.llu.renderOrder = 4;
       this.g.add(this.llu);
-      this.un = { t: this.ul.t, ojo: this.ul.ojo, k: { value: 0 }, esc: this.us.esc, col: { value: new THREE6.Color() } };
-      this.cop = new THREE6.Points(caja3(1500), new THREE6.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.un, vertexShader: "uniform float t,esc; uniform vec3 ojo; varying float a; void main(){ vec3 b=vec3(30.,18.,30.); float s=fract(position.x*7.3+position.z*3.1); vec3 p=position+vec3(t*2.4+sin(t*1.3+position.y*4.)*.45,-t*(1.5+.9*floor(s*3.)/2.),t*.9+cos(t*1.1+position.x*3.)*.45); p=mod(p-ojo+b*.5,b)-b*.5; float l=length(p); a=smoothstep(15.,9.,l)*smoothstep(.7,2.6,l); vec4 q=viewMatrix*vec4(p+ojo,1.); gl_Position=projectionMatrix*q; gl_PointSize=clamp((.045+.05*s)*esc/max(-q.z,.1),1.4,11.); }", fragmentShader: "uniform float k; uniform vec3 col; varying float a; void main(){ float d=length(gl_PointCoord-.5); gl_FragColor=vec4(col,smoothstep(.5,.2,d)*a*k*.9); }" }));
+      this.un = { t: this.ul.t, ojo: this.ul.ojo, k: { value: 0 }, esc: this.us.esc, col: { value: new THREE6.Color() }, uTec: u.tec };
+      this.cop = new THREE6.Points(caja3(1500), new THREE6.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.un, vertexShader: "uniform float t,esc; uniform vec3 ojo; uniform sampler2D uTec; varying float a; void main(){ vec3 b=vec3(30.,18.,30.); float s=fract(position.x*7.3+position.z*3.1); vec3 p=position+vec3(t*2.4+sin(t*1.3+position.y*4.)*.45,-t*(1.5+.9*floor(s*3.)/2.),t*.9+cos(t*1.1+position.x*3.)*.45); p=mod(p-ojo+b*.5,b)-b*.5; float l=length(p); a=smoothstep(15.,9.,l)*smoothstep(.7,2.6,l); vec3 w=p+ojo; a*=step(texture2D(uTec,w.xz/" + (HALF * 2).toFixed(1) + "+.5).r*85.-10.4,w.y); vec4 q=viewMatrix*vec4(p+ojo,1.); gl_Position=projectionMatrix*q; gl_PointSize=clamp((.045+.05*s)*esc/max(-q.z,.1),1.4,11.); }", fragmentShader: "uniform float k; uniform vec3 col; varying float a; void main(){ float d=length(gl_PointCoord-.5); gl_FragColor=vec4(col,smoothstep(.5,.2,d)*a*k*.9); }" }));
       this.cop.frustumCulled = false;
       this.cop.renderOrder = 4;
       this.cop.visible = false;
@@ -15370,13 +15370,13 @@ void main() {
     N4[g.dif > 0 ? 1 - m2 : m2] = n + mas;
     N4[g.dif > 0 ? m2 : 1 - m2] = n - menos;
     const pega = [1, 1];
-    pega[1 - m2] = 0.95 + 0.26 * g.fuerza;
+    pega[1 - m2] = 0.97 + 0.2 * g.fuerza;
     return { i, ...B3, n: N4, clima: g.climas[i], medio: g.medio, vet: g.vet, pega, frente: { n: i, veta: g.medios }, modo: { nombre: "La guerra", punteria: tri(g.fuerza, 0.07, 0.038, 0.021), reaccion: tri(g.fuerza, 0.95, 0.5, 0.27), dano: tri(g.fuerza, 0.42, 0.72, 1) } };
   }
   function anotar(g, r) {
     const m2 = g.bando, gane = r.gana === m2, margen = r.vivos[m2] / r.n[m2] - r.vivos[1 - m2] / r.n[1 - m2], tuyo = clamp((r.bajas - 2) / 6, -0.3, 0.5) - Math.min(0.4, r.relevos * 0.12);
     const s = (gane ? 0.5 : -0.5) + margen * 0.6 + tuyo * 0.5, q = Math.max(5, Math.round(g.max * BATALLAS[Math.min(2, g.nivel + 1)].parte)), tope = Math.max(1, Math.round(q * 0.15));
-    return { ...g, res: [...g.res, { gana: r.gana, vivos: [...r.vivos], bajas: r.bajas, relevos: r.relevos, t: Math.round(r.t) }], medios: [...g.medios, r.medio], nivel: g.nivel + 1, antes: g.fuerza, fuerza: clamp(g.fuerza + s * 0.2, 0.05, 1), dif: clamp(Math.round(s * q * (s > 0 ? 0.12 : 0.07)), -tope, tope), medio: r.gana, vet: gane || r.vivos[m2] ? (r.vet || []).slice(0, 5) : [] };
+    return { ...g, res: [...g.res, { gana: r.gana, vivos: [...r.vivos], bajas: r.bajas, relevos: r.relevos, t: Math.round(r.t) }], medios: [...g.medios, r.medio], nivel: g.nivel + 1, antes: g.fuerza, fuerza: clamp(g.fuerza + s * (s > 0 ? 0.15 : 0.2), 0.05, 1), dif: clamp(Math.round(s * q * 0.07), -tope, tope), medio: r.gana, vet: gane || r.vivos[m2] ? (r.vet || []).slice(0, 5) : [] };
   }
   function puntos(g) {
     const p = [0, 0];
@@ -16232,7 +16232,7 @@ void main() {
   for (const q of ["pointerdown", "touchend", "keydown"]) addEventListener(q, () => {
     if (son.ctx) son.arrancar();
   }, { capture: true, passive: true });
-  var piezas = () => [...document.querySelectorAll("#tacto > button:not(#tToma):not(#tSube):not([data-t=pausa]):not([data-t=freno]), #palanca")];
+  var piezas = () => [...document.querySelectorAll("#tacto > button:not(#tToma):not(#tSube):not(#tOrd):not([data-t=pausa]):not([data-t=freno]), #palanca")];
   var clave2 = (b) => (innerWidth > innerHeight ? "h" : "v") + (b.id || b.dataset.t);
   function acomodo() {
     if (!TACTIL) return;

@@ -19,14 +19,14 @@ export function valida(g) { return !!g && g.v === 1 && Number.isInteger(g.semill
 // Con qué se juega la batalla que sigue. dif: cuántos más trae el rival (en negativo, cuántos más son ustedes).
 export function plan(g) {
   const i = Math.min(g.nivel, 2), B = BATALLAS[i], n = Math.max(5, Math.round(g.max * B.parte)), m = g.bando, N = [0, 0], a = Math.abs(g.dif), mas = Math.ceil(a / 2), menos = a - mas; N[g.dif > 0 ? 1 - m : m] = n + mas; N[g.dif > 0 ? m : 1 - m] = n - menos;
-  const pega = [1, 1]; pega[1 - m] = 0.95 + 0.26 * g.fuerza;
+  const pega = [1, 1]; pega[1 - m] = 0.97 + 0.2 * g.fuerza;
   return { i, ...B, n: N, clima: g.climas[i], medio: g.medio, vet: g.vet, pega, frente: { n: i, veta: g.medios }, modo: { nombre: 'La guerra', punteria: tri(g.fuerza, 0.07, 0.038, 0.021), reaccion: tri(g.fuerza, 0.95, 0.5, 0.27), dano: tri(g.fuerza, 0.42, 0.72, 1) } };
 }
 // Resultado de una batalla: r = { gana, vivos: [n, n], n: [n, n], bajas, relevos, t, vet: [nombres], medio: nombre del puesto del medio }.
 export function anotar(g, r) {
   const m = g.bando, gane = r.gana === m, margen = r.vivos[m] / r.n[m] - r.vivos[1 - m] / r.n[1 - m], tuyo = clamp((r.bajas - 2) / 6, -0.3, 0.5) - Math.min(0.4, r.relevos * 0.12);
   const s = (gane ? 0.5 : -0.5) + margen * 0.6 + tuyo * 0.5, q = Math.max(5, Math.round(g.max * BATALLAS[Math.min(2, g.nivel + 1)].parte)), tope = Math.max(1, Math.round(q * 0.15));
-  return { ...g, res: [...g.res, { gana: r.gana, vivos: [...r.vivos], bajas: r.bajas, relevos: r.relevos, t: Math.round(r.t) }], medios: [...g.medios, r.medio], nivel: g.nivel + 1, antes: g.fuerza, fuerza: clamp(g.fuerza + s * 0.2, 0.05, 1), dif: clamp(Math.round(s * q * (s > 0 ? 0.12 : 0.07)), -tope, tope), medio: r.gana, vet: gane || r.vivos[m] ? (r.vet || []).slice(0, 5) : [] };
+  return { ...g, res: [...g.res, { gana: r.gana, vivos: [...r.vivos], bajas: r.bajas, relevos: r.relevos, t: Math.round(r.t) }], medios: [...g.medios, r.medio], nivel: g.nivel + 1, antes: g.fuerza, fuerza: clamp(g.fuerza + s * (s > 0 ? 0.15 : 0.2), 0.05, 1), dif: clamp(Math.round(s * q * 0.07), -tope, tope), medio: r.gana, vet: gane || r.vivos[m] ? (r.vet || []).slice(0, 5) : [] };
 }
 export function puntos(g) { const p = [0, 0]; g.res.forEach((r, i) => { p[r.gana] += BATALLAS[i].vale; }); return p; }
 export const enPie = g => g.res.reduce((s, r) => [s[0] + r.vivos[0], s[1] + r.vivos[1]], [0, 0]);

@@ -1,10 +1,10 @@
 // Juega guerras enteras sin pantalla, con un jugador automático de distinta puntería, y revisa las reglas entre batalla y batalla.
-//   node tools/guerra.mjs [guerras por nivel] [máximo por bando]
+//   node tools/guerra.mjs [guerras por nivel] [máximo por bando] [nivel] [desde qué semilla]
 import { Partida } from '../src/juego/partida.js'; import { nuevaGuerra, plan, anotar, puntos, ganador, valida, cambios, BATALLAS } from '../src/juego/guerra.js'; import { Piloto } from './piloto.mjs';
-const N = +process.argv[2] || 2, max = +process.argv[3] || 20, solo = process.argv[4]; let mal = 0; const di = t => { mal++; console.log('MAL ', t); };
+const N = +process.argv[2] || 2, max = +process.argv[3] || 20, solo = process.argv[4], S0 = +process.argv[5] || 0; let mal = 0; const di = t => { mal++; console.log('MAL ', t); };
 for (const [quien, maña, dif] of [['flojo', 2.6, 'calma'], ['medio', 1.2, 'marejada'], ['bueno', 0.45, 'marejada'], ['duro', 0.45, 'temporal']]) {
   if (solo && solo !== quien) continue; const tras = { G: [0, 0], P: [0, 0] }; let ant = null;
-  let gano = 0, bat = 0, tot = 0; for (let s = 1; s <= N; s++) {
+  let gano = 0, bat = 0, tot = 0; for (let s = S0 + 1; s <= S0 + N; s++) {
     let g = nuevaGuerra({ semilla: s * 317 + quien.length * 11, bando: s % 2, dificultad: dif, max }), isla = null; const linea = [];
     while (g.nivel < 3) {
       const p = plan(g), P = new Partida({ seed: g.semilla, isla, clima: p.clima, modo: p.modo, bandos: { n: p.n, mio: g.bando, todos: p.todos, equipo: 'asalto', desde: p.desde, medio: p.medio, vet: p.vet, pega: p.pega, frente: p.frente } }); isla = P.isla; const B = P.batalla, pil = new Piloto(P, maña);

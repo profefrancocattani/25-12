@@ -16,6 +16,7 @@ Abrí `dist/index.html` en un navegador. Es un archivo único y anda sin interne
 | E, R, 1 2 3 | cambiar arma, recargar, elegir arma |
 | 4, 5, G | mate, botiquín, granada |
 | E o F | subir y bajar de un vehículo |
+| Z, X, V | a tu grupo, en Dos bandos: seguime, defendé acá, ataquen |
 | Al volante: W S, A D, Espacio | acelerar y frenar, doblar, freno de mano |
 | M, Esc | mapa, pausa |
 
@@ -42,6 +43,23 @@ En **Opciones** (portada o pausa) se puede:
 - Si te eliminan, seguís con el compañero más cercano.
 - Entre compañeros no hay daño. Tu bando lleva un cono de color sobre la cabeza y se ve siempre en el mapa; los rivales, solo cuando los acaban de ver.
 - La marea espera más antes de subir. Una batalla dura entre dos y cinco minutos.
+- Tu grupo tiene hasta cinco personas y recibe tres órdenes: seguime, defendé acá y ataquen. Si te faltan manos, se suman las que estén cerca. En el celular salen del botón de la bandera.
+
+**La guerra.** Tres batallas seguidas en la misma isla: El desembarco, La noche de los faroles y La última marea.
+
+- Las dos primeras valen un punto y la última, dos. Si empatan, decide cuántos quedaron en pie entre las tres.
+- Cada batalla tiene su frente, su clima y el agua más alta que la anterior.
+- El resultado ajusta la que sigue: cuántos son por lado, cómo apuntan los rivales y cuánto daña su bando. La portada lo cuenta antes de bajar.
+- Quien gana arranca la próxima con el puesto del medio. Quienes terminan en tu grupo vuelven con vos y traen yelmo.
+- Queda guardada entre batalla y batalla.
+
+## Clima
+
+Cada partida sale con un clima distinto del anterior, o con el que elijas: mañana clara, atardecer, noche de luna, niebla, nevada o tormenta. Cambia lo que se ve y también el juego: de noche, con niebla o con nieve los rivales te ven desde más cerca.
+
+## Cuaderno
+
+Guarda en el navegador el arma más usada, la racha más larga, el tiro más largo y otras marcas, con dieciséis desafíos.
 
 ## Armas
 
@@ -72,7 +90,7 @@ Los autos y las motos se ahogan en el agua honda. Con el casco en cero se prende
 - Se juega contra 9, 19, 29 o 39 rivales. Una partida dura unos cinco minutos.
 - La marea sube siete veces. El puerto y el barco tienen lo mejor y se inundan primero.
 - Cada subida trae un cajón con humo naranja.
-- El día arranca claro y termina en tormenta: al oscurecer llueve y se encienden las ventanas, los faroles y las guirnaldas.
+- El tiempo cambia durante la partida. Al oscurecer se encienden las ventanas, los faroles y las guirnaldas.
 - Hay lengas en otoño, lupinos, gaviotas, pingüinos en las playas y, cada tanto, la cola de una ballena mar adentro.
 - La cumbre, último lugar seco, puede cambiar de una isla a otra.
 - La isla fue evacuada y se nota: casas a medio vaciar, valijas en la puerta, ropa tendida, avisos en las paredes y las crecidas de 1958, 1974 y 1991 pintadas en los galpones.
@@ -95,7 +113,7 @@ Todo se genera por código, sin grabaciones: el juego sigue siendo un solo archi
 
 ## Archivos
 
-- `src/juego/`: la partida (relieve, choques, rutas, rivales, marea y batalla de dos bandos). No depende de los gráficos.
+- `src/juego/`: la partida (relieve, choques, rutas, rivales, marea, batalla de dos bandos, guerra, clima y cuaderno). No depende de los gráficos.
 - `src/sonido/`: recetas de cada sonido, en JavaScript puro. Generan la onda muestra por muestra y se pueden medir sin navegador. `obrero.js` las prepara en otro hilo para que la partida no se trabe.
 - `src/vista/`: dibujo con Three.js, mezcla de sonido e interfaz.
 - `src/main.js`: cámara, controles y bucle.
@@ -108,6 +126,9 @@ npm install
 npm run build                          # genera dist/index.html
 node tools/sim.mjs 20 19 marejada      # 20 partidas sin pantalla contra 19 rivales
 node tools/bandos.mjs 3 15             # 3 batallas sin pantalla de 15 contra 15
+node tools/ordenes.mjs 3                # órdenes al grupo: seguir, defender, atacar
+node tools/guerra.mjs 3 20 medio       # 3 guerras completas con un jugador automático
+node tools/tanda.mjs                   # órdenes, clima, cuaderno y guerra en pantalla (usa Playwright)
 node tools/isla.mjs 6                  # trazado: obras encimadas, accesos, cosas mal apoyadas
 node tools/cuerpo.mjs                  # el cuerpo contra los edificios: nadar, salir, agacharse, bajar en globo
 node tools/vehiculos.mjs               # vehículos: manejo, choques, agua, daño, final de partida
