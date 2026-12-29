@@ -6,7 +6,7 @@ import { MISIONES } from './mision.js';
 // Qué hace un grupo en su puesto, a qué ritmo va y cuándo sale. Cada opción: [nombre, qué significa].
 export const QUE = { planta: ['Plantarse', 'Entran al círculo y no se mueven de ahí: lo toman si falta y lo cuidan.'], sigue: ['Tomar y seguir', 'Lo toman y después siguen por su cuenta hacia donde haga falta.'], cubre: ['Cubrir', 'Se quedan en el último punto del camino y tiran desde ahí, sin entrar al círculo.'] };
 export const RITMO = { cuidado: ['Con cuidado', 'Frenan a pelear con quien se cruce.'], fondo: ['A fondo', 'No frenan: siguen el camino mientras tiran.'] };
-export const SALE = [0, 15, 30, 45], TAM = [3, 5], PUNTOS = 4, CLASES = ['mixto', 'asalto', 'choque', 'tirador', 'apoyo'], PLANES = { '': ['Parejo', 'Pinza', 'Escalonado'], avance: ['Parejo', 'Pinza', 'Dos tiempos'], defensa: ['Frente y fondo', 'Dos del fondo', 'Frente y medio'] };
+export const SALE = [0, 15, 30, 45], TAM = [3, 5], PUNTOS = 4, CLASES = ['mixto', 'asalto', 'choque', 'tirador', 'apoyo'], PLANES = { '': ['Al medio', 'Pinza', 'Escalonado'], avance: ['Parejo', 'Pinza', 'Dos tiempos'], defensa: ['Frente y fondo', 'Dos del fondo', 'Frente y medio'] };
 // Los planes sugeridos de cada batalla, por nombre.
 export const planes = tipo => PLANES[tipo] || PLANES[''];
 export const MAXG = 8; // más grupos que estos no entran en la pizarra
@@ -21,7 +21,7 @@ export function armar(tipo, n, mio, tope = 82) {
   if (!TIPOS[tipo] || !MISIONES[tipo]) return { n: [n, n], mision: null, frente: {}, limite: 170 }; const ataca = tipo === 'defensa' ? 1 - mio : mio, k = (n <= 12 && CHICA[tipo]) || RIVAL[tipo] || 1, N = []; let yo = n, el = Math.round(n * k); if (yo + el > tope) { yo = Math.round(tope / (1 + k)); el = tope - yo; } N[mio] = yo; N[1 - mio] = el;
   const mas = tipo === 'defensa' ? { ventaja: mio } : {}; return { n: N, mision: { tipo, ataca, ...mas, ...(tipo === 'defensa' ? { pide: 2 } : {}) }, frente: { n: 0, tipo, ataca, ...mas }, limite: MISIONES[tipo].limite }; // en la defensa se cuidan tres puestos y hay que conservar dos
 }
-const BAJA = 4.5, PASO = 6.4, ASALTO = 38; // segundos hasta tocar el suelo y metros por segundo de un grupo que corre, para estimar cuándo llega
+const BAJA = 4, PASO = 7.7, ASALTO = 38; // segundos hasta tocar el suelo y metros por segundo de un grupo que corre, para estimar cuándo llega
 
 // Cuántas personas lleva cada grupo: n repartidas en grupos de tam; lo que sobra se suma de a uno.
 export function repartir(n, tam) { const G = Math.max(1, Math.floor(n / tam)), base = Math.floor(n / G), r = n - base * G; return Array.from({ length: G }, (_, i) => base + (i < r ? 1 : 0)); }
@@ -30,17 +30,21 @@ export function filas(n, tam, mio = 0) { const T = repartir(n, tam), S = []; T.f
 // Dónde baja un grupo: el lugar de bajada de su bando más cercano al puesto que le toca.
 export function bajada(F, b, p) { const J = F.bajadas?.[b] || [F.bases[b]]; let m = J[0], d = 1e9; for (const j of J) { const l = hyp(j.x - p.x, j.z - p.z); if (l < d) { d = l; m = j; } } return m; }
 // Desde dónde cubre un grupo sin camino marcado: a unos veinte metros del puesto, del lado por donde llega. Si baja sobre el puesto, del lado contrario a la base rival.
-export function apoyo(F, b, p) { let s = bajada(F, b, p), k = 1; if (hyp(s.x - p.x, s.z - p.z) < 12) { s = F.bases[1 - b]; k = -1; } const l = hyp(s.x - p.x, s.z - p.z) || 1, d = Math.min(20, k < 0 ? 20 : l * 0.6); return F.hueco(p.x + (s.x - p.x) / l * d * k, p.z + (s.z - p.z) / l * d * k, 1.3, 12) || [p.x, p.z]; }
+export function apoyo(F, b, p) {
+  let s = bajada(F, b, p), k = 1; if (hyp(s.x - p.x, s.z - p.z) < 12) { s = F.bases[1 - b]; k = -1; } const l = hyp(s.x - p.x, s.z - p.z) || 1, d = Math.min(20, k < 0 ? 20 : Math.max(RADIO + 6, l * 0.6)), ux = (s.x - p.x) / l * k, uz = (s.z - p.z) / l * k; let peor = null;
+  for (const g of [0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2, Math.PI]) { const c = Math.cos(g), n = Math.sin(g), w = F.hueco(p.x + (ux * c - uz * n) * d, p.z + (uz * c + ux * n) * d, 1.3, g ? 6 : 12); if (!w) continue; if (hyp(w[0] - p.x, w[1] - p.z) > RADIO + 3) return w; peor ||= w; } // si de ese lado hay agua, el mismo radio girando alrededor del puesto
+  return peor || [p.x, p.z];
+}
 // Los puntos que recorre un grupo, en orden. El último es el puesto, o el lugar desde donde cubre.
 export function puntos(F, b, g) { const p = F.puestos[g.puesto], W = g.ruta.map(q => [q[0], q[1]]); if (g.que !== 'cubre') W.push([p.x, p.z]); else if (!W.length) W.push(apoyo(F, b, p)); return W; }
 // El camino completo de un grupo y cuándo llega. rutas y T: el buscador de caminos y el terreno de la isla. mal: el primer tramo que no se puede caminar, o -1.
 export function recorrido(F, b, g, rutas, T, nivel = 0) {
   const s = bajada(F, b, F.puestos[g.puesto]), traza = [[s.x, s.z]]; let l = 0, o = [s.x, s.z], mal = -1;
   puntos(F, b, g).forEach((w, i) => { const r = rutas.buscar(o[0], o[1], w[0], w[1], nivel, T.at(o[0], o[1])); if (!r || !r.llega) { if (mal < 0) mal = i; l += hyp(w[0] - o[0], w[1] - o[1]); } else { let q = o; for (const c of r) { l += hyp(c[0] - q[0], c[1] - q[1]); traza.push([c[0], c[1]]); q = c; } } traza.push([w[0], w[1]]); o = w; });
-  return { traza, largo: l, t: g.sale + BAJA + l / PASO, mal };
+  return { traza, largo: l, t: Math.max(g.sale, BAJA) + Math.max(0, l - RADIO) / PASO, mal }; // quien espera su hora ya está en el suelo, y llegar es pisar el borde del círculo
 }
 
-// Un plan ya armado para empezar: v elige entre parejo, en pinza o escalonado. tipo: la misión, si hay una. ok(a, b): ¿se puede caminar de a hasta b?
+// Un plan ya armado para empezar: v elige entre los tres de cada batalla. tipo: la misión, si hay una. ok(a, b): ¿se puede caminar de a hasta b?
 export function sugerir(F, { b, n, tam, tipo = '', v = 0, ok = null }) {
   const T = repartir(n, tam), G = T.length, L = F.puestos, B0 = F.bases[b], lejos = i => hyp(L[i].x - B0.x, L[i].z - B0.z), todos = L.map((p, i) => i), mios = todos.filter(i => L[i].de === b), falta = todos.filter(i => L[i].de !== b); if (tipo !== 'avance') falta.sort((p, q) => lejos(p) - lejos(q));
   const g = (puesto, que, mas = {}) => ({ puesto, que, ritmo: 'cuidado', sale: 0, equipo: 'mixto', ruta: [], ...mas });
@@ -48,8 +52,16 @@ export function sugerir(F, { b, n, tam, tipo = '', v = 0, ok = null }) {
   const flanco = (i, lado) => { const p = L[i], s = bajada(F, b, p), dx = p.x - s.x, dz = p.z - s.z, l = hyp(dx, dz); if (l < 50) return []; const d = clamp(l * 0.38, 22, 48) * lado, w = F.hueco(s.x + dx * 0.55 - dz / l * d, s.z + dz * 0.55 + dx / l * d, 1.3, 14); return w && (!ok || (ok([s.x, s.z], w) && ok(w, [p.x, p.z]))) ? [w] : []; };
   const grupos = T.map((_, e) => {
     if (tipo === 'defensa') { const N = L.length, atras = G > 2 ? e % 3 === 2 : G > 1 && e === G - 1, i = v === 1 ? N - 2 + (e % 2) : atras ? (v === 2 ? 1 : N - 1) : 0; return g(Math.max(0, Math.min(N - 1, i)), 'planta'); } // hay que conservar dos. Repartidos parejo los pasan por arriba, así que van fuertes al del frente con un grupo de cada tres en el del fondo o en el del medio; o todos en los dos del fondo
-    let i, que; if (tipo === 'avance') { if (v === 2) return g(G > 2 && e % 3 === 2 ? Math.min(1, L.length - 1) : 0, 'sigue'); /* dos tiempos: un grupo de cada tres espera cerca del segundo puesto y entra apenas cae el primero */ i = 0; que = G > 2 && e === G - 1 && v !== 1 ? 'cubre' : 'sigue'; } else { const k = e % 3; i = k === 2 && mios.length ? mios[0] : falta[k === 1 ? falta.length - 1 : 0] ?? 0; que = k === 1 || G === 1 ? 'sigue' : 'planta'; }
-    const propio = L[i].de === b; if (v === 1 && !propio && que !== 'cubre') return g(i, que, { ruta: flanco(i, e % 2 ? 1 : -1), ritmo: 'fondo' }); if (v === 2 && !propio) return g(i, que, { sale: e >= Math.ceil(G / 2) ? 15 : 0, ritmo: e < Math.ceil(G / 2) ? 'fondo' : 'cuidado' }); return g(i, que);
+    if (tipo === 'avance') {
+      if (v === 2) return G > 2 ? g(e % 3 === 2 ? Math.min(1, L.length - 1) : 0, 'sigue') : g(0, 'sigue', { sale: e ? 15 : 0 }); // dos tiempos: un grupo de cada tres espera cerca del segundo puesto y entra apenas cae el primero; con dos grupos, el segundo sale quince segundos después
+      const que = G > 2 && e === G - 1 && v !== 1 ? 'cubre' : 'sigue'; return v === 1 ? g(0, que, { ruta: flanco(0, e % 2 ? 1 : -1), ritmo: 'fondo' }) : g(0, que);
+    }
+    // Encuentro: se gana por bajas y la pelea se arma en el puesto del medio. Un grupo por puesto deja a cada uno en minoría, así que dos de cada tres van al medio y el tercero asegura el puesto propio y sigue.
+    const k = e % 3, medio = falta[0] ?? 0, que = k === 0 && G > 1 ? 'planta' : 'sigue';
+    if (v === 2) return G > 2 ? g(medio, que, k === 0 ? { ritmo: 'fondo' } : k === 2 ? { sale: 15 } : {}) : g(medio, que, e ? { sale: 15 } : { ritmo: 'fondo' }); // escalonado: todos al medio; dos de cada tres entran ya y el tercero llega de reserva quince segundos después
+    if (k === 2 && mios.length) return g(mios[0], 'sigue');
+    if (v === 1 && k === 1) return g(medio, que, { ruta: flanco(medio, (e - 1) / 3 % 2 ? 1 : -1), ritmo: 'fondo' }); // pinza: uno entra de frente y el otro por el costado
+    return g(medio, que);
   });
   return { tam, mio: 0, nombre: planes(tipo)[v] || planes(tipo)[0], grupos };
 }
@@ -57,7 +69,7 @@ export function sugerir(F, { b, n, tam, tipo = '', v = 0, ok = null }) {
 // Deja un plan listo para usar: lo que falte o venga mal se completa con el plan parejo.
 export function normalizar(d, F, { b, n, tipo = '' }) {
   const tam = tamPara(n, d?.tam), S = sugerir(F, { b, n, tam, tipo }), N = F.puestos.length, num = v => Number.isFinite(v);
-  const grupos = S.grupos.map((s, i) => { const g = d?.grupos?.[i]; if (!g) return s; const ruta = (Array.isArray(g.ruta) ? g.ruta : []).filter(q => Array.isArray(q) && num(q[0]) && num(q[1])).slice(0, PUNTOS).map(q => F.hueco(q[0], q[1], 1.3, 8)).filter(Boolean); return { puesto: Number.isInteger(g.puesto) && g.puesto >= 0 && g.puesto < N ? g.puesto : s.puesto, que: QUE[g.que] ? g.que : s.que, ritmo: RITMO[g.ritmo] ? g.ritmo : 'cuidado', sale: SALE.includes(g.sale) ? g.sale : 0, equipo: CLASES.includes(g.equipo) ? g.equipo : 'mixto', ruta }; });
+  const grupos = S.grupos.map((s, i) => { const g = d?.grupos?.[i]; if (!g) return s; const ruta = (Array.isArray(g.ruta) ? g.ruta : []).filter(q => Array.isArray(q) && num(q[0]) && num(q[1])).slice(0, PUNTOS).map(q => F.hueco(q[0], q[1], 1.3, 8)).filter(Boolean); return { puesto: Number.isInteger(g.puesto) && g.puesto >= 0 && g.puesto < N ? g.puesto : s.puesto, que: Object.hasOwn(QUE, g.que) ? g.que : s.que, ritmo: Object.hasOwn(RITMO, g.ritmo) ? g.ritmo : 'cuidado', sale: SALE.includes(g.sale) ? g.sale : 0, equipo: CLASES.includes(g.equipo) ? g.equipo : 'mixto', ruta }; });
   return { tam, mio: Number.isInteger(d?.mio) && d.mio >= 0 && d.mio < grupos.length ? d.mio : 0, nombre: typeof d?.nombre === 'string' ? d.nombre : S.nombre, grupos };
 }
 
@@ -75,19 +87,24 @@ export class Plan {
   // Hasta dónde se aparta alguien para juntar cosas: [metros, lugar del grupo]. En camino el grupo no se desarma: a fondo no se desvía y con cuidado levanta solo lo que tiene al lado. Esperando o en el puesto junta lo que hay en su lugar. Ya libre, lo de cualquier batalla.
   junta(a) { const G = a.bando === this.b ? this.G[a.pg] : null; if (!G || this.fin || G.etapa === 'libre') return null; return [G.etapa !== 'camino' ? 14 : G.ritmo === 'fondo' ? 0 : 6, G.etapa === 'camino' ? null : this.atado(a)]; }
   paso(dt) {
-    const { P, B, b } = this, M = P.marea, suelta = (G, q = 'libre') => { G.etapa = 'libre'; P.ev('plan', { q, g: G.i }); };
+    const { P, B, b } = this, M = P.marea, S = B.mision, suelta = (G, por) => { G.etapa = 'libre'; P.ev('plan', { q: 'libre', g: G.i, por }); }; // por: 'hecho' cumplió su parte, 'paso' su puesto ya no se disputa, 'abre' no queda quien abra el suyo, 'agua' sube la marea
     if (!this.fin && !B.mision && (M.subiendo || M.fase > 0)) { this.fin = true; for (const G of this.G) G.etapa = 'libre'; P.ev('plan', { q: 'fin' }); } // sin misión, la primera subida del agua cierra el plan: cada grupo busca altura y pelea por su cuenta
     for (const G of this.G) {
-      if (G.etapa === 'libre') continue; if (G.etapa === 'espera') { if (P.t >= G.sale) { G.etapa = 'camino'; P.ev('plan', { q: 'sale', g: G.i }); } continue; }
-      const p = G.p, V = this.de_(G), bots = V.filter(a => !a.yo), L = bots.length ? bots : V; if (p.hundido || (B.mision?.tipo === 'avance' && p.i < B.mision.paso_)) { suelta(G); continue; } // un puesto inundado, o uno que ya no se disputa, no se cuida
-      if (!L.length) continue; const fin = G.etapa === 'puesto' || G.w >= G.W.length - 1, w = fin && this.cerrado(G) ? G.cerca : G.W[Math.min(G.w, G.W.length - 1)], r = fin ? (G.que === 'cubre' || this.cerrado(G) ? 7 : RADIO + 1) : 9; let c = 0, dm = 0; for (const a of L) { const d = hyp(a.x - w[0], a.z - w[1]); if (d < r) c++; dm += d / L.length; } const estan = c >= Math.ceil(L.length / 2);
-      if (G.etapa === 'camino') { if (!G.t0) G.t0 = P.t; G.d0 ??= dm; const tarde = P.t - G.t0 > 18 + G.d0 / 3.2; if (!estan && !tarde) continue; if (!fin) { G.w++; G.t0 = P.t; G.d0 = null; continue; } G.etapa = 'puesto'; if (estan) { G.llego = P.t; P.ev('plan', { q: 'llega', g: G.i }); } continue; } // si un punto se demora demasiado, el grupo pasa al siguiente
-      if (G.llego < 0 && estan) { G.llego = P.t; P.ev('plan', { q: 'llega', g: G.i }); }
-      if (G.que === 'sigue') { G.firme = p.de === b && p.k >= 1 && !(p.hay && p.hay[1 - b] > 0) ? G.firme + dt : 0; if (G.firme > 1.5) suelta(G); }
+      if (G.etapa === 'libre') continue; const p = G.p; if (p.hundido || (S?.tipo === 'avance' && p.i < S.paso_)) { G.sobra = !p.hundido && G.llego < 0; suelta(G, 'paso'); continue; } // un puesto inundado, o uno que ya no se disputa, no se cuida ni se espera: tampoco quien todavía no salió
+      if (G.etapa === 'espera') { if (P.t >= G.sale) { G.etapa = 'camino'; P.ev('plan', { q: 'sale', g: G.i }); } continue; }
+      if (this.cerrado(G) && this.abren() < 2) { suelta(G, 'abre'); continue; } // en un asalto, si casi no queda quien tome el puesto de adelante, quienes esperaban el suyo van a abrir el paso
+      const V = this.de_(G), bots = V.filter(a => !a.yo), L = bots.length ? bots : V; if (!L.length) continue;
+      if (!S && L.filter(a => a.mente?.modo === 'marea').length * 2 >= L.length) { suelta(G, 'agua'); continue; } // sin misión, un puesto bajo se deja antes de que suba el agua: cuando medio grupo ya busca altura, el plan lo suelta
+      const fin = G.etapa === 'puesto' || G.w >= G.W.length - 1, w = fin && this.cerrado(G) ? G.cerca : G.W[Math.min(G.w, G.W.length - 1)], r = fin ? (G.que === 'cubre' || this.cerrado(G) ? 7 : RADIO + 1) : 9; let c = 0, dm = 0; for (const a of L) { const d = hyp(a.x - w[0], a.z - w[1]); if (d < r) c++; dm += d / L.length; } const estan = c >= Math.ceil(L.length / 2);
+      if (G.etapa === 'camino') { if (!G.t0) G.t0 = P.t; G.d0 ??= dm; const tarde = P.t - G.t0 > 18 + G.d0 / 3.2; if (!estan && !tarde) continue; if (!fin) { G.w++; G.t0 = P.t; G.d0 = null; continue; } G.etapa = 'puesto'; if (estan && !this.cerrado(G)) { G.llego = P.t; P.ev('plan', { q: 'llega', g: G.i }); } continue; } // si un punto se demora demasiado, el grupo pasa al siguiente
+      if (G.llego < 0 && estan && !this.cerrado(G)) { G.llego = P.t; P.ev('plan', { q: 'llega', g: G.i }); } // esperar cerca de un puesto cerrado todavía no es llegar
+      if (G.que === 'sigue') { G.firme = p.de === b && p.k >= 1 && !(p.hay && p.hay[1 - b] > 0) ? G.firme + dt : 0; if (G.firme > 1.5) suelta(G, 'hecho'); }
     }
   }
   // En un asalto los puestos caen en orden: mientras el suyo no se pueda disputar, el grupo espera cerca en lugar de meterse.
   cerrado(G) { const S = this.B.mision; return S?.tipo === 'avance' && G.que !== 'cubre' && G.p.i > S.paso_; }
+  // Cuánta gente en pie puede tomar el puesto que se disputa ahora: la de los grupos que van a ese puesto, y la de los que ya andan libres.
+  abren() { const S = this.B.mision; let n = 0; for (const H of this.G) if (H.que !== 'cubre' && (H.etapa === 'libre' || H.p.i <= S.paso_)) n += this.de_(H, true).length; return n; }
   // A dónde va cada uno. undefined: el plan ya no manda sobre esa persona y decide como en cualquier batalla.
   objetivo(m) {
     const a = m.a, G = this.G[a.pg]; if (!G || G.etapa === 'libre') return undefined; const g = a.id * 2.4, c = (x, z, r, l) => [x + Math.cos(g) * r, z + Math.sin(g) * r, l];
@@ -110,10 +127,10 @@ export class Plan {
   // Qué está haciendo el grupo de alguien, en pocas palabras.
   linea(a) {
     const G = this.G[a?.pg]; if (!G) return null; const n = this.de_(G, true).filter(c => c !== a).length, N = G.p.i + 1;
-    const t = G.etapa === 'espera' ? `Sale en ${Math.max(1, Math.ceil(G.sale - this.P.t))} s` : G.etapa === 'libre' ? 'Va libre' : G.etapa === 'camino' ? (G.que === 'cubre' ? `A cubrir el ${N}` : `Al puesto ${N}`) : this.cerrado(G) ? `Espera el ${N}` : G.que === 'cubre' ? `Cubre el ${N}` : `Cuida el ${N}`; return { g: `Grupo ${G.i + 1}${n ? ` (${n})` : ''}`, t, G };
+    const t = G.etapa === 'espera' ? `Sale en ${Math.max(1, Math.ceil(G.sale - this.P.t))} s` : G.etapa === 'libre' ? 'Va libre' : G.etapa === 'camino' ? (G.que === 'cubre' ? `A cubrir el ${N}` : `Al puesto ${N}`) : this.cerrado(G) ? `Espera el ${N}` : G.que === 'cubre' ? `Cubre el ${N}` : G.p.de !== this.b || G.p.k < 1 ? `Toma el ${N}` : `Cuida el ${N}`; return { g: `Grupo ${G.i + 1}${n ? ` (${n})` : ''}`, t, G };
   }
   // El próximo punto del grupo de alguien y lo que le falta recorrer. i: el número de puesto, si va a uno.
   guia(a) { const G = this.G[a?.pg]; if (!G || G.etapa === 'libre' || G.etapa === 'espera') return null; const fin = G.etapa === 'puesto' || G.w >= G.W.length - 1, w = fin && this.cerrado(G) ? G.cerca : G.W[Math.min(G.w, G.W.length - 1)], resto = G.etapa === 'puesto' ? [] : G.W.slice(G.w); return fin && G.que !== 'cubre' && !this.cerrado(G) ? { x: G.p.x, z: G.p.z, i: G.p.i, resto, G } : { x: w[0], z: w[1], i: -1, resto, G }; }
   // Cómo le fue a cada grupo, para el final.
-  resumen() { return this.G.map(G => ({ i: G.i, que: G.que, puesto: G.p.i, llego: G.llego, n: G.n, vivos: this.de_(G, true).length, etapa: G.etapa })); }
+  resumen() { return this.G.map(G => ({ i: G.i, que: G.que, puesto: G.p.i, llego: G.llego, n: G.n, vivos: this.de_(G, true).length, etapa: G.etapa, sobra: !!G.sobra })); } // sobra: su puesto cayó antes de que llegara
 }

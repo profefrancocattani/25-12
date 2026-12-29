@@ -73,9 +73,11 @@ En las cuatro primeras el reloj es la marea: la batalla se define cuando el agua
 - Tu bando se reparte en grupos de a tres o de a cinco, hasta ocho grupos.
 - A cada grupo le marcás a qué puesto va y por dónde: hasta cuatro puntos sobre el mapa.
 - También elegís qué hace al llegar (plantarse, tomar y seguir, o cubrir desde afuera), el ritmo (con cuidado o a fondo), cuándo sale (ya, o a los 15, 30 o 45 segundos) y con qué equipo baja.
-- Vos bajás con el grupo que elijas, como una persona más. Si te eliminan, seguís con alguien de tu mismo grupo.
-- La pizarra estima cuándo llega cada grupo y ofrece tres planes sugeridos para empezar. El plan queda guardado para esa isla.
+- Vos bajás con el grupo que elijas, como una persona más. Si te eliminan, seguís con alguien de tu mismo grupo mientras quede gente en él.
+- La pizarra estima cuándo llega cada grupo y ofrece tres planes sugeridos para empezar. Mirar los sugeridos no pisa tu plan: vuelve al final de la ronda.
+- Cada batalla de cada isla guarda su plan (los ocho más nuevos). Al volver al juego en este modo, la isla es la del último plan armado.
 - En la batalla no hay órdenes. El tablero dice qué le toca a tu grupo, y el mapa grande muestra todos los caminos.
+- Un grupo queda libre cuando cumple su parte, cuando su puesto ya no se disputa o cuando el agua lo obliga a buscar altura. En un asalto, si casi no queda quien tome el puesto de adelante, quienes esperaban el suyo van a abrir el paso.
 
 Hay tres batallas para planear:
 
@@ -86,6 +88,16 @@ Hay tres batallas para planear:
 | Defensa | Cuidás tres puestos contra tres tandas. Ganás si conservás dos cuando sube el agua. | El rival lleva un 70 % más (un 30 % con 10 por bando) |
 
 El otro bando no arma un plan: lo compensa con gente. Entre los dos bandos entran hasta 82 personas en la compu y 40 en el celular.
+
+Cuánto pesa el plan, medido con un jugador automático de nivel medio en Marejada, con relevo, 15 por bando en grupos de a cinco y ocho islas por plan:
+
+| Batalla | Planes sugeridos y batallas ganadas de 8 |
+| --- | --- |
+| Encuentro | Al medio 6 · Pinza 6 · Escalonado 5 |
+| Asalto | Parejo 3 · Pinza 7 · Dos tiempos 4 |
+| Defensa | Frente y fondo 4 · Dos del fondo 5 · Frente y medio 4 |
+
+En el Encuentro conviene juntar fuerza en el puesto del medio: un grupo por puesto deja a cada uno en minoría. En el Asalto pesa el ritmo: la pinza va a fondo y llega junta.
 
 ## Clima
 

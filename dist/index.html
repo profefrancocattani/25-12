@@ -113,7 +113,7 @@ html:not(.modo-guerra) .de-guerra,.modo-guerra .sin-guerra,.guerra-va .al-inicio
 #porNota,#record,#lema{text-shadow:0 1px 2px rgba(4,26,32,.95),0 0 6px rgba(4,26,32,.8)}
 /* Ventanas bajas: menos avisos de baja, para que no lleguen a la caja del arma */
 @media(max-height:620px){html:not(.tactil) #diario li:nth-child(n+3){display:none}}@media(max-height:525px){html:not(.tactil) #diario li:nth-child(n+2){display:none}}
-@media(max-height:760px) and (min-width:901px){.modo-guerra #portada{padding-block:16px}.modo-guerra #portada h1{font-size:clamp(60px,5.6vw,76px);margin-bottom:6px}.modo-guerra #portada #lema{margin-bottom:10px}.modo-guerra #gCam{margin-top:8px}}
+@media(max-height:760px) and (min-width:901px){:is(.modo-guerra,.modo-plan) #portada{padding-block:16px}:is(.modo-guerra,.modo-plan) #portada h1{font-size:clamp(60px,5.6vw,76px);margin-bottom:6px}:is(.modo-guerra,.modo-plan) #portada #lema{margin-bottom:10px}.modo-guerra #gCam{margin-top:8px}.modo-plan #portada .bot{position:sticky;bottom:-16px;z-index:1;margin:6px -12px 0;padding:8px 12px 16px;background:linear-gradient(180deg,rgba(10,48,58,0),rgba(10,48,58,.94) 12px)}}
 #final .bot{position:sticky;bottom:-16px;z-index:1;background:var(--papel);padding-block:8px 14px;margin-bottom:-14px}
 @media(max-width:620px){html.modo-bandos.tactil #hud:has(#fCar:not(.no)) #cartel{top:calc(165px + var(--st))}}
 @media(max-height:620px){html:not(.tactil) #estado:has(#fCar:not(.no)) #diario li:nth-child(n+2){display:none}}
@@ -123,18 +123,23 @@ html:not(.modo-plan) .de-plan,.modo-plan .sin-plan,.plan-mision .sin-mision{disp
 #pizarra{position:fixed;inset:0;z-index:6;overflow:auto;display:grid;background:rgba(6,30,36,.92);padding:calc(10px + var(--st)) calc(10px + var(--sr)) calc(10px + var(--sb)) calc(10px + var(--sl))}
 #pizarra>div{--m:min(calc(100dvh - 250px),52vw,700px);--piz:#123840;margin:auto;width:min(1280px,100%);display:grid;grid-template-columns:var(--m) minmax(0,1fr);grid-template-areas:"cab cab" "mapa lado" "pie pie";gap:10px 20px;padding:12px 18px 14px;background:var(--piz);border:8px solid #b78c58;border-radius:6px;box-shadow:0 20px 50px rgba(0,0,0,.45);outline:0}
 #pizarra header{grid-area:cab;display:flex;justify-content:space-between;align-items:center;gap:12px}#pizarra h2{font-size:40px}#zSub{margin:2px 0 0;font-size:17px}.zBot{display:flex;gap:8px;flex:none}.zBot button{background:var(--papel);color:var(--tinta)}
-.zMapa{grid-area:mapa;position:relative}#zC{display:block;width:100%;aspect-ratio:1;border-radius:3px;cursor:crosshair;touch-action:none;background:#1b6f78;box-shadow:0 0 0 3px var(--papel)}#zPista{margin:9px 0 0;font-size:15px;line-height:1.3;min-height:2.6em}
+.zMapa{grid-area:mapa;position:relative}#zC{display:block;width:100%;aspect-ratio:1;border-radius:3px;cursor:crosshair;touch-action:pan-y;background:#1b6f78;box-shadow:0 0 0 3px var(--papel)}#zPista{margin:9px 0 0;font-size:15px;line-height:1.3;min-height:2.6em}
 .zLado{grid-area:lado;height:0;min-height:100%;overflow:auto;padding:2px 8px 2px 2px}#zQueEs{margin:0;font-size:16px;line-height:1.35;flex:1 1 20em;max-width:44em}#pizarra header>div{flex:none}
 #zGrupos{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}#zGrupos button{display:flex;align-items:center;gap:7px;padding:4px 10px 4px 5px;background:rgba(255,246,230,.13);border:3px solid transparent}#zGrupos b{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--k);color:var(--tinta);font-size:19px;box-shadow:0 0 0 2px var(--tinta)}#zGrupos span{font-size:16px;white-space:nowrap}#zGrupos small{font-size:13px;font-weight:800;background:var(--amar);color:var(--tinta);border-radius:3px;padding:0 5px;text-transform:uppercase}#zGrupos [aria-selected=true]{background:var(--papel);color:var(--tinta);border-color:var(--boya)}
-#zQuien{margin:0;font-size:17px;flex:1 1 14em}#zQuien b{border-bottom:4px solid var(--k)}#zQuien em{font-style:normal;color:var(--amar);font-weight:700}
+#zQuien{margin:0;font-size:17px;flex:1 1 14em}#zQuien b{border-bottom:4px solid var(--k)}#zQuien em,#pizarra .opc p em{font-style:normal;color:var(--amar);font-weight:700}
 #pizarra .opc{margin-bottom:7px;gap:4px 12px}#pizarra .opc>span{width:4.6em}#pizarra .opc p{flex:1 1 13em;margin:0;font-size:15px;line-height:1.3}#pizarra .opc button{min-width:44px;padding:6px 12px}#pizarra button:disabled{opacity:.45;cursor:default}#zVoy[aria-pressed=true]{background:var(--papel);color:var(--tinta)}
-#zHora{margin:0 0 9px;border-block:2px solid rgba(255,246,230,.25);padding:5px 0 6px}#zFicha{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;margin-bottom:8px}#zFicha button{flex:none}#zZoom{position:absolute;right:8px;top:8px;background:var(--papel);color:var(--tinta);padding:6px 12px;box-shadow:0 0 0 2px var(--tinta)}#zHora>b{font-size:15px;letter-spacing:.04em;text-transform:uppercase}#zHoraP{position:relative;margin:4px 14px 0;border-bottom:3px solid var(--papel)}#zHoraP i{position:absolute;width:26px;height:26px;margin-left:-13px;border-radius:50%;background:var(--k);color:var(--tinta);font:800 17px/26px 'Barlow Semi Condensed',sans-serif;text-align:center;box-shadow:0 0 0 2px var(--tinta)}#zHoraP i.on{box-shadow:0 0 0 2px var(--tinta),0 0 0 5px var(--papel)}#zHora p{display:flex;justify-content:space-between;margin:3px 0 0;font-size:14px}
+#zHora{margin:9px 0 0;border-block:2px solid rgba(255,246,230,.25);padding:5px 0 6px}#zFicha{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;margin-bottom:8px}#zFicha button{flex:none}#zZoom{position:absolute;right:8px;top:8px;background:var(--papel);color:var(--tinta);padding:6px 12px;box-shadow:0 0 0 2px var(--tinta)}#zHora>b{font-size:15px;letter-spacing:.04em;text-transform:uppercase}#zHoraP{position:relative;margin:4px 14px 0;border-bottom:3px solid var(--papel)}#zHoraP i{position:absolute;width:26px;height:26px;margin-left:-13px;border-radius:50%;background:var(--k);color:var(--tinta);font:800 17px/26px 'Barlow Semi Condensed',sans-serif;text-align:center;box-shadow:0 0 0 2px var(--tinta)}#zHoraP i.on{box-shadow:0 0 0 2px var(--tinta),0 0 0 5px var(--papel)}#zHora p{display:flex;justify-content:space-between;margin:3px 0 0;font-size:14px}
 #pizarra footer{grid-area:pie;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}#pizarra footer button{min-height:48px}#pizarra footer button:not(.p){background:var(--papel);color:var(--tinta)}#pizarra footer small{font-size:15px;line-height:1.3;flex:1 1 12em}
-@media(max-width:900px),(max-aspect-ratio:1/1){#pizarra>div{grid-template-columns:minmax(0,1fr);grid-template-areas:"cab" "mapa" "lado" "pie";padding:10px 10px 0;border-width:5px;gap:8px}#pizarra h2{font-size:32px}#pizarra header{flex-wrap:wrap}#zQueEs{order:3;flex:1 0 100%;font-size:15px}.zLado{height:auto;min-height:0;overflow:visible;padding:0}#pizarra footer{position:sticky;bottom:0;z-index:1;background:var(--piz);padding:8px 0 10px;box-shadow:0 -8px 10px -6px rgba(0,0,0,.5)}#pizarra footer{flex-wrap:wrap}#pizarra footer .p{flex:3 1 auto;padding-inline:12px}#pizarra footer button:not(.p){flex:1 1 auto;padding-inline:12px}#pizarra footer small{flex:1 0 100%;font-size:14px;order:-1}.zBot{flex:1 1 auto;justify-content:flex-end}}
-@media(max-height:560px) and (min-width:640px){#pizarra>div{--m:calc(100dvh - 46px);grid-template-columns:var(--m) minmax(0,1fr);grid-template-areas:"mapa cab" "mapa lado" "mapa pie";padding:8px 12px 0 8px;border-width:5px;gap:6px 14px}.zMapa{position:sticky;top:0;align-self:start}#zPista{position:absolute;left:0;right:0;bottom:0;margin:0;min-height:0;padding:4px 8px;font-size:14px;background:rgba(14,47,54,.88);border-radius:0 0 3px 3px;pointer-events:none}#pizarra h2{font-size:30px}#pizarra header{flex-wrap:wrap}#zQueEs{order:3;flex:1 0 100%;font-size:15px}.zLado{height:auto;min-height:0;overflow:visible;padding:0}#pizarra footer{position:sticky;bottom:0;z-index:1;background:var(--piz);padding:6px 0 8px}#pizarra footer .p{flex:3 1 auto}#pizarra footer small{display:none}}
+@media(max-width:900px),(max-aspect-ratio:1/1){#pizarra>div{grid-template-columns:minmax(0,1fr);grid-template-areas:"cab" "mapa" "lado" "pie";padding:10px 10px 0;border-width:5px;gap:8px}#pizarra h2{font-size:32px}#pizarra header{flex-wrap:wrap}#zQueEs{order:3;flex:1 0 100%;font-size:15px}.zLado{height:auto;min-height:0;overflow:visible;padding:0}#pizarra footer{position:sticky;bottom:calc(-10px - var(--sb));z-index:1;background:var(--piz);padding:8px 0 calc(20px + var(--sb));box-shadow:0 -8px 10px -6px rgba(0,0,0,.5)}#pizarra footer{flex-wrap:wrap}#pizarra footer .p{flex:3 1 auto;padding-inline:12px}#pizarra footer button:not(.p){flex:1 1 auto;padding-inline:12px}#pizarra footer small{flex:1 0 100%;font-size:14px;order:-1}.zBot{flex:1 1 auto;justify-content:flex-end}}
+@media(max-height:560px) and (min-width:640px){#pizarra>div{--m:calc(100dvh - 46px);grid-template-columns:var(--m) minmax(0,1fr);grid-template-areas:"mapa cab" "mapa lado" "mapa pie";padding:8px 12px 0 8px;border-width:5px;gap:6px 14px}.zMapa{position:sticky;top:0;align-self:start}#zPista{position:absolute;left:0;right:0;bottom:0;margin:0;min-height:0;padding:4px 8px;font-size:14px;background:rgba(14,47,54,.88);border-radius:0 0 3px 3px;pointer-events:none}#pizarra h2{font-size:30px}#pizarra header{flex-wrap:wrap}#zQueEs{order:3;flex:1 0 100%;font-size:15px}.zLado{height:auto;min-height:0;overflow:visible;padding:0}#pizarra footer{position:sticky;bottom:calc(-10px - var(--sb));z-index:1;background:var(--piz);padding:6px 0 calc(18px + var(--sb));flex-wrap:nowrap}#pizarra footer .p{flex:3 1 auto}#pizarra footer small,#zMir span{display:none}}
 #diario li.parte::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--k);margin-right:7px;box-shadow:0 0 0 2px var(--tinta)}
 
 @media(max-width:430px){#zMir span{display:none}}
+/* Con plan, en el celular: el renglón del grupo agranda el tablero, así que los carteles se corren para no taparlo ni meterse bajo los botones. */
+@media(min-width:621px){html.modo-plan.tactil #cartel{left:calc(50% + 56px);max-width:calc(100vw - 480px)}}
+@media(max-width:620px){html.modo-plan.tactil #hud:has(#fSubi:not(.no)) #fBajas{display:none}html.modo-plan.tactil #cartel{left:calc(50% - 31px);top:calc(144px + var(--st));max-width:calc(100vw - 86px)}}
+/* En pantallas bajas el pie fijo de la pizarra taparía el aviso del mapa: va como franja sobre el mapa. */
+@media(max-width:639px) and (max-height:700px){#zPista{position:absolute;left:0;right:0;bottom:0;margin:0;min-height:0;padding:4px 8px;font-size:14px;background:rgba(14,47,54,.88);border-radius:0 0 3px 3px;pointer-events:none}}
 
 </style>
 </head>
@@ -237,7 +242,6 @@ html:not(.modo-plan) .de-plan,.modo-plan .sin-plan,.plan-mision .sin-mision{disp
   <section class="zMapa"><canvas id="zC" width="1000" height="1000" tabindex="0" aria-label="Mapa de la isla. Con las flechas movés una cruz, con Enter marcás un punto del camino y con Suprimir quitás el último."></canvas><button id="zZoom"></button><p id="zPista" role="status"></p></section>
   <section class="zLado">
     <div id="zGrupos" role="tablist" aria-label="Grupos de tu bando"></div>
-    <div id="zHora"><b>Cuándo llega cada grupo</b><div id="zHoraP"></div><p><span>0:00</span><span id="zHoraF"></span></p></div>
     <div id="zFicha"><p id="zQuien" role="status"></p><button id="zVoy" aria-pressed="false"></button></div>
     <div class="opc" role="radiogroup" aria-label="A qué puesto va"><span>Puesto</span><div id="zPue"></div><p id="zPueN"></p></div>
     <div class="opc" role="radiogroup" aria-label="Qué hace en el puesto"><span>Qué hace</span><div id="zQue"></div><p id="zQueN"></p></div>
@@ -245,6 +249,7 @@ html:not(.modo-plan) .de-plan,.modo-plan .sin-plan,.plan-mision .sin-mision{disp
     <div class="opc" role="radiogroup" aria-label="Cuándo sale"><span>Sale</span><div id="zSal"></div></div>
     <div class="opc" role="radiogroup" aria-label="Con qué equipo baja el grupo"><span>Equipo</span><div id="zEqu"></div></div>
     <div class="opc"><span>Camino</span><div><button id="zDes">Quitar el último</button><button id="zLim">Borrar</button></div><p id="zCam"></p></div>
+    <div id="zHora"><b>Cuándo llega cada grupo</b><div id="zHoraP"></div><p><span>0:00</span><span id="zHoraF"></span></p></div>
   </section>
   <footer><button id="zYa" class="p"></button><button id="zMir" aria-label="Mirar cómo sale">Mirar<span> cómo sale</span></button><small>Cuando empieza la batalla, el plan ya no se cambia.</small></footer>
 </div></div>
@@ -7676,7 +7681,7 @@ void main() {
   var TAM = [3, 5];
   var PUNTOS = 4;
   var CLASES = ["mixto", "asalto", "choque", "tirador", "apoyo"];
-  var PLANES = { "": ["Parejo", "Pinza", "Escalonado"], avance: ["Parejo", "Pinza", "Dos tiempos"], defensa: ["Frente y fondo", "Dos del fondo", "Frente y medio"] };
+  var PLANES = { "": ["Al medio", "Pinza", "Escalonado"], avance: ["Parejo", "Pinza", "Dos tiempos"], defensa: ["Frente y fondo", "Dos del fondo", "Frente y medio"] };
   var planes = (tipo) => PLANES[tipo] || PLANES[""];
   var MAXG = 8;
   var TIPOS = { "": ["Encuentro", "Tres puestos entre las dos bases. Gana el bando que deja al otro casi sin gente.", "Los puestos de tu color reponen balas, vida y chaleco."], avance: ["Asalto", "Tu bando ataca tres puestos rivales, de a uno, antes de que suba el agua.", "Un grupo que apunta al 2 o al 3 espera cerca hasta que caiga el anterior."], defensa: ["Defensa", "Cuidás tres puestos y el otro bando baja en tres tandas. Ganás si conservás dos cuando sube el agua.", "Tus grupos bajan sobre el puesto que cuidan."] };
@@ -7696,8 +7701,8 @@ void main() {
     const mas = tipo === "defensa" ? { ventaja: mio } : {};
     return { n: N4, mision: { tipo, ataca, ...mas, ...tipo === "defensa" ? { pide: 2 } : {} }, frente: { n: 0, tipo, ataca, ...mas }, limite: MISIONES[tipo].limite };
   }
-  var BAJA = 4.5;
-  var PASO2 = 6.4;
+  var BAJA = 4;
+  var PASO2 = 7.7;
   var ASALTO = 38;
   function repartir(n, tam) {
     const G2 = Math.max(1, Math.floor(n / tam)), base = Math.floor(n / G2), r = n - base * G2;
@@ -7735,8 +7740,15 @@ void main() {
       s = F.bases[1 - b];
       k = -1;
     }
-    const l = hyp(s.x - p.x, s.z - p.z) || 1, d = Math.min(20, k < 0 ? 20 : l * 0.6);
-    return F.hueco(p.x + (s.x - p.x) / l * d * k, p.z + (s.z - p.z) / l * d * k, 1.3, 12) || [p.x, p.z];
+    const l = hyp(s.x - p.x, s.z - p.z) || 1, d = Math.min(20, k < 0 ? 20 : Math.max(RADIO2 + 6, l * 0.6)), ux = (s.x - p.x) / l * k, uz = (s.z - p.z) / l * k;
+    let peor = null;
+    for (const g of [0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2, Math.PI]) {
+      const c = Math.cos(g), n = Math.sin(g), w = F.hueco(p.x + (ux * c - uz * n) * d, p.z + (uz * c + ux * n) * d, 1.3, g ? 6 : 12);
+      if (!w) continue;
+      if (hyp(w[0] - p.x, w[1] - p.z) > RADIO2 + 3) return w;
+      peor ||= w;
+    }
+    return peor || [p.x, p.z];
   }
   function puntos(F, b, g) {
     const p = F.puestos[g.puesto], W4 = g.ruta.map((q) => [q[0], q[1]]);
@@ -7763,7 +7775,7 @@ void main() {
       traza.push([w[0], w[1]]);
       o = w;
     });
-    return { traza, largo: l, t: g.sale + BAJA + l / PASO2, mal };
+    return { traza, largo: l, t: Math.max(g.sale, BAJA) + Math.max(0, l - RADIO2) / PASO2, mal };
   }
   function sugerir(F, { b, n, tam, tipo = "", v = 0, ok = null }) {
     const T3 = repartir(n, tam), G2 = T3.length, L2 = F.puestos, B0 = F.bases[b], lejos2 = (i) => hyp(L2[i].x - B0.x, L2[i].z - B0.z), todos = L2.map((p, i) => i), mios = todos.filter((i) => L2[i].de === b), falta = todos.filter((i) => L2[i].de !== b);
@@ -7777,23 +7789,19 @@ void main() {
     };
     const grupos = T3.map((_, e) => {
       if (tipo === "defensa") {
-        const N4 = L2.length, atras = G2 > 2 ? e % 3 === 2 : G2 > 1 && e === G2 - 1, i2 = v === 1 ? N4 - 2 + e % 2 : atras ? v === 2 ? 1 : N4 - 1 : 0;
-        return g(Math.max(0, Math.min(N4 - 1, i2)), "planta");
+        const N4 = L2.length, atras = G2 > 2 ? e % 3 === 2 : G2 > 1 && e === G2 - 1, i = v === 1 ? N4 - 2 + e % 2 : atras ? v === 2 ? 1 : N4 - 1 : 0;
+        return g(Math.max(0, Math.min(N4 - 1, i)), "planta");
       }
-      let i, que;
       if (tipo === "avance") {
-        if (v === 2) return g(G2 > 2 && e % 3 === 2 ? Math.min(1, L2.length - 1) : 0, "sigue");
-        i = 0;
-        que = G2 > 2 && e === G2 - 1 && v !== 1 ? "cubre" : "sigue";
-      } else {
-        const k = e % 3;
-        i = k === 2 && mios.length ? mios[0] : falta[k === 1 ? falta.length - 1 : 0] ?? 0;
-        que = k === 1 || G2 === 1 ? "sigue" : "planta";
+        if (v === 2) return G2 > 2 ? g(e % 3 === 2 ? Math.min(1, L2.length - 1) : 0, "sigue") : g(0, "sigue", { sale: e ? 15 : 0 });
+        const que2 = G2 > 2 && e === G2 - 1 && v !== 1 ? "cubre" : "sigue";
+        return v === 1 ? g(0, que2, { ruta: flanco(0, e % 2 ? 1 : -1), ritmo: "fondo" }) : g(0, que2);
       }
-      const propio = L2[i].de === b;
-      if (v === 1 && !propio && que !== "cubre") return g(i, que, { ruta: flanco(i, e % 2 ? 1 : -1), ritmo: "fondo" });
-      if (v === 2 && !propio) return g(i, que, { sale: e >= Math.ceil(G2 / 2) ? 15 : 0, ritmo: e < Math.ceil(G2 / 2) ? "fondo" : "cuidado" });
-      return g(i, que);
+      const k = e % 3, medio = falta[0] ?? 0, que = k === 0 && G2 > 1 ? "planta" : "sigue";
+      if (v === 2) return G2 > 2 ? g(medio, que, k === 0 ? { ritmo: "fondo" } : k === 2 ? { sale: 15 } : {}) : g(medio, que, e ? { sale: 15 } : { ritmo: "fondo" });
+      if (k === 2 && mios.length) return g(mios[0], "sigue");
+      if (v === 1 && k === 1) return g(medio, que, { ruta: flanco(medio, (e - 1) / 3 % 2 ? 1 : -1), ritmo: "fondo" });
+      return g(medio, que);
     });
     return { tam, mio: 0, nombre: planes(tipo)[v] || planes(tipo)[0], grupos };
   }
@@ -7803,7 +7811,7 @@ void main() {
       const g = d?.grupos?.[i];
       if (!g) return s;
       const ruta = (Array.isArray(g.ruta) ? g.ruta : []).filter((q) => Array.isArray(q) && num(q[0]) && num(q[1])).slice(0, PUNTOS).map((q) => F.hueco(q[0], q[1], 1.3, 8)).filter(Boolean);
-      return { puesto: Number.isInteger(g.puesto) && g.puesto >= 0 && g.puesto < N4 ? g.puesto : s.puesto, que: QUE[g.que] ? g.que : s.que, ritmo: RITMO[g.ritmo] ? g.ritmo : "cuidado", sale: SALE.includes(g.sale) ? g.sale : 0, equipo: CLASES.includes(g.equipo) ? g.equipo : "mixto", ruta };
+      return { puesto: Number.isInteger(g.puesto) && g.puesto >= 0 && g.puesto < N4 ? g.puesto : s.puesto, que: Object.hasOwn(QUE, g.que) ? g.que : s.que, ritmo: Object.hasOwn(RITMO, g.ritmo) ? g.ritmo : "cuidado", sale: SALE.includes(g.sale) ? g.sale : 0, equipo: CLASES.includes(g.equipo) ? g.equipo : "mixto", ruta };
     });
     return { tam, mio: Number.isInteger(d?.mio) && d.mio >= 0 && d.mio < grupos.length ? d.mio : 0, nombre: typeof d?.nombre === "string" ? d.nombre : S3.nombre, grupos };
   }
@@ -7854,9 +7862,9 @@ void main() {
       return [G2.etapa !== "camino" ? 14 : G2.ritmo === "fondo" ? 0 : 6, G2.etapa === "camino" ? null : this.atado(a)];
     }
     paso(dt) {
-      const { P: P4, B: B3, b } = this, M5 = P4.marea, suelta = (G2, q = "libre") => {
+      const { P: P4, B: B3, b } = this, M5 = P4.marea, S3 = B3.mision, suelta = (G2, por2) => {
         G2.etapa = "libre";
-        P4.ev("plan", { q, g: G2.i });
+        P4.ev("plan", { q: "libre", g: G2.i, por: por2 });
       };
       if (!this.fin && !B3.mision && (M5.subiendo || M5.fase > 0)) {
         this.fin = true;
@@ -7865,6 +7873,12 @@ void main() {
       }
       for (const G2 of this.G) {
         if (G2.etapa === "libre") continue;
+        const p = G2.p;
+        if (p.hundido || S3?.tipo === "avance" && p.i < S3.paso_) {
+          G2.sobra = !p.hundido && G2.llego < 0;
+          suelta(G2, "paso");
+          continue;
+        }
         if (G2.etapa === "espera") {
           if (P4.t >= G2.sale) {
             G2.etapa = "camino";
@@ -7872,12 +7886,16 @@ void main() {
           }
           continue;
         }
-        const p = G2.p, V4 = this.de_(G2), bots = V4.filter((a) => !a.yo), L2 = bots.length ? bots : V4;
-        if (p.hundido || B3.mision?.tipo === "avance" && p.i < B3.mision.paso_) {
-          suelta(G2);
+        if (this.cerrado(G2) && this.abren() < 2) {
+          suelta(G2, "abre");
           continue;
         }
+        const V4 = this.de_(G2), bots = V4.filter((a) => !a.yo), L2 = bots.length ? bots : V4;
         if (!L2.length) continue;
+        if (!S3 && L2.filter((a) => a.mente?.modo === "marea").length * 2 >= L2.length) {
+          suelta(G2, "agua");
+          continue;
+        }
         const fin = G2.etapa === "puesto" || G2.w >= G2.W.length - 1, w = fin && this.cerrado(G2) ? G2.cerca : G2.W[Math.min(G2.w, G2.W.length - 1)], r = fin ? G2.que === "cubre" || this.cerrado(G2) ? 7 : RADIO2 + 1 : 9;
         let c = 0, dm = 0;
         for (const a of L2) {
@@ -7898,19 +7916,19 @@ void main() {
             continue;
           }
           G2.etapa = "puesto";
-          if (estan) {
+          if (estan && !this.cerrado(G2)) {
             G2.llego = P4.t;
             P4.ev("plan", { q: "llega", g: G2.i });
           }
           continue;
         }
-        if (G2.llego < 0 && estan) {
+        if (G2.llego < 0 && estan && !this.cerrado(G2)) {
           G2.llego = P4.t;
           P4.ev("plan", { q: "llega", g: G2.i });
         }
         if (G2.que === "sigue") {
           G2.firme = p.de === b && p.k >= 1 && !(p.hay && p.hay[1 - b] > 0) ? G2.firme + dt : 0;
-          if (G2.firme > 1.5) suelta(G2);
+          if (G2.firme > 1.5) suelta(G2, "hecho");
         }
       }
     }
@@ -7918,6 +7936,13 @@ void main() {
     cerrado(G2) {
       const S3 = this.B.mision;
       return S3?.tipo === "avance" && G2.que !== "cubre" && G2.p.i > S3.paso_;
+    }
+    // Cuánta gente en pie puede tomar el puesto que se disputa ahora: la de los grupos que van a ese puesto, y la de los que ya andan libres.
+    abren() {
+      const S3 = this.B.mision;
+      let n = 0;
+      for (const H2 of this.G) if (H2.que !== "cubre" && (H2.etapa === "libre" || H2.p.i <= S3.paso_)) n += this.de_(H2, true).length;
+      return n;
     }
     // A dónde va cada uno. undefined: el plan ya no manda sobre esa persona y decide como en cualquier batalla.
     objetivo(m2) {
@@ -7961,7 +7986,7 @@ void main() {
       const G2 = this.G[a?.pg];
       if (!G2) return null;
       const n = this.de_(G2, true).filter((c) => c !== a).length, N4 = G2.p.i + 1;
-      const t = G2.etapa === "espera" ? `Sale en ${Math.max(1, Math.ceil(G2.sale - this.P.t))} s` : G2.etapa === "libre" ? "Va libre" : G2.etapa === "camino" ? G2.que === "cubre" ? `A cubrir el ${N4}` : `Al puesto ${N4}` : this.cerrado(G2) ? `Espera el ${N4}` : G2.que === "cubre" ? `Cubre el ${N4}` : `Cuida el ${N4}`;
+      const t = G2.etapa === "espera" ? `Sale en ${Math.max(1, Math.ceil(G2.sale - this.P.t))} s` : G2.etapa === "libre" ? "Va libre" : G2.etapa === "camino" ? G2.que === "cubre" ? `A cubrir el ${N4}` : `Al puesto ${N4}` : this.cerrado(G2) ? `Espera el ${N4}` : G2.que === "cubre" ? `Cubre el ${N4}` : G2.p.de !== this.b || G2.p.k < 1 ? `Toma el ${N4}` : `Cuida el ${N4}`;
       return { g: `Grupo ${G2.i + 1}${n ? ` (${n})` : ""}`, t, G: G2 };
     }
     // El próximo punto del grupo de alguien y lo que le falta recorrer. i: el número de puesto, si va a uno.
@@ -7973,8 +7998,9 @@ void main() {
     }
     // Cómo le fue a cada grupo, para el final.
     resumen() {
-      return this.G.map((G2) => ({ i: G2.i, que: G2.que, puesto: G2.p.i, llego: G2.llego, n: G2.n, vivos: this.de_(G2, true).length, etapa: G2.etapa }));
+      return this.G.map((G2) => ({ i: G2.i, que: G2.que, puesto: G2.p.i, llego: G2.llego, n: G2.n, vivos: this.de_(G2, true).length, etapa: G2.etapa, sobra: !!G2.sobra }));
     }
+    // sobra: su puesto cayó antes de que llegara
   };
 
   // src/juego/bandos.js
@@ -8407,8 +8433,9 @@ void main() {
       const P4 = this.P, y = P4.yo;
       if (!y || !y.fuera || P4.ganador) return null;
       let b = null, m2 = 1e9;
+      const mios = !!this.plan && P4.gente.some((a) => !a.fuera && a.bando === y.bando && a.pg === y.pg);
       for (const a of P4.gente) {
-        if (a.fuera || a.bando !== y.bando) continue;
+        if (a.fuera || a.bando !== y.bando || mios && a.pg !== y.pg) continue;
         const d = hyp(a.x - y.x, a.z - y.z) + (a.escolta || this.plan && a.pg === y.pg ? -30 : 0) + (a.vida < 40 ? 40 : 0) + (a.en ? 60 : 0) + (a.nada ? 60 : 0);
         if (d < m2) {
           m2 = d;
@@ -8553,12 +8580,12 @@ void main() {
         this.total = this.gente.length;
         return;
       }
-      const sitios = this.sitios(rivales + 1, caida2);
+      const sitios2 = this.sitios(rivales + 1, caida2);
       if (!mirar) {
-        this.yo = this.nuevo("Vos", sitios[0], true);
+        this.yo = this.nuevo("Vos", sitios2[0], true);
       }
       for (let i = 0; i < rivales + (mirar ? 1 : 0); i++) {
-        const b = this.nuevo(nombres[i % nombres.length], sitios[mirar ? i : i + 1], false);
+        const b = this.nuevo(nombres[i % nombres.length], sitios2[mirar ? i : i + 1], false);
         b.mente = new Mente(b, this);
       }
       this.total = this.gente.length;
@@ -16450,6 +16477,7 @@ void main() {
   // src/vista/pizarra.js
   var TIZAS2 = ["#ff5a1f", "#ffd23e", "#8be9dd", "#ff9ecb", "#c5f277", "#ffffff", "#c9a8ff", "#ffb38a"];
   var TINTA2 = "#0e2f36";
+  var TECLAS = "Con las flechas movés una cruz por el mapa. Enter marca un punto del camino y Suprimir quita el último.";
   var esc2 = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   function trazos(g, X2, Z2, R, sel, u = 1, vivo = null) {
     const iguales = R.map((r) => r.traza.map((q) => q[0].toFixed(0) + "," + q[1].toFixed(0)).join(" ")), L2 = 15 * u;
@@ -16480,20 +16508,43 @@ void main() {
     }
     g.restore();
   }
-  function chapas(g, X2, Z2, R, sel, mio, u = 1, vivo = null) {
+  function sitios(R, F, e, sel, u = 1, vivo = null, rp = 15 * u) {
+    const n = R.length, fijos = [...F.puestos.map((p) => [p.x, p.z, rp * 1.35]), ...[...F.bases, ...F.otras || []].filter((b) => !b.oculta).map((b) => [b.x, b.z, rp * 0.9])], S3 = [];
+    R.forEach((r, i) => {
+      if (vivo && !vivo[i]) {
+        S3[i] = null;
+        return;
+      }
+      const f = r.traza[r.traza.length - 1], a0 = -Math.PI / 2 + (i + 0.5) * Math.PI * 2 / Math.max(n, 3), d = (r.cubre ? 30 : 47) * u / e, rad = (i === sel ? 17 : 14) * u;
+      let m2 = null;
+      for (const da of [0, 0.55, -0.55, 1.1, -1.1, 1.7, -1.7, 2.4, -2.4, Math.PI]) {
+        const x = f[0] + Math.cos(a0 + da) * d, z = f[1] + Math.sin(a0 + da) * d;
+        let pisa = 0;
+        for (const [qx, qz, qr] of fijos) pisa += Math.max(0, (rad + qr) / e - hyp(x - qx, z - qz));
+        for (const o of S3) if (o) pisa += Math.max(0, (rad + o.rad + 3 * u) / e - hyp(x - o.x, z - o.z));
+        if (!m2 || pisa < m2.pisa - 1e-6) m2 = { x, z, rad, pisa, fx: f[0], fz: f[1] };
+        if (!pisa) break;
+      }
+      S3[i] = m2;
+    });
+    return S3;
+  }
+  function chapas(g, X2, Z2, S3, sel, mio, u = 1, capa = "") {
     g.save();
     g.textAlign = "center";
     g.textBaseline = "middle";
-    const n = R.length;
-    R.forEach((r, i) => {
-      if (vivo && !vivo[i]) return;
-      const f = r.traza[r.traza.length - 1], a = -Math.PI / 2 + (i + 0.5) * Math.PI * 2 / Math.max(n, 3), d = (r.cubre ? 30 : 47) * u, x = X2(f[0]) + Math.cos(a) * d, y = Z2(f[1]) + Math.sin(a) * d, rad = (i === sel ? 17 : 14) * u;
-      g.lineWidth = 3 * u;
-      g.strokeStyle = TINTA2;
-      g.beginPath();
-      g.moveTo(X2(f[0]), Z2(f[1]));
-      g.lineTo(x, y);
-      g.stroke();
+    S3.forEach((s, i) => {
+      if (!s) return;
+      const x = X2(s.x), y = Z2(s.z), rad = s.rad;
+      if (capa !== "discos") {
+        g.lineWidth = 3 * u;
+        g.strokeStyle = TINTA2;
+        g.beginPath();
+        g.moveTo(X2(s.fx), Z2(s.fz));
+        g.lineTo(x, y);
+        g.stroke();
+      }
+      if (capa === "lineas") return;
       if (i === mio) {
         g.beginPath();
         g.arc(x, y, rad + 6 * u, 0, 7);
@@ -16517,6 +16568,7 @@ void main() {
     });
     g.restore();
   }
+  var tapanChapas = (S3, u = 1) => S3.filter(Boolean).map((s) => [s.x, s.z, s.rad + 4 * u]);
   var Pizarra = class {
     // tab: el tablero, que sabe dibujar el mapa. alEmpezar(plan, mirar) y alCambiar(plan): avisos hacia afuera.
     constructor(tab2, { son: son2 = null, alEmpezar, alCerrar, alCambiar } = {}) {
@@ -16528,8 +16580,10 @@ void main() {
       this.c = null;
       this.sel = 0;
       this.variante = 0;
+      this.propio = null;
       this.cache = [];
       this.arr = null;
+      this.pend = null;
       this.cur = null;
       const cv = $("zC"), clic2 = (id, f) => {
         $(id).onclick = (e) => {
@@ -16583,11 +16637,7 @@ void main() {
         this.cambio();
       });
       clic2("zX", () => this.cerrar());
-      clic2("zSug", () => {
-        this.variante = (this.variante + 1) % planes(this.c.tipo).length;
-        this.sugerido();
-        this.cambio(`Plan sugerido: ${this.d.nombre.toLowerCase()}.`, true);
-      });
+      clic2("zSug", () => this.otro());
       clic2("zYa", () => this.sale(false));
       clic2("zMir", () => this.sale(true));
       clic2("zZoom", () => {
@@ -16602,6 +16652,9 @@ void main() {
         this.arr = null;
         suelta(e);
       });
+      cv.addEventListener("touchstart", (e) => {
+        if (e.touches.length === 1 && this.punto(e.touches[0], 24) >= 0) e.preventDefault();
+      }, { passive: false });
       cv.addEventListener("keydown", (e) => this.tecla(e));
       cv.addEventListener("blur", () => {
         if (this.cur) {
@@ -16609,12 +16662,16 @@ void main() {
           this.pinta();
         }
       });
-      $("pizarra").addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && !$("pizarra").hidden) {
+      cv.addEventListener("focus", () => {
+        if (cv.matches(":focus-visible")) this.nota(TECLAS);
+      });
+      addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && this.abierta) {
           e.stopPropagation();
+          e.preventDefault();
           this.cerrar();
         }
-      });
+      }, true);
       addEventListener("resize", () => {
         if (!$("pizarra").hidden) this.pinta();
       });
@@ -16637,11 +16694,14 @@ void main() {
       (this.filas ||= []).push(() => {
         const v = String(get()), h = pares().map(([k, n]) => `<button role="radio" data-v="${k}" aria-checked="${String(k) === v}">${esc2(n)}</button>`).join("");
         if (c.dataset.h !== h) {
+          const foco2 = c.contains(document.activeElement) ? document.activeElement.dataset.v : null;
           c.dataset.h = h;
           c.innerHTML = h;
+          if (foco2 != null) [...c.children].find((b) => b.dataset.v === foco2)?.focus({ preventScroll: true });
         }
       });
     }
+    // al rearmar la fila, el foco sigue en la opción elegida
     // c: { isla, lienzo, F, b, n, tam, tipo, limite, clima }. plan: el guardado, o null para empezar con el sugerido.
     abrir(c, plan2) {
       this.c = c;
@@ -16652,24 +16712,32 @@ void main() {
       this.cache = [];
       this.cur = null;
       this.arr = null;
+      this.pend = null;
+      this.propio = null;
       this.variante = 0;
       this.todo = false;
       {
         const L2 = [...c.F.bases, ...c.F.puestos, ...c.F.otras || []], xs = L2.map((p) => p.x), zs = L2.map((p) => p.z), a = clamp(Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) + 170, 260, HALF * 2), m2 = (v, w) => clamp((Math.min(...v) + Math.max(...v)) / 2, w / 2 - HALF, HALF - w / 2);
         this.cerca = { cx: m2(xs, a), cz: m2(zs, a), ancho: a };
       }
-      if (plan2) this.d = normalizar(plan2, c.F, c);
-      else this.sugerido();
+      if (plan2) {
+        this.d = normalizar(plan2, c.F, c);
+        this.variante = this.d.nombre === "Tuyo" ? -1 : Math.max(0, planes(c.tipo).indexOf(this.d.nombre));
+      } else {
+        this.d = null;
+        this.sugerido();
+      }
       this.sel = this.d.mio;
-      this.tab.mojar(c.isla.terreno, 0, 0);
       const T3 = TIPOS[c.tipo] || TIPOS[""], B3 = BANDOS[c.b];
       $("zSub").textContent = `${T3[0]} · ${B3.nombre} · ${c.n} en ${this.d.grupos.length} grupos${c.rival && c.rival !== c.n ? `, contra ${c.rival}` : ""}`;
       $("zQueEs").textContent = `${T3[1]} ${T3[2]}`;
       $("pizarra").dataset.b = c.b;
       $("pizarra").hidden = false;
+      $("lienzo").tabIndex = -1;
       this.nota("");
       this.pinta();
-      $("pizarra").firstElementChild.scrollTop = 0;
+      $("pizarra").scrollTop = 0;
+      $("pizarra").querySelector(".zLado").scrollTop = 0;
       $("zYa").focus({ preventScroll: true });
     }
     sugerido() {
@@ -16677,14 +16745,41 @@ void main() {
       this.d = normalizar(sugerir(c.F, { b: c.b, n: c.n, tam: c.tam, tipo: c.tipo, v: this.variante, ok: this.ok }), c.F, c);
       this.d.mio = Math.min(mio, this.d.grupos.length - 1);
     }
+    // El botón de planes sugeridos los recorre de a uno. Si venías con un plan tuyo, queda guardado y vuelve al final de la ronda.
+    otro() {
+      const N4 = planes(this.c.tipo).length;
+      if (this.d.nombre === "Tuyo") {
+        this.propio = this.plan();
+        this.variante = 0;
+      } else this.variante++;
+      if (this.variante >= N4) {
+        if (this.propio) {
+          this.d = this.propio;
+          this.propio = null;
+          this.variante = -1;
+          this.sel = Math.min(this.sel, this.d.grupos.length - 1);
+          this.cur = null;
+          this.nota("Volviste a tu plan.");
+          this.pinta();
+          return;
+        }
+        this.variante = 0;
+      }
+      this.sugerido();
+      this.cur = null;
+      this.cambio(`Plan sugerido: ${this.d.nombre.toLowerCase()}.${this.propio ? " El tuyo sigue guardado: vuelve al final de la ronda." : ""}`, true);
+    }
     cerrar() {
       if (!this.abierta) return;
       $("pizarra").hidden = true;
+      $("lienzo").tabIndex = 0;
       this.alCerrar?.();
     }
     sale(mirar) {
       const d = this.plan();
+      this.propio = null;
       $("pizarra").hidden = true;
+      $("lienzo").tabIndex = 0;
       this.alEmpezar?.(d, mirar);
     }
     // Una copia del plan, lista para guardar o para pasarle a la batalla.
@@ -16692,13 +16787,21 @@ void main() {
       return JSON.parse(JSON.stringify(this.d));
     }
     nota(t) {
-      $("zPista").textContent = t || (matchMedia("(pointer: coarse)").matches ? "Tocá el mapa para marcar por dónde pasa el grupo. Tocá un punto para quitarlo, o un rombo para cambiar de puesto." : "Clic en el mapa: un punto del camino. Clic en un punto: lo quita. Arrastrarlo: lo mueve. Clic en un rombo: cambia de puesto.");
+      $("zPista").textContent = t || (matchMedia("(pointer: coarse)").matches ? "Tocá el mapa para marcar el camino. Tocá un punto para quitarlo; un rombo, para cambiar de puesto." : "Clic en el mapa: un punto del camino. Clic en un punto: lo quita. Arrastrarlo: lo mueve. Clic en un rombo: cambia de puesto.");
     }
+    // sugerido: el cambio fue pasar a un plan sugerido. Mientras haya un plan tuyo guardado, mirar los sugeridos no lo pisa: recién se guarda otro al editarlo o al bajar con él.
     cambio(nota = "", sugerido = false) {
-      if (!sugerido) this.d.nombre = "Tuyo";
+      if (!sugerido) {
+        if (this.propio) {
+          this.propio = null;
+          nota += (nota ? " " : "") + "Desde ahora este es tu plan.";
+        }
+        this.d.nombre = "Tuyo";
+        this.variante = -1;
+      }
       this.nota(nota);
       this.pinta();
-      this.alCambiar?.(this.plan());
+      if (!this.propio) this.alCambiar?.(this.plan());
     }
     rec(i) {
       const g = this.d.grupos[i], k = JSON.stringify([g.puesto, g.que, g.sale, g.ruta]), q = this.cache[i];
@@ -16716,18 +16819,28 @@ void main() {
       const r = $("zC").getBoundingClientRect(), v = this.vista;
       return [v.cx + ((e.clientX - r.left) / r.width - 0.5) * v.ancho, v.cz + ((e.clientY - r.top) / r.height - 0.5) * v.ancho, v.ancho / r.width];
     }
-    toca(e) {
-      if (e.button > 0) return;
-      const [x, z, m2] = this.aMundo(e), tol = Math.max(9, (e.pointerType === "mouse" ? 13 : 24) * m2), g = this.g, F = this.c.F;
-      this.cur = null;
-      let k = -1, d = tol;
-      g.ruta.forEach((q, i) => {
+    // El punto del camino que queda bajo el puntero, o -1. px: cuánto perdona, en píxeles de pantalla.
+    punto(e, px) {
+      const [x, z, m2] = this.aMundo(e);
+      let k = -1, d = Math.max(9, px * m2);
+      this.g.ruta.forEach((q, i) => {
         const l = hyp(q[0] - x, q[1] - z);
         if (l < d) {
           d = l;
           k = i;
         }
       });
+      return k;
+    }
+    toca(e) {
+      if (e.button > 0) return;
+      const dedo = e.pointerType !== "mouse", px = dedo ? 24 : 13;
+      this.cur = null;
+      if (dedo && this.pend) {
+        this.pend = null;
+        return;
+      }
+      const k = this.punto(e, px);
       if (k >= 0) {
         this.arr = { k, x: e.clientX, y: e.clientY, movio: false };
         try {
@@ -16736,12 +16849,28 @@ void main() {
         }
         return;
       }
-      const p = F.puestos.findIndex((p2) => hyp(p2.x - x, p2.z - z) < tol);
+      if (dedo) {
+        this.pend = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        return;
+      }
+      this.marca(e, px);
+    }
+    // Un toque o un clic en el mapa: sobre un rombo cambia el puesto del grupo; en otro lado suma un punto al camino.
+    marca(e, px) {
+      const [x, z, m2] = this.aMundo(e), g = this.g;
+      let p = -1, d = Math.max(9, px * m2);
+      this.c.F.puestos.forEach((q, i) => {
+        const l = hyp(q.x - x, q.z - z);
+        if (l < d) {
+          d = l;
+          p = i;
+        }
+      });
       if (p >= 0) {
         if (g.puesto !== p) {
           g.puesto = p;
           this.cambio(`Grupo ${this.sel + 1}: ahora va al puesto ${p + 1}.`);
-        }
+        } else this.nota(`El grupo ${this.sel + 1} ya va al puesto ${p + 1}.`);
         return;
       }
       this.agrega(x, z);
@@ -16751,6 +16880,7 @@ void main() {
       if (g.ruta.length >= PUNTOS) return this.nota(`Un camino lleva hasta ${PUNTOS} puntos. Quitá uno para marcar otro.`);
       const w = this.c.isla.terreno.at(x, z) > 0.4 ? F.hueco(x, z, 1.3, 8) : null;
       if (!w) return this.nota("Ahí no se puede pisar. Probá al lado, sobre tierra.");
+      if (g.ruta.some((q) => hyp(q[0] - w[0], q[1] - w[1]) < 1)) return this.nota("Ahí ya hay un punto del camino.");
       g.ruta.push([Math.round(w[0] * 10) / 10, Math.round(w[1] * 10) / 10]);
       this.son?.hacer("boton", null, true);
       this.cambio(`Punto ${g.ruta.length} de ${PUNTOS} para el grupo ${this.sel + 1}.`);
@@ -16760,7 +16890,7 @@ void main() {
       if (!a) return;
       if (!a.movio && Math.hypot(e.clientX - a.x, e.clientY - a.y) < 7) return;
       a.movio = true;
-      const [x, z] = this.aMundo(e), w = this.c.isla.terreno.at(x, z) > 0.4 ? this.c.F.hueco(x, z, 1.3, 8) : null;
+      const v = this.vista, [x0, z0] = this.aMundo(e), x = clamp(x0, v.cx - v.ancho / 2 + 4, v.cx + v.ancho / 2 - 4), z = clamp(z0, v.cz - v.ancho / 2 + 4, v.cz + v.ancho / 2 - 4), w = this.c.isla.terreno.at(x, z) > 0.4 ? this.c.F.hueco(x, z, 1.3, 8) : null;
       if (!w) return;
       this.g.ruta[a.k] = [Math.round(w[0] * 10) / 10, Math.round(w[1] * 10) / 10];
       if (!this.tArr) this.tArr = requestAnimationFrame(() => {
@@ -16768,7 +16898,13 @@ void main() {
         this.pinta();
       });
     }
-    suelta() {
+    suelta(e) {
+      const q = this.pend;
+      if (q) {
+        this.pend = null;
+        if (e.type === "pointerup" && e.pointerId === q.id && Math.hypot(e.clientX - q.x, e.clientY - q.y) < 10) this.marca(e, 24);
+        return;
+      }
       const a = this.arr;
       if (!a) return;
       this.arr = null;
@@ -16788,9 +16924,10 @@ void main() {
         this.pinta();
         return;
       }
-      if ((e.key === "Enter" || e.key === " ") && this.cur) {
+      if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
-        this.agrega(this.cur[0], this.cur[1]);
+        if (this.cur) this.agrega(this.cur[0], this.cur[1]);
+        else this.nota(TECLAS);
         return;
       }
       if ((e.key === "Backspace" || e.key === "Delete") && g.ruta.length) {
@@ -16801,17 +16938,20 @@ void main() {
     }
     // ---------- Dibujo ----------
     pinta() {
-      const c = this.c, d = this.d, F = c.F, cv = $("zC"), R = d.grupos.map((_, i) => this.rec(i)), u = clamp(560 / (cv.clientWidth || 560), 1, 2.6), sel = this.sel, g0 = this.g;
-      const { g, X: X2, Z: Z2 } = this.tab.mapa(cv, c.lienzo, c.isla, { ...this.vista, nombres: true, cumbre: false, evita: this.tab.tapan(F, 19), debajo: (g2, X3, Z3) => {
+      const c = this.c, d = this.d, F = c.F, cv = $("zC"), R = d.grupos.map((_, i) => this.rec(i)), u = clamp(700 / (cv.clientWidth || 700), 1, 2.6), sel = this.sel, g0 = this.g, S3 = sitios(R, F, cv.width / this.vista.ancho, sel, u);
+      this.S = S3;
+      this.u = u;
+      const { g, X: X2, Z: Z2 } = this.tab.mapa(cv, c.lienzo, c.isla, { ...this.vista, nombres: true, cumbre: false, evita: [...this.tab.tapan(F, 15 * u), ...tapanChapas(S3, u)], debajo: (g2, X3, Z3) => {
         trazos(g2, X3, Z3, R, sel, u);
+        chapas(g2, X3, Z3, S3, sel, d.mio, u, "lineas");
         this.tab.puestos(g2, X3, Z3, F, 15 * u);
       } });
-      chapas(g, X2, Z2, R, sel, d.mio, u);
+      chapas(g, X2, Z2, S3, sel, d.mio, u, "discos");
       g.save();
       g.textAlign = "center";
       g.textBaseline = "middle";
       g0.ruta.forEach((q, i) => {
-        const x = X2(q[0]), y = Z2(q[1]), r2 = 12 * u;
+        const x = X2(q[0]), y = Z2(q[1]), r2 = 13.5 * u;
         g.beginPath();
         g.arc(x, y, r2, 0, 7);
         g.fillStyle = "#fff6e6";
@@ -16850,19 +16990,21 @@ void main() {
       for (const f of this.filas) f();
       const p = F.puestos[g0.puesto], r = R[sel], n = this.tam(sel), de = p.de < 0 ? "sin dueño" : p.de === c.b ? "de tu bando" : `de los ${BANDOS[p.de].nombre}`;
       $("zQuien").innerHTML = `<b style="--k:${TIZAS2[sel % TIZAS2.length]}">Grupo ${sel + 1}</b> ${n} ${n === 1 ? "persona" : "personas"}${sel === d.mio ? ", con vos" : ""} · ` + (r.mal >= 0 ? `<em>No hay paso hasta ${r.mal < g0.ruta.length ? `el punto ${r.mal + 1}` : "el final"}: movelo o quitalo.</em>` : `llega a los ${reloj(r.t)} si no lo frenan`);
-      $("zPueN").textContent = `${p.nombre}, ${de}.`;
+      const sinAbrir = c.tipo === "avance" && !d.grupos.some((g2) => g2.puesto === 0 && g2.que !== "cubre");
+      $("zPueN").innerHTML = `${esc2(p.nombre)}, ${de}.` + (sinAbrir ? " <em>Falta un grupo que tome el puesto 1: hasta que caiga, los demás puestos no se abren.</em>" : c.tipo === "avance" && g0.puesto > 0 && g0.que !== "cubre" ? ` Espera cerca hasta que caiga el puesto ${g0.puesto}.` : "");
       $("zQueN").textContent = QUE[g0.que][1];
       $("zRitN").textContent = RITMO[g0.ritmo][1];
       $("zCam").textContent = g0.ruta.length ? `${g0.ruta.length} de ${PUNTOS} puntos. Pasa por ellos en orden${g0.que === "cubre" ? " y se queda en el último" : ""}.` : g0.que === "cubre" ? "Sin puntos: cubre desde unos veinte metros. Marcá un punto para elegir desde dónde." : "Sin puntos: va derecho al puesto.";
+      if (!g0.ruta.length && [$("zDes"), $("zLim")].includes(document.activeElement)) $("zC").focus({ preventScroll: true });
       $("zDes").disabled = $("zLim").disabled = !g0.ruta.length;
       const voy = sel === d.mio;
       $("zVoy").textContent = voy ? "Bajás con este grupo" : "Bajar con este grupo";
       $("zVoy").setAttribute("aria-pressed", String(voy));
-      const lim = c.limite, filas2 = [], orden = R.map((r2, i) => [r2.t, i]).sort((a, b) => a[0] - b[0]), pos = [];
+      const lim = c.limite, sep = 100 * 30 / ($("zHoraP").clientWidth || 330), filas2 = [], orden = R.map((r2, i) => [r2.t, i]).sort((a, b) => a[0] - b[0]), pos = [];
       for (const [t, i] of orden) {
         const x = clamp(t / lim, 0, 1) * 100;
         let f = 0;
-        while (filas2[f] != null && x - filas2[f] < 9) f++;
+        while (filas2[f] != null && x - filas2[f] < sep) f++;
         filas2[f] = x;
         pos[i] = [x, f];
       }
@@ -16871,7 +17013,7 @@ void main() {
       $("zHoraF").textContent = `${reloj(lim)}, sube el agua`;
       $("zZoom").hidden = this.cerca.ancho >= HALF * 2 - 1;
       $("zZoom").textContent = this.todo ? "Acercar" : "Ver toda la isla";
-      $("zSug").textContent = d.nombre === "Tuyo" ? "Ver un plan sugerido" : `Plan ${d.nombre.toLowerCase()}. Ver otro`;
+      $("zSug").textContent = d.nombre === "Tuyo" ? "Ver un plan sugerido" : `Plan ${d.nombre.toLowerCase()}. ${this.propio && this.variante === planes(c.tipo).length - 1 ? "Volver al tuyo" : "Ver otro"}`;
       $("zYa").textContent = `Bajar con el grupo ${d.mio + 1}`;
     }
     tam(i) {
@@ -16919,12 +17061,12 @@ void main() {
   var horizonte = new Horizonte(escena);
   var son = new Sonido();
   var tab = new Tablero();
-  var piz = new Pizarra(tab, { son, alCambiar: (d) => guarda("pizarra", { firma: piz.firma, d }), alCerrar: () => {
+  var piz = new Pizarra(tab, { son, alCambiar: (d) => guardaPlan(piz.firma, d), alCerrar: () => {
     $("portada").inert = false;
     carta();
     $("jugar").focus({ preventScroll: true });
   }, alEmpezar: (d, mirar) => {
-    guarda("pizarra", { firma: piz.firma, d });
+    guardaPlan(piz.firma, d);
     $("portada").inert = false;
     empezar(mirar);
   } });
@@ -17151,12 +17293,29 @@ void main() {
     const A2 = armar(op.tipoP, op.por, op.bando, TACTIL ? 40 : 82), n = A2.n[op.bando], tam = tamPara(n, op.tamP), F = trazar(isla, semilla2, { ...A2.frente, nivel: 0 });
     return { A: A2, n, tam, F, firma: [semilla2, op.bando, op.por, op.tipoP, tam].join(".") };
   }
+  var planesG = null;
+  function planes2() {
+    if (!planesG) {
+      const g = lee("pizarra", null);
+      planesG = g && g.v === 2 && g.p && typeof g.p === "object" ? g.p : g && typeof g.firma === "string" && g.d ? { [g.firma]: g.d } : {};
+    }
+    return planesG;
+  }
+  function guardaPlan(firma, d) {
+    const p = planes2();
+    delete p[firma];
+    p[firma] = d;
+    const K2 = Object.keys(p);
+    while (K2.length > 8) delete p[K2.shift()];
+    guarda("pizarra", { v: 2, p });
+  }
   function planGuardado(D4) {
-    const g = lee("pizarra", null);
-    return g && g.firma === D4.firma && g.d ? g.d : null;
+    const d = planes2()[D4.firma];
+    return d && typeof d === "object" ? d : null;
   }
   function planDe(D4) {
-    return planGuardado(D4) || sugerir(D4.F, { b: op.bando, n: D4.n, tam: D4.tam, tipo: op.tipoP });
+    const g = planGuardado(D4);
+    return g ? normalizar(g, D4.F, { b: op.bando, n: D4.n, tipo: op.tipoP }) : sugerir(D4.F, { b: op.bando, n: D4.n, tam: D4.tam, tipo: op.tipoP });
   }
   function bandosConPlan() {
     const D4 = datosPlan();
@@ -17218,12 +17377,15 @@ void main() {
     }
     $("lema").textContent = G2 ? va() ? `Batalla ${G2.i + 1} de ${largo(guerra)}: ${G2.nombre}. ${G2.lema}` : op.larga ? "Cinco batallas seguidas en la misma isla, cada una con otro objetivo y con el agua más alta. Cómo te va en una cambia la siguiente." : "Tres batallas seguidas en la misma isla, con el agua cada vez más alta. Cómo te va en una cambia la siguiente." : conPlan ? "Antes de bajar armás el plan en la pizarra: qué grupo va a cada puesto, por dónde y cuándo. Vos bajás con uno de ellos. Cuando empieza la batalla, el plan ya no se cambia." : op.juego === "bandos" ? "Faroleros y Estibadores pelean por tres puestos antes de que suba el agua. Bajás armado y con compañeros." : "La isla se hunde de a tramos. Bajás en globo, juntás lo que encontrás y trepás. Gana quien quede en pie.";
     if (op.juego !== "todos") {
-      const F = DP ? DP.F : trazar(isla, semilla2, G2 ? { ...G2.frente, nivel: nivP } : {}), mio = va() ? guerra.bando : op.bando, tipo = DP ? op.tipoP : G2?.tipo, RP = DP ? rutasDe(DP) : null;
-      const { g: gc, X: Xc, Z: Zc } = tab.mapa($("cartaC"), isla3d.lienzo, isla, { nombres: true, cumbre: false, evita: tab.tapan(F, 19), debajo: (g, X2, Z2) => {
-        if (RP) trazos(g, X2, Z2, RP.R, RP.mio, 1.5);
+      const F = DP ? DP.F : trazar(isla, semilla2, G2 ? { ...G2.frente, nivel: nivP } : {}), mio = va() ? guerra.bando : op.bando, tipo = DP ? op.tipoP : G2?.tipo, RP = DP ? rutasDe(DP) : null, cc = $("cartaC"), uc = Math.max(1.5, 0.69 * cc.width / (cc.clientWidth || cc.width)), SP = RP ? sitios(RP.R, F, cc.width / (HALF * 2), RP.mio, uc, null, 19) : [];
+      const { g: gc, X: Xc, Z: Zc } = tab.mapa(cc, isla3d.lienzo, isla, { nombres: true, cumbre: false, evita: [...tab.tapan(F, 19), ...tapanChapas(SP, uc)], debajo: (g, X2, Z2) => {
+        if (RP) {
+          trazos(g, X2, Z2, RP.R, RP.mio, uc);
+          chapas(g, X2, Z2, SP, RP.mio, RP.mio, uc, "lineas");
+        }
         tab.puestos(g, X2, Z2, F, 19);
       } });
-      if (RP) chapas(gc, Xc, Zc, RP.R, RP.mio, RP.mio, 1.5);
+      if (RP) chapas(gc, Xc, Zc, SP, RP.mio, RP.mio, uc, "discos");
       const N4 = F.puestos.map((p) => p.nombre), base = F.bases[mio].nombre;
       $("caeEn").textContent = tipo === "avance" ? `Tu base: ${base}. Primer puesto: ${N4[0]}.` : tipo === "defensa" ? `Cuidan: ${N4.join(", ").replace(/, ([^,]+)$/, " y $1")}.` : tipo === "mastil" ? `Tu base: ${base}. El mástil: ${N4[0]}.` : tipo === "golpes" ? `Puestos: ${N4.join(", ").replace(/, ([^,]+)$/, " y $1")}.` : `Tu base: ${base}. En el medio: ${F.medio}.`;
       return;
@@ -17526,15 +17688,19 @@ void main() {
     else if (estaba) lienzo.focus({ preventScroll: true });
   }
   function dibujarMapa() {
-    const { g, X: X2, Z: Z2 } = tab.mapa($("mapaC"), isla3d.lienzo, isla, { nombres: true, evita: P3.batalla ? tab.tapan(P3.batalla, 17) : [], debajo: (g2, X3, Z3) => {
-      if (rutasPlan) trazos(g2, X3, Z3, rutasPlan, grupoMio(), 1.7, gruposVivos());
+    const cm = $("mapaC"), um = Math.max(1.7, 0.69 * cm.width / (cm.clientWidth || cm.width)), SP = rutasPlan ? sitios(rutasPlan, P3.batalla, cm.width / (HALF * 2), grupoMio(), um, gruposVivos(), 17) : [];
+    const { g, X: X2, Z: Z2 } = tab.mapa(cm, isla3d.lienzo, isla, { nombres: true, evita: P3.batalla ? [...tab.tapan(P3.batalla, 17), ...tapanChapas(SP, um)] : [], debajo: (g2, X3, Z3) => {
+      if (rutasPlan) {
+        trazos(g2, X3, Z3, rutasPlan, grupoMio(), um, gruposVivos());
+        chapas(g2, X3, Z3, SP, grupoMio(), grupoMio(), um, "lineas");
+      }
       tab.naves(g2, X3, Z3, P3, 11);
       if (P3.batalla) {
         tab.puestos(g2, X3, Z3, P3.batalla, 17);
         tab.destino(g2, X3, Z3, P3.batalla, 17);
       }
     } });
-    if (rutasPlan) chapas(g, X2, Z2, rutasPlan, grupoMio(), grupoMio(), 1.7, gruposVivos());
+    if (rutasPlan) chapas(g, X2, Z2, SP, grupoMio(), grupoMio(), um, "discos");
     $("mapaB").textContent = rutasPlan ? " Rombos: los puestos. Líneas de color: el camino de cada grupo. Aro doble: el tuyo." : P3.batalla ? " Rombos: los puestos, del color de quien los tiene. Cuadrados grandes: las bases. Aro blanco: a dónde mandaste a tu grupo." : "";
     for (const c of P3.cajones) if (!c.abierto) {
       g.fillStyle = "#ff5a1f";
@@ -18247,7 +18413,7 @@ void main() {
           }
           const t = e.q === "sale" ? "sale" : e.q === "llega" ? G2.que === "cubre" ? `cubre el ${n}` : `llegó al ${n}` : "sigue por su cuenta";
           if (mio2) {
-            tab.cartel(`Tu grupo ${t}`, e.q === "libre" ? "Cumplió su parte del plan." : "", 2.2);
+            tab.cartel(`Tu grupo ${t}`, e.q === "libre" ? { hecho: "Cumplió su parte del plan.", paso: "Su puesto ya no se disputa.", abre: "Casi no queda quien abra el paso: van ustedes.", agua: "Sube el agua: hay que buscar altura." }[e.por] || "" : "", 2.4);
             if (e.q !== "libre") son.hacer("boton", null, true);
           } else tab.parte(`Grupo ${G2.i + 1} ${t}`, G2.i);
           break;
@@ -18452,7 +18618,7 @@ void main() {
             requestAnimationFrame(acomodo);
             if (P3.batalla?.plan) {
               const L2 = P3.batalla.plan.linea(yo), G2 = L2.G;
-              tab.cartel(L2.t, `${G2.p.nombre}. ${QUE[G2.que][0]}${G2.ruta.length ? `, por ${G2.ruta.length === 1 ? "el punto marcado" : `los ${G2.ruta.length} puntos marcados`}` : ""}. El aro naranja marca a dónde va tu grupo.`, 3.6);
+              tab.cartel(L2.t, `${G2.p.nombre}. ${QUE[G2.que][0]}${G2.ruta.length ? `, por ${G2.ruta.length === 1 ? "el punto marcado" : `los ${G2.ruta.length} puntos marcados`}` : ""}.${TACTIL ? "" : " El aro naranja marca a dónde va tu grupo."}`, 3.6);
             } else if (P3.batalla) {
               const S3 = P3.batalla.mision, p = S3 ? S3.puestoDe(yo) : P3.batalla.puestos[1];
               tab.cartel(!S3 ? "Al puesto del medio" : S3.tipo === "mastil" ? "Al mástil" : `${S3.ataca === yo.bando ? "Al" : "Cuidá el"} puesto ${p.i + 1}`, S3 && enGuerra ? enGuerra.corto : `${p.nombre}. ${["", "Un compañero va", "Dos compañeros van", "Tres compañeros van", "Cuatro compañeros van", "Cinco compañeros van"][Math.min(5, P3.batalla.grupo.length)]} con vos.`, 3.2);
@@ -18538,8 +18704,8 @@ void main() {
     $("fTit").textContent = gane ? "Ganó tu bando" : `Ganaron los ${G2.nombre}`;
     $("fSub").textContent = (B3.mision ? B3.mision.cierre(BANDOS.map((b) => b.nombre), reloj) + " " : "") + `${v[g] === 1 ? "Quedó" : "Quedaron"} ${v[g]} ${v[g] === 1 ? G2.uno : G2.nombre} en pie contra ${v[1 - g]} ${v[1 - g] === 1 ? BANDOS[1 - g].uno : BANDOS[1 - g].nombre}.` + (yo && B3.relevos ? ` Pasaste por ${B3.relevos + 1} personajes.` : "");
     if (B3.plan) {
-      const R = B3.plan.resumen(), ll = R.filter((r) => r.llego >= 0).length;
-      $("fSub").textContent += ` Del plan: ${ll === R.length ? R.length === 1 ? "el grupo llegó" : `los ${R.length} grupos llegaron` : ll ? `${ll === 1 ? "llegó un grupo" : `llegaron ${ll} grupos`} de ${R.length}` : "no llegó un solo grupo"} a su lugar.`;
+      const R = B3.plan.resumen().filter((r) => !r.sobra), ll = R.filter((r) => r.llego >= 0).length;
+      if (R.length) $("fSub").textContent += ` Del plan: ${ll === R.length ? R.length === 1 ? "el grupo llegó" : `los ${R.length} grupos llegaron` : ll ? `${ll === 1 ? "llegó un grupo" : `llegaron ${ll} grupos`} de ${R.length}` : "no llegó un solo grupo"} a su lugar.`;
     }
     $("fRep").hidden = !B3.plan;
     $("fDat").innerHTML = (yo ? [["Tus bajas", B3.sumaMia("bajas")], ["Daño", Math.round(B3.sumaMia("danoHecho"))], ["Duró", reloj(P3.t)]] : [[BANDOS[0].nombre, v[0]], [BANDOS[1].nombre, v[1]], ["Duró", reloj(P3.t)]]).map(([k, v2]) => `<div><dt>${k}</dt><dd>${v2}</dd></div>`).join("");
@@ -18885,6 +19051,10 @@ void main() {
   });
   requestAnimationFrame(() => setTimeout(() => {
     if (va()) semilla2 = guerra.semilla;
+    else if (op.juego === "plan" && !Q3.get("semilla")) {
+      const s = +(Object.keys(planes2()).pop() || "").split(".")[0];
+      if (s > 0) semilla2 = s;
+    }
     crearIsla();
     calidad();
     record();
