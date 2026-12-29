@@ -21,11 +21,11 @@ export function trazos(g, X, Z, R, sel, u = 1, vivo = null) {
   g.restore();
 }
 // Dónde va la chapa numerada de cada grupo: cerca del final de su camino, corrida para no tapar puestos, bases ni otras chapas. e: píxeles del lienzo por metro. rp: el tamaño con que se dibujan los puestos.
-export function sitios(R, F, e, sel, u = 1, vivo = null, rp = 15 * u) {
-  const n = R.length, fijos = [...F.puestos.map(p => [p.x, p.z, rp * 1.35]), ...[...F.bases, ...(F.otras || [])].filter(b => !b.oculta).map(b => [b.x, b.z, rp * 0.9])], S = [];
+export function sitios(R, F, e, sel, u = 1, vivo = null, rp = 15 * u, mio = sel, cajas = []) { // cajas: rectángulos en metros que tampoco hay que tapar (los nombres)
+  const n = R.length, fijos = [...F.puestos.map(p => [p.x, p.z, rp * 1.35]), ...[...F.bases, ...(F.otras || [])].filter(b => !b.oculta).map(b => [b.x, b.z, rp * 1.2])], S = [];
   R.forEach((r, i) => {
-    if (vivo && !vivo[i]) { S[i] = null; return; } const f = r.traza[r.traza.length - 1], a0 = -Math.PI / 2 + (i + 0.5) * Math.PI * 2 / Math.max(n, 3), d = (r.cubre ? 30 : 47) * u / e, rad = (i === sel ? 17 : 14) * u; let m = null;
-    for (const da of [0, 0.55, -0.55, 1.1, -1.1, 1.7, -1.7, 2.4, -2.4, Math.PI]) { const x = f[0] + Math.cos(a0 + da) * d, z = f[1] + Math.sin(a0 + da) * d; let pisa = 0; for (const [qx, qz, qr] of fijos) pisa += Math.max(0, (rad + qr) / e - hyp(x - qx, z - qz)); for (const o of S) if (o) pisa += Math.max(0, (rad + o.rad + 3 * u) / e - hyp(x - o.x, z - o.z)); if (!m || pisa < m.pisa - 1e-6) m = { x, z, rad, pisa, fx: f[0], fz: f[1] }; if (!pisa) break; }
+    if (vivo && !vivo[i]) { S[i] = null; return; } const f = r.traza[r.traza.length - 1], a0 = -Math.PI / 2 + (i + 0.5) * Math.PI * 2 / Math.max(n, 3), d = (r.cubre ? 30 : 47) * u / e, rad = (i === sel ? 17 : 14) * u, ocupa = rad + (i === mio ? 11 : 3) * u; let m = null; // ocupa: el disco con su trazo; el del grupo propio, con el aro doble
+    lejos: for (const k of [1, 1.5, 2]) for (const da of [0, 0.55, -0.55, 1.1, -1.1, 1.7, -1.7, 2.4, -2.4, Math.PI]) { const x = f[0] + Math.cos(a0 + da) * d * k, z = f[1] + Math.sin(a0 + da) * d * k; let pisa = 0; for (const [qx, qz, qr] of fijos) pisa += Math.max(0, (ocupa + qr) / e - hyp(x - qx, z - qz)); for (const o of S) if (o) pisa += Math.max(0, (ocupa + o.ocupa) / e - hyp(x - o.x, z - o.z)); for (const [x0, z0, x1, z1] of cajas) pisa += Math.max(0, ocupa / e - hyp(x - clamp(x, x0, x1), z - clamp(z, z0, z1))); if (!m || pisa < m.pisa - 1e-6) m = { x, z, rad, ocupa, pisa, fx: f[0], fz: f[1] }; if (!pisa) break lejos; } // si cerca no hay lugar libre, la chapa se aleja con una línea más larga
     S[i] = m;
   });
   return S;
@@ -41,7 +41,7 @@ export function chapas(g, X, Z, S, sel, mio, u = 1, capa = '') {
   g.restore();
 }
 // Lo que ocupan las chapas, para que los nombres del mapa busquen otro hueco.
-export const tapanChapas = (S, u = 1) => S.filter(Boolean).map(s => [s.x, s.z, s.rad + 4 * u]);
+export const tapanChapas = (S, u = 1) => S.filter(Boolean).map(s => [s.x, s.z, s.ocupa ?? s.rad + 4 * u]);
 
 export class Pizarra {
   // tab: el tablero, que sabe dibujar el mapa. alEmpezar(plan, mirar) y alCambiar(plan): avisos hacia afuera.
@@ -61,7 +61,7 @@ export class Pizarra {
     clic('zYa', () => this.sale(false)); clic('zMir', () => this.sale(true)); clic('zZoom', () => { this.todo = !this.todo; this.pinta(); });
     cv.addEventListener('pointerdown', e => this.toca(e)); cv.addEventListener('pointermove', e => this.arrastra(e)); const suelta = e => this.suelta(e); cv.addEventListener('pointerup', suelta); cv.addEventListener('pointercancel', e => { this.arr = null; suelta(e); });
     cv.addEventListener('touchstart', e => { if (e.touches.length === 1 && this.punto(e.touches[0], 24) >= 0) e.preventDefault(); }, { passive: false }); // sobre un punto, el dedo lo arrastra; en el resto del mapa, deslizar desplaza la pizarra
-    cv.addEventListener('keydown', e => this.tecla(e)); cv.addEventListener('blur', () => { if (this.cur) { this.cur = null; this.pinta(); } }); cv.addEventListener('focus', () => { if (cv.matches(':focus-visible')) this.nota(TECLAS); });
+    cv.addEventListener('keydown', e => this.tecla(e)); cv.addEventListener('blur', () => { if (this.cur) { this.cur = null; this.pinta(); } }); cv.addEventListener('focus', () => { if (!this.mudo && cv.matches(':focus-visible')) this.nota(TECLAS); });
     addEventListener('keydown', e => { if (e.key === 'Escape' && this.abierta) { e.stopPropagation(); e.preventDefault(); this.cerrar(); } }, true); // desde la ventana: cierra aunque el foco haya quedado fuera de la pizarra
     addEventListener('resize', () => { if (!$('pizarra').hidden) this.pinta(); });
   }
@@ -72,19 +72,19 @@ export class Pizarra {
   abrir(c, plan) {
     this.c = c; this.ok = (a, b) => { const r = c.isla.rutas.buscar(a[0], a[1], b[0], b[1], 0, c.isla.terreno.at(a[0], a[1])); return !!r && r.llega; }; this.cache = []; this.cur = null; this.arr = null; this.pend = null; this.propio = null; this.variante = 0; this.todo = false;
     { const L = [...c.F.bases, ...c.F.puestos, ...(c.F.otras || [])], xs = L.map(p => p.x), zs = L.map(p => p.z), a = clamp(Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) + 170, 260, HALF * 2), m = (v, w) => clamp((Math.min(...v) + Math.max(...v)) / 2, w / 2 - HALF, HALF - w / 2); this.cerca = { cx: m(xs, a), cz: m(zs, a), ancho: a }; } // de entrada, el mapa muestra el frente con aire alrededor para los rodeos
-    if (plan) { this.d = normalizar(plan, c.F, c); this.variante = this.d.nombre === 'Tuyo' ? -1 : Math.max(0, planes(c.tipo).indexOf(this.d.nombre)); } else { this.d = null; this.sugerido(); } this.sel = this.d.mio; // sin plan guardado para esta batalla no se hereda nada de la anterior this.tab.mojar(c.isla.terreno, 0, 0);
+    if (plan) { this.d = normalizar(plan, c.F, c); this.variante = this.d.nombre === 'Tuyo' ? -1 : Math.max(0, planes(c.tipo).indexOf(this.d.nombre)); if (plan.tuyo && this.d.nombre !== 'Tuyo') this.propio = { ...normalizar(plan.tuyo, c.F, c), nombre: 'Tuyo' }; } else { this.d = null; this.sugerido(); } this.sel = this.d.mio; this.tab.mojar(c.isla.terreno, 0, 0); // sin plan guardado para esta batalla no se hereda nada de la anterior
     const T = TIPOS[c.tipo] || TIPOS[''], B = BANDOS[c.b]; $('zSub').textContent = `${T[0]} · ${B.nombre} · ${c.n} en ${this.d.grupos.length} grupos${c.rival && c.rival !== c.n ? `, contra ${c.rival}` : ''}`; $('zQueEs').textContent = `${T[1]} ${T[2]}`; $('pizarra').dataset.b = c.b;
     $('pizarra').hidden = false; $('lienzo').tabIndex = -1; this.nota(''); this.pinta(); $('pizarra').scrollTop = 0; $('pizarra').querySelector('.zLado').scrollTop = 0; $('zYa').focus({ preventScroll: true });
   }
-  sugerido() { const c = this.c, mio = this.d?.mio || 0; this.d = normalizar(sugerir(c.F, { b: c.b, n: c.n, tam: c.tam, tipo: c.tipo, v: this.variante, ok: this.ok }), c.F, c); this.d.mio = Math.min(mio, this.d.grupos.length - 1); }
+  sugerido() { const c = this.c, mio = this.d?.mio || 0; this.d = normalizar(sugerir(c.F, { b: c.b, n: c.n, tam: c.tam, tipo: c.tipo, v: this.variante, ok: this.ok }), c.F, c); this.d.mio = Math.min(mio, this.d.grupos.length - 1); this.sel = Math.min(this.sel, this.d.grupos.length - 1); }
   // El botón de planes sugeridos los recorre de a uno. Si venías con un plan tuyo, queda guardado y vuelve al final de la ronda.
   otro() {
     const N = planes(this.c.tipo).length; if (this.d.nombre === 'Tuyo') { this.propio = this.plan(); this.variante = 0; } else this.variante++;
-    if (this.variante >= N) { if (this.propio) { this.d = this.propio; this.propio = null; this.variante = -1; this.sel = Math.min(this.sel, this.d.grupos.length - 1); this.cur = null; this.nota('Volviste a tu plan.'); this.pinta(); return; } this.variante = 0; }
+    if (this.variante >= N) { if (this.propio) { this.d = this.propio; this.propio = null; this.variante = -1; this.sel = Math.min(this.sel, this.d.grupos.length - 1); this.cur = null; this.nota('Volviste a tu plan.'); this.pinta(); this.alCambiar?.(this.plan()); return; } this.variante = 0; }
     this.sugerido(); this.cur = null; this.cambio(`Plan sugerido: ${this.d.nombre.toLowerCase()}.${this.propio ? ' El tuyo sigue guardado: vuelve al final de la ronda.' : ''}`, true);
   }
   cerrar() { if (!this.abierta) return; $('pizarra').hidden = true; $('lienzo').tabIndex = 0; this.alCerrar?.(); }
-  sale(mirar) { const d = this.plan(); this.propio = null; $('pizarra').hidden = true; $('lienzo').tabIndex = 0; this.alEmpezar?.(d, mirar); }
+  sale(mirar) { const d = this.plan(); if (this.propio) d.tuyo = this.propio; this.propio = null; $('pizarra').hidden = true; $('lienzo').tabIndex = 0; this.alEmpezar?.(d, mirar); }
   // Una copia del plan, lista para guardar o para pasarle a la batalla.
   plan() { return JSON.parse(JSON.stringify(this.d)); }
   nota(t) { $('zPista').textContent = t || (matchMedia('(pointer: coarse)').matches ? 'Tocá el mapa para marcar el camino. Tocá un punto para quitarlo; un rombo, para cambiar de puesto.' : 'Clic en el mapa: un punto del camino. Clic en un punto: lo quita. Arrastrarlo: lo mueve. Clic en un rombo: cambia de puesto.'); }
@@ -110,10 +110,14 @@ export class Pizarra {
     this.agrega(x, z);
   }
   agrega(x, z) {
-    const g = this.g, F = this.c.F; if (g.ruta.length >= PUNTOS) return this.nota(`Un camino lleva hasta ${PUNTOS} puntos. Quitá uno para marcar otro.`); const w = this.c.isla.terreno.at(x, z) > 0.4 ? F.hueco(x, z, 1.3, 8) : null; if (!w) return this.nota('Ahí no se puede pisar. Probá al lado, sobre tierra.'); if (g.ruta.some(q => hyp(q[0] - w[0], q[1] - w[1]) < 1)) return this.nota('Ahí ya hay un punto del camino.');
+    const g = this.g, F = this.c.F; if (g.ruta.length >= PUNTOS) return this.nota(`Un camino lleva hasta ${PUNTOS} puntos. Quitá uno para marcar otro.`); const w = this.c.isla.terreno.at(x, z) > 0.4 ? F.hueco(x, z, 1.3, 8) : null; if (!w) return this.nota('Ahí no se puede pisar. Probá al lado, sobre tierra.'); if (this.bajoBoton(w)) return this.nota('Ahí queda tapado por el botón de la vista. Probá al lado.'); if (g.ruta.some(q => hyp(q[0] - w[0], q[1] - w[1]) < 1)) return this.nota('Ahí ya hay un punto del camino.');
     g.ruta.push([Math.round(w[0] * 10) / 10, Math.round(w[1] * 10) / 10]); this.son?.hacer('boton', null, true); this.cambio(`Punto ${g.ruta.length} de ${PUNTOS} para el grupo ${this.sel + 1}.`);
   }
-  arrastra(e) { const a = this.arr; if (!a) return; if (!a.movio && Math.hypot(e.clientX - a.x, e.clientY - a.y) < 7) return; a.movio = true; const v = this.vista, [x0, z0] = this.aMundo(e), x = clamp(x0, v.cx - v.ancho / 2 + 4, v.cx + v.ancho / 2 - 4), z = clamp(z0, v.cz - v.ancho / 2 + 4, v.cz + v.ancho / 2 - 4), w = this.c.isla.terreno.at(x, z) > 0.4 ? this.c.F.hueco(x, z, 1.3, 8) : null; if (!w) return; this.g.ruta[a.k] = [Math.round(w[0] * 10) / 10, Math.round(w[1] * 10) / 10]; if (!this.tArr) this.tArr = requestAnimationFrame(() => { this.tArr = 0; this.pinta(); }); }
+  // Lo que va encima del mapa (el botón de la vista y, en pantallas chicas, la franja del aviso), en metros: ahí no se pone una chapa.
+  encima() { const r = $('zC').getBoundingClientRect(), v = this.vista, out = []; if (!r.width) return out; for (const id of ['zZoom', 'zPista']) { const e = $(id), q = e.getBoundingClientRect(); if (e.hidden || !q.width || q.left >= r.right || q.right <= r.left || q.top >= r.bottom || q.bottom <= r.top) continue; const arriba = id === 'zPista' ? Math.min(q.top, r.bottom - 48) : q.top; /* la franja cambia de alto con cada aviso: se reserva siempre lo mismo */ out.push([v.cx + ((q.left - r.left) / r.width - 0.5) * v.ancho, v.cz + ((arriba - r.top) / r.height - 0.5) * v.ancho, v.cx + ((q.right - r.left) / r.width - 0.5) * v.ancho, v.cz + ((q.bottom - r.top) / r.height - 0.5) * v.ancho]); } return out; }
+  // ¿Ese lugar del mapa queda debajo del botón de la vista?
+  bajoBoton(w) { const b = $('zZoom'); if (b.hidden) return false; const r = $('zC').getBoundingClientRect(), q = b.getBoundingClientRect(), v = this.vista, x = r.left + ((w[0] - v.cx) / v.ancho + 0.5) * r.width, y = r.top + ((w[1] - v.cz) / v.ancho + 0.5) * r.height, m = 17 * (this.u || 1) * r.width / 1000; return x > q.left - m && x < q.right + m && y > q.top - m && y < q.bottom + m; }
+  arrastra(e) { const a = this.arr; if (!a) return; if (!a.movio && Math.hypot(e.clientX - a.x, e.clientY - a.y) < 7) return; a.movio = true; const v = this.vista, [x0, z0] = this.aMundo(e), x = clamp(x0, v.cx - v.ancho / 2 + 4, v.cx + v.ancho / 2 - 4), z = clamp(z0, v.cz - v.ancho / 2 + 4, v.cz + v.ancho / 2 - 4), w = this.c.isla.terreno.at(x, z) > 0.4 ? this.c.F.hueco(x, z, 1.3, 8) : null; if (!w || this.bajoBoton(w)) return; this.g.ruta[a.k] = [Math.round(w[0] * 10) / 10, Math.round(w[1] * 10) / 10]; if (!this.tArr) this.tArr = requestAnimationFrame(() => { this.tArr = 0; this.pinta(); }); }
   suelta(e) { const q = this.pend; if (q) { this.pend = null; if (e.type === 'pointerup' && e.pointerId === q.id && Math.hypot(e.clientX - q.x, e.clientY - q.y) < 10) this.marca(e, 24); return; } const a = this.arr; if (!a) return; this.arr = null; if (!a.movio) { this.g.ruta.splice(a.k, 1); this.cambio('Punto quitado.'); } else this.cambio('Punto movido.'); }
   // Con teclado: las flechas mueven una cruz; Enter marca un punto; Suprimir quita el último.
   tecla(e) {
@@ -123,9 +127,9 @@ export class Pizarra {
 
   // ---------- Dibujo ----------
   pinta() {
-    const c = this.c, d = this.d, F = c.F, cv = $('zC'), R = d.grupos.map((_, i) => this.rec(i)), u = clamp(700 / (cv.clientWidth || 700), 1, 2.6), sel = this.sel, g0 = this.g, S = sitios(R, F, cv.width / this.vista.ancho, sel, u); this.S = S; this.u = u; // u: cuánto agrandar las marcas para que sus números no bajen de 13 px en pantalla
+    const c = this.c, d = this.d, F = c.F, cv = $('zC'), R = d.grupos.map((_, i) => this.rec(i)), u = clamp(700 / (cv.clientWidth || 700), 1, 2.6), sel = this.sel, g0 = this.g, N = this.tab.mapa(cv, c.lienzo, c.isla, { ...this.vista, nombres: true, cumbre: false, medir: true, evita: this.tab.tapan(F, 15 * u) }).rotulos, S = sitios(R, F, cv.width / this.vista.ancho, sel, u, null, 15 * u, d.mio, [...N, ...this.encima()]); this.S = S; this.u = u; // u: cuánto agrandar las marcas para que sus números no bajen de 13 px en pantalla
     const { g, X, Z } = this.tab.mapa(cv, c.lienzo, c.isla, { ...this.vista, nombres: true, cumbre: false, evita: [...this.tab.tapan(F, 15 * u), ...tapanChapas(S, u)], debajo: (g, X, Z) => { trazos(g, X, Z, R, sel, u); chapas(g, X, Z, S, sel, d.mio, u, 'lineas'); this.tab.puestos(g, X, Z, F, 15 * u); } });
-    chapas(g, X, Z, S, sel, d.mio, u, 'discos'); g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
+    this.tab.puestos(g, X, Z, F, 15 * u, true, false); /* los rombos otra vez, arriba de los nombres: su número no se tapa */ chapas(g, X, Z, S, sel, d.mio, u, 'discos'); g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
     g0.ruta.forEach((q, i) => { const x = X(q[0]), y = Z(q[1]), r = 13.5 * u; g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = '#fff6e6'; g.lineWidth = 5 * u; g.strokeStyle = TINTA; g.stroke(); g.fill(); g.lineWidth = 3 * u; g.strokeStyle = TIZAS[sel % TIZAS.length]; g.stroke(); g.fillStyle = TINTA; g.font = `800 ${Math.round(r * 1.4)}px "Barlow Semi Condensed",sans-serif`; g.fillText(i + 1, x, y + r * 0.08); });
     if (this.cur) { const x = X(this.cur[0]), y = Z(this.cur[1]), r = 16 * u; for (const [col, w] of [[TINTA, 8 * u], ['#fff6e6', 3.5 * u]]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x - r, y); g.lineTo(x + r, y); g.moveTo(x, y - r); g.lineTo(x, y + r); g.stroke(); } } g.restore();
     // Las fichas de los grupos.
@@ -135,7 +139,7 @@ export class Pizarra {
     const sinAbrir = c.tipo === 'avance' && !d.grupos.some(g => g.puesto === 0 && g.que !== 'cubre'); // en un asalto los puestos se abren de a uno: alguien tiene que tomar el primero
     $('zPueN').innerHTML = `${esc(p.nombre)}, ${de}.` + (sinAbrir ? ' <em>Falta un grupo que tome el puesto 1: hasta que caiga, los demás puestos no se abren.</em>' : c.tipo === 'avance' && g0.puesto > 0 && g0.que !== 'cubre' ? ` Espera cerca hasta que caiga el puesto ${g0.puesto}.` : ''); $('zQueN').textContent = QUE[g0.que][1]; $('zRitN').textContent = RITMO[g0.ritmo][1];
     $('zCam').textContent = g0.ruta.length ? `${g0.ruta.length} de ${PUNTOS} puntos. Pasa por ellos en orden${g0.que === 'cubre' ? ' y se queda en el último' : ''}.` : g0.que === 'cubre' ? 'Sin puntos: cubre desde unos veinte metros. Marcá un punto para elegir desde dónde.' : 'Sin puntos: va derecho al puesto.';
-    if (!g0.ruta.length && [$('zDes'), $('zLim')].includes(document.activeElement)) $('zC').focus({ preventScroll: true }); /* un botón apagado suelta el foco: pasa al mapa */ $('zDes').disabled = $('zLim').disabled = !g0.ruta.length; const voy = sel === d.mio; $('zVoy').textContent = voy ? 'Bajás con este grupo' : 'Bajar con este grupo'; $('zVoy').setAttribute('aria-pressed', String(voy));
+    if (!g0.ruta.length && [$('zDes'), $('zLim')].includes(document.activeElement)) { this.mudo = true; $('zC').focus({ preventScroll: true }); this.mudo = false; } /* un botón apagado suelta el foco: pasa al mapa */ $('zDes').disabled = $('zLim').disabled = !g0.ruta.length; const voy = sel === d.mio; $('zVoy').textContent = voy ? 'Bajás con este grupo' : 'Bajar con este grupo'; $('zVoy').setAttribute('aria-pressed', String(voy));
     // La línea de tiempo: cuándo llega cada grupo.
     const lim = c.limite, sep = 100 * 30 / ($('zHoraP').clientWidth || 330), filas = [], orden = R.map((r, i) => [r.t, i]).sort((a, b) => a[0] - b[0]), pos = []; for (const [t, i] of orden) { const x = clamp(t / lim, 0, 1) * 100; let f = 0; while (filas[f] != null && x - filas[f] < sep) f++; filas[f] = x; pos[i] = [x, f]; }
     $('zHoraP').style.height = `${Math.max(1, filas.length) * 30 + 4}px`; $('zHoraP').innerHTML = pos.map(([x, f], i) => `<i style="left:${x.toFixed(1)}%;top:${f * 30 + 2}px;--k:${TIZAS[i % TIZAS.length]}"${i === sel ? ' class="on"' : ''}>${i + 1}</i>`).join(''); $('zHoraF').textContent = `${reloj(lim)}, sube el agua`;

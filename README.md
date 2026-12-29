@@ -74,10 +74,10 @@ En las cuatro primeras el reloj es la marea: la batalla se define cuando el agua
 - A cada grupo le marcás a qué puesto va y por dónde: hasta cuatro puntos sobre el mapa.
 - También elegís qué hace al llegar (plantarse, tomar y seguir, o cubrir desde afuera), el ritmo (con cuidado o a fondo), cuándo sale (ya, o a los 15, 30 o 45 segundos) y con qué equipo baja.
 - Vos bajás con el grupo que elijas, como una persona más. Si te eliminan, seguís con alguien de tu mismo grupo mientras quede gente en él.
-- La pizarra estima cuándo llega cada grupo y ofrece tres planes sugeridos para empezar. Mirar los sugeridos no pisa tu plan: vuelve al final de la ronda.
+- La pizarra estima cuándo llega cada grupo y ofrece tres planes sugeridos para empezar. Mirar los sugeridos no pisa tu plan: vuelve al final de la ronda, también si bajaste o miraste una batalla con uno sugerido.
 - Cada batalla de cada isla guarda su plan (los ocho más nuevos). Al volver al juego en este modo, la isla es la del último plan armado.
 - En la batalla no hay órdenes. El tablero dice qué le toca a tu grupo, y el mapa grande muestra todos los caminos.
-- Un grupo queda libre cuando cumple su parte, cuando su puesto ya no se disputa o cuando el agua lo obliga a buscar altura. En un asalto, si casi no queda quien tome el puesto de adelante, quienes esperaban el suyo van a abrir el paso.
+- Un grupo queda libre cuando cumple su parte, cuando su puesto ya no se disputa o cuando el agua lo obliga a buscar altura. En un asalto, si casi no queda quien tome el puesto de adelante, quienes esperaban el suyo o lo cubrían van a abrir el paso, de a un grupo.
 
 Hay tres batallas para planear:
 
@@ -89,13 +89,17 @@ Hay tres batallas para planear:
 
 El otro bando no arma un plan: lo compensa con gente. Entre los dos bandos entran hasta 82 personas en la compu y 40 en el celular.
 
-Cuánto pesa el plan, medido con un jugador automático de nivel medio en Marejada, con relevo, 15 por bando en grupos de a cinco y ocho islas por plan:
+Cuánto pesa el plan, medido con un jugador automático de nivel medio en Marejada, con relevo, 15 por bando en grupos de a cinco y 24 batallas por plan (semillas 1 a 8 y 21 a 36):
 
-| Batalla | Planes sugeridos y batallas ganadas de 8 |
+| Batalla | Planes sugeridos y batallas ganadas de 24 |
 | --- | --- |
-| Encuentro | Al medio 6 · Pinza 6 · Escalonado 5 |
-| Asalto | Parejo 3 · Pinza 7 · Dos tiempos 4 |
-| Defensa | Frente y fondo 4 · Dos del fondo 5 · Frente y medio 4 |
+| Encuentro | Al medio 17 · Pinza 15 · Escalonado 17 |
+| Asalto | Parejo 12 · Pinza 21 · Dos tiempos 14 |
+| Defensa | Frente y fondo 12 · Dos del fondo 14 · Frente y medio 10 |
+
+Son números gruesos. La isla tiene los lugares fijos y la semilla elige el frente, así que varias semillas repiten frente: en una muestra de 32 semillas salieron 13 frentes distintos. Un mismo plan ganó 2 de 12 en una tanda de semillas y 9 de 12 en otra. Para comparar planes hay que usar las mismas semillas.
+
+En el Asalto, la Pinza es el plan más fuerte: entra por el costado y la guardia del puesto tarda en reaccionar. Con 20 por bando ganó 15 de 16 en otra medición.
 
 En el Encuentro conviene juntar fuerza en el puesto del medio: un grupo por puesto deja a cada uno en minoría. En el Asalto pesa el ritmo: la pinza va a fondo y llega junta.
 
