@@ -114,6 +114,9 @@ html:not(.modo-guerra) .de-guerra,.modo-guerra .sin-guerra,.guerra-va .al-inicio
 /* Ventanas bajas: menos avisos de baja, para que no lleguen a la caja del arma */
 @media(max-height:620px){html:not(.tactil) #diario li:nth-child(n+3){display:none}}@media(max-height:525px){html:not(.tactil) #diario li:nth-child(n+2){display:none}}
 @media(max-height:760px) and (min-width:901px){.modo-guerra #portada{padding-block:16px}.modo-guerra #portada h1{font-size:clamp(60px,5.6vw,76px);margin-bottom:6px}.modo-guerra #portada #lema{margin-bottom:10px}.modo-guerra #gCam{margin-top:8px}}
+#final .bot{position:sticky;bottom:-16px;z-index:1;background:var(--papel);padding-block:8px 14px;margin-bottom:-14px}
+@media(max-width:620px){html.modo-bandos.tactil #hud:has(#fCar:not(.no)) #cartel{top:calc(165px + var(--st))}}
+@media(max-height:620px){html:not(.tactil) #estado:has(#fCar:not(.no)) #diario li:nth-child(n+2){display:none}}
 
 </style>
 </head>
@@ -7385,11 +7388,20 @@ void main() {
 
   // src/juego/mision.js
   var MISIONES = {
-    avance: { que: "Ataque", limite: 210, toma: 8, asalta: 1, cuida: 0.92 },
-    defensa: { que: "Defensa", limite: 150, toma: 10, asalta: 1.2, cuida: 0.9, tandas: [0.4, 0.3, 0.3], cada: 40 },
-    mastil: { que: "Un solo lugar", limite: 230, toma: 6, asalta: 1, cuida: 1, meta: 45, ventaja: 10 },
-    golpes: { que: "Ataques a la vez", limite: 210, toma: 12, asalta: 1, cuida: 0.85, meta: 15 }
+    avance: { que: "Ataque", limite: 210, toma: 8, asalta: 1, cuida: [[7, 1], [10, 1.1], [20, 1.2]] },
+    defensa: { que: "Defensa", limite: 150, toma: 10, asalta: 1.2, cuida: [[7, 1.05], [13, 0.9]], tandas: [0.4, 0.3, 0.3], cada: 40 },
+    mastil: { que: "Un solo lugar", limite: 230, toma: 6, asalta: 1, cuida: [[1, 1]], meta: 45, ventaja: 10 },
+    golpes: { que: "Ataques a la vez", limite: 210, toma: 8, asalta: 1.1, cuida: [[9, 0.7], [17, 0.9], [34, 1]], meta: 15 }
   };
+  function gente(tipo, n) {
+    const M5 = MISIONES[tipo], C4 = M5.cuida;
+    let k = C4[0][1];
+    for (let i = 1; i < C4.length; i++) {
+      const [a, x] = C4[i - 1], [b, y] = C4[i];
+      if (n > a) k = x + (y - x) * Math.min(1, (n - a) / (b - a));
+    }
+    return [n * M5.asalta, n * k];
+  }
   function alistar(f, { tipo, ataca = 0, ventaja = -1 }, { L: L2, T: T3, hueco, camino, semilla: semilla3 }) {
     const D4 = 1 - ataca, [a, m2, b] = f.puestos, de = (p2, q) => ({ ...p2, de: q }), bases = f.bases, baja = (x, y) => {
       const r = [];
@@ -7400,7 +7412,7 @@ void main() {
     if (tipo === "mastil") return { ...f, puestos: [de(m2, -1)], bajadas: [[bases[0]], [bases[1]]] };
     if (tipo === "avance") {
       const p2 = (ataca ? [b, m2, a] : [a, m2, b]).map((q) => de(q, D4));
-      return { ...f, puestos: p2, bajadas: baja([bases[ataca]], [p2[0], p2[1], p2[2]]), reparto: baja([0], [0, 1, 0, 1, 2]) };
+      return { ...f, puestos: p2, bajadas: baja([bases[ataca]], [p2[0], p2[1], p2[2]]), guardia: baja(0, 3) };
     }
     if (tipo === "defensa") {
       const p2 = (ataca ? [b, m2, a] : [a, m2, b]).slice(ventaja === D4 ? 0 : 1).map((q) => de(q, D4));
@@ -7436,10 +7448,10 @@ void main() {
       }
       if (lu.length < 3) continue;
       const p2 = t.map(P4);
-      return { ...f, puestos: p2, bajadas: baja(lu, p2), bases: baja({ ...lu[0], nombre: `cerca de ${lu[0].nombre}` }, { ...p2[1], oculta: true }), otras: lu.slice(1).map((q) => ({ ...q, de: ataca })) };
+      return { ...f, puestos: p2, bajadas: baja(lu, p2), guardia: baja(0, 3), bases: baja({ ...lu[0], nombre: `cerca de ${lu[0].nombre}` }, { ...p2[1], oculta: true }), otras: lu.slice(1).map((q) => ({ ...q, de: ataca })) };
     }
     const p = [a, m2, b].map((q) => de(q, D4));
-    return { ...f, puestos: p, bajadas: baja([bases[ataca]], p) };
+    return { ...f, puestos: p, bajadas: baja([bases[ataca]], p), guardia: baja(0, 3) };
   }
   var Mision = class {
     constructor(B3, { tipo, ataca = 0, limite, meta, ventaja = -1 }) {
@@ -7457,6 +7469,10 @@ void main() {
       this.dijo = {};
       this.tanda = 0;
       if (M5.ventaja && ventaja >= 0) this.cuenta[ventaja] = M5.ventaja;
+    }
+    // Hasta dónde sale tu grupo con la orden de atacar cuando ya no quedan puestos por tomar.
+    get caza() {
+      return this.tipo === "golpes" ? 25 : 70;
     }
     get actual() {
       return this.B.puestos[this.paso_] || null;
@@ -7493,30 +7509,43 @@ void main() {
       const L2 = this.B.puestos, e = a.grupo || 0, b = a.bando, asalta = b === this.ataca, mal = (p2) => p2.de !== b || p2.k < 1;
       if (this.tipo === "mastil") return L2[0];
       if (this.tipo === "avance") {
-        const p2 = this.actual || L2[L2.length - 1];
-        return !asalta && e % 3 === 2 && L2[p2.i + 1] ? L2[p2.i + 1] : p2;
+        return L2[asalta ? Math.min(this.paso_, L2.length - 1) : Math.max(Math.min(this.paso_, L2.length - 1), e % L2.length)];
       }
       if (this.tipo === "defensa" && asalta) {
         const F = L2.filter((p2) => p2.de !== b), T3 = L2.filter((p2) => p2.de === b);
         return e % 4 === 3 && T3.length ? T3[T3.length - 1] : F[e % 3 === 2 ? F.length - 1 : 0] || L2[0];
       }
       const p = L2[this.tipo === "defensa" ? L2.length - 1 - e % L2.length : e % L2.length];
-      if (mal(p) || a.id % 2) return p;
+      if (mal(p) || a.id % (this.tipo === "golpes" && !asalta ? 4 : 2)) return p;
       return L2.filter(mal).sort((q, r) => hyp(q.x - a.x, q.z - a.z) - hyp(r.x - a.x, r.z - a.z))[0] || p;
     }
     // Quien asalta se mete en el círculo o cubre desde cerca; quien defiende no se aleja.
-    adentro(a) {
-      return a.id % 3 !== 0;
+    // Una de cada tres personas cubre desde afuera, salvo que el puesto falte y no haya otra de su bando adentro: ahí entra y se queda hasta asegurarlo.
+    adentro(a, p = this.puestoDe(a)) {
+      if (a.id % 3) return true;
+      const b = a.bando;
+      if (p.de === b && p.k >= 1) {
+        a.entra = -1;
+        return false;
+      }
+      if (a.entra === p.i) return true;
+      if ((p.hay ? p.hay[b] : 0) - (hyp(a.x - p.x, a.z - p.z) < RADIO2 ? 1 : 0) > 0 || hyp(a.x - p.x, a.z - p.z) > 24) return false;
+      a.entra = p.i;
+      return true;
+    }
+    // Mientras lo disputan, quien cuida un puesto pelea adentro del círculo: parado al borde no frena la toma.
+    peligra(p, b) {
+      return p.k < 1 || p.de !== b || !!p.hay && p.hay[1 - b] > 0;
     }
     destino(m2) {
-      const a = m2.a, p = this.puestoDe(a), g = a.id * 2.4, r = this.adentro(a) ? 1.8 + a.id % 4 * 1.4 : 11;
+      const a = m2.a, p = this.puestoDe(a), g = a.id * 2.4, r = this.adentro(a, p) ? 1.8 + a.id % 4 * 1.4 : 11;
       if (r < 9) return [p.x + Math.cos(g) * r, p.z + Math.sin(g) * r, 3];
       const w = this.B.hueco(p.x + Math.cos(g) * r, p.z + Math.sin(g) * r, 0.6, 5);
       return w ? [w[0], w[1], 3] : [p.x, p.z, 5];
     }
     atado(a) {
       const p = this.puestoDe(a);
-      return [p.x, p.z, this.adentro(a) ? a.bando === this.ataca || this.tipo === "mastil" ? 6.5 : 12 : 20, true];
+      return [p.x, p.z, this.adentro(a, p) ? a.bando === this.ataca || this.tipo === "mastil" || this.peligra(p, a.bando) ? 6.5 : 12 : 20, true];
     }
     // ---------- Reglas ----------
     paso(dt) {
@@ -7532,7 +7561,7 @@ void main() {
         if (corta) return B3.termina(D4, "marea");
       } else if (this.tipo === "defensa") {
         if (L2.every((p) => p.de === A2)) return B3.termina(A2, "mision");
-        if (corta) return B3.termina(D4, "marea");
+        if (corta) return B3.termina(L2.some((p) => p.de === D4) ? D4 : A2, "marea");
         const C4 = this.cortes;
         if (this.tanda < C4.length - 1 && P4.t > (this.tanda + 1) * MISIONES.defensa.cada - 3) {
           this.tanda++;
@@ -7558,7 +7587,7 @@ void main() {
         if (todos) {
           if (!this.junta) P4.ev("mision", { q: "juntos", b: A2, n: this.meta });
           this.junta = Math.min(this.meta, this.junta + dt);
-          if (this.junta >= this.meta || corta) return B3.termina(A2, "mision");
+          if (this.junta >= this.meta) return B3.termina(A2, "mision");
         } else {
           if (this.junta) P4.ev("mision", { q: "corta", b: A2, p: L2.find((p) => p.de !== A2) });
           this.junta = 0;
@@ -7574,11 +7603,12 @@ void main() {
     // Cómo terminó, en una oración. N: nombres de los dos bandos.
     cierre(N4, reloj2) {
       const { B: B3, ataca: A2, tipo } = this, D4 = 1 - A2, g = B3.gana, L2 = B3.puestos, G2 = `Los ${N4[g]}`, O2 = `los ${N4[1 - g]}`;
-      if (B3.como === "bajas") return tipo === "mastil" || g === A2 ? `${G2} dejaron sin gente a ${O2}.` : `El ataque de ${O2} se quedó sin gente.`;
+      if (B3.como === "bajas") return tipo === "mastil" || g === A2 ? `${G2} dejaron casi sin gente a ${O2}.` : `El ataque de ${O2} se quedó casi sin gente.`;
       if (tipo === "mastil") {
         const c = this.cuenta.map(Math.floor);
         return B3.como === "mision" ? `${G2} juntaron ${this.meta} segundos en ${L2[0].nombre}. ${O2[0].toUpperCase() + O2.slice(1)} llegaron a ${c[1 - g]}.` : `Subió el agua con ${c[g]} segundos para ${G2.toLowerCase().slice(0, 4) + N4[g]} y ${c[1 - g]} para ${O2}.`;
       }
+      if (g === A2 && tipo === "defensa" && B3.como === "marea") return `Subió el agua y a ${O2} no les quedaba un solo puesto.`;
       if (g === A2) return tipo === "golpes" ? `${G2} juntaron los tres puestos.` : `${G2} tomaron ${L2.length === 2 ? "los dos" : "los tres"} puestos${B3.sobra > 1 ? ` y sobró ${reloj2(B3.sobra)}` : ""}.`;
       const q = L2.filter((p) => p.de === D4).length, falta = L2.length - this.paso_;
       return tipo === "avance" ? `Subió el agua y ${falta === 1 ? "quedó un puesto" : `quedaron ${falta} puestos`} sin tomar.` : tipo === "defensa" ? `${G2} aguantaron hasta que subió el agua${q ? `, con ${q === 1 ? "un puesto" : `${q} puestos`} en la mano` : ""}.` : `Subió el agua antes de que ${O2} juntaran los tres puestos.`;
@@ -7651,38 +7681,41 @@ void main() {
       return v[v.length - 1];
     };
     let r = null;
-    for (const [lejos2, cerca, difer] of [[130, 58, 45], [84, 38, 80]]) {
-      if (r) break;
-      const op2 = [];
-      for (const a of L2) for (const b of L2) {
-        if (a === b || L2.indexOf(a) > L2.indexOf(b)) continue;
-        const d = hyp(a.x - b.x, a.z - b.z);
-        if (d < lejos2 || d > 270) continue;
-        for (const m2 of L2) {
-          if (m2 === a || m2 === b || veta.includes(m2.nombre)) continue;
-          const p = hyp(a.x - m2.x, a.z - m2.z), q = hyp(b.x - m2.x, b.z - m2.z);
-          if (p < cerca || q < cerca || p > 170 || q > 170) continue;
-          op2.push([Math.abs(p - q) * 1.3 + Math.abs(p + q - 215) * 0.35 + R() * 55, a, b, m2]);
+    for (let V4 = veta; !r; V4 = V4.slice(1)) {
+      for (const [lejos2, cerca, difer] of [[130, 58, 45], [84, 38, 80]]) {
+        if (r) break;
+        const op2 = [];
+        for (const a of L2) for (const b of L2) {
+          if (a === b || L2.indexOf(a) > L2.indexOf(b)) continue;
+          const d = hyp(a.x - b.x, a.z - b.z);
+          if (d < lejos2 || d > 270) continue;
+          for (const m2 of L2) {
+            if (m2 === a || m2 === b || V4.includes(m2.nombre)) continue;
+            const p = hyp(a.x - m2.x, a.z - m2.z), q = hyp(b.x - m2.x, b.z - m2.z);
+            if (p < cerca || q < cerca || p > 170 || q > 170) continue;
+            op2.push([Math.abs(p - q) * 1.3 + Math.abs(p + q - 215) * 0.35 + R() * 55, a, b, m2]);
+          }
+        }
+        op2.sort((p, q) => p[0] - q[0]);
+        for (const [, a, b, m2] of op2.slice(0, 40)) {
+          const A2 = hueco(a.x, a.z, 2), B3 = hueco(b.x, b.z, 2), M5 = hueco(m2.x, m2.z, 1.6);
+          if (!A2 || !B3 || !M5) continue;
+          const ca = camino(A2, M5), cb = camino(B3, M5);
+          if (!ca || !cb || ca.l > 210 || cb.l > 210 || Math.abs(ca.l - cb.l) > difer) continue;
+          const pa = hueco(...punto2(ca, 0.56), 1.4, 12), pb = hueco(...punto2(cb, 0.56), 1.4, 12);
+          if (!pa || !pb || hyp(pa[0] - pb[0], pa[1] - pb[1]) < cerca * 0.58) continue;
+          r = R() < 0.5 ? { A: A2, B: B3, M: M5, pa, pb, a, b, m: m2 } : { A: B3, B: A2, M: M5, pa: pb, pb: pa, a: b, b: a, m: m2 };
+          break;
         }
       }
-      op2.sort((p, q) => p[0] - q[0]);
-      for (const [, a, b, m2] of op2.slice(0, 40)) {
-        const A2 = hueco(a.x, a.z, 2), B3 = hueco(b.x, b.z, 2), M5 = hueco(m2.x, m2.z, 1.6);
-        if (!A2 || !B3 || !M5) continue;
-        const ca = camino(A2, M5), cb = camino(B3, M5);
-        if (!ca || !cb || ca.l > 210 || cb.l > 210 || Math.abs(ca.l - cb.l) > difer) continue;
-        const pa = hueco(...punto2(ca, 0.56), 1.4, 12), pb = hueco(...punto2(cb, 0.56), 1.4, 12);
-        if (!pa || !pb || hyp(pa[0] - pb[0], pa[1] - pb[1]) < cerca * 0.58) continue;
-        r = R() < 0.5 ? { A: A2, B: B3, M: M5, pa, pb, a, b, m: m2 } : { A: B3, B: A2, M: M5, pa: pb, pb: pa, a: b, b: a, m: m2 };
-        break;
-      }
+      if (!V4.length) break;
     }
     if (!r) {
       const m2 = isla2.cumbre, q = (d, k) => hueco(m2.x + Math.cos(k) * d, m2.z + Math.sin(k) * d, 1.3, 60) || [m2.x, m2.z];
       r = { A: q(95, 0), B: q(95, 3.14), M: q(8, 1), pa: q(45, 0), pb: q(45, 3.14), a: { nombre: "el este" }, b: { nombre: "el oeste" }, m: { nombre: "La cumbre" } };
     }
-    const P4 = ([x, z], nombre, de) => ({ x, z, y: T3.at(x, z), nombre, de });
-    let f = { semilla: semilla3, hueco, bases: [{ x: r.A[0], z: r.A[1], nombre: r.a.nombre }, { x: r.B[0], z: r.B[1], nombre: r.b.nombre }], puestos: [P4(r.pa, `Avanzada de ${r.a.nombre}`, 0), P4(r.M, r.m.nombre, -1), P4(r.pb, `Avanzada de ${r.b.nombre}`, 1)] };
+    const De = (n) => n.startsWith("el ") ? `del ${n.slice(3)}` : `de ${n}`, P4 = ([x, z], nombre, de) => ({ x, z, y: T3.at(x, z), nombre, de });
+    let f = { semilla: semilla3, hueco, bases: [{ x: r.A[0], z: r.A[1], nombre: r.a.nombre }, { x: r.B[0], z: r.B[1], nombre: r.b.nombre }], puestos: [P4(r.pa, `Avanzada ${De(r.a.nombre)}`, 0), P4(r.M, r.m.nombre, -1), P4(r.pb, `Avanzada ${De(r.b.nombre)}`, 1)] };
     f.medio = f.puestos[1].nombre;
     if (tipo) f = alistar(f, { tipo, ataca, ventaja }, { L: L2, T: T3, hueco, camino, semilla: semilla3 + num });
     guardados.set(clave3, f);
@@ -7702,7 +7735,7 @@ void main() {
       const f = trazar(P4.isla, P4.seed, { ...frente2, nivel: P4.marea.nivel });
       this.bases = f.bases;
       this.bajadas = f.bajadas || f.bases.map((b) => [b]);
-      this.reparto = f.reparto || [];
+      this.guardia = f.guardia || [];
       this.van = vet.length;
       this.otras = f.otras || [];
       this.medio = f.medio;
@@ -7721,11 +7754,16 @@ void main() {
       for (const a of this.P.gente) if (!a.fuera && a.bando === b) n++;
       return n;
     }
+    // De a cuatro. Quienes cuidan una línea de puestos se reparten parejo entre todos. En los ataques a la vez con poca gente, tu grupo va completo y el resto se reparte entre los otros dos lugares.
+    grupoDe(b, k) {
+      if (this.guardia[b]) return k % this.guardia[b];
+      return this.mision?.tipo === "golpes" && this.n[b] < 12 && k > 3 ? 1 + k % 2 : Math.floor(k / 4);
+    }
     // Lugares de bajada: en espiral alrededor de la base, todos sobre piso libre.
     sitios(b) {
       const J = this.bajadas[b], n = this.n[b];
       if (J.length < 2) return this.ronda(b, J[0], n);
-      const l = J.map(() => 0), O2 = this.reparto[b] || J.map((_, j) => j), de = Array.from({ length: n }, (_, k) => b === this.mio && k <= this.van ? O2[0] : O2[Math.floor(k / 4) % O2.length]);
+      const l = J.map(() => 0), de = Array.from({ length: n }, (_, k) => b === this.mio && k <= this.van ? 0 : this.grupoDe(b, k) % J.length);
       for (const j of de) l[j]++;
       const S3 = J.map((q, j) => this.ronda(b, q, l[j]));
       return de.map((j) => S3[j].shift());
@@ -7797,8 +7835,8 @@ void main() {
     atado(a) {
       const y = this.P.yo, o = this.orden, S3 = this.mision;
       if (!a.escolta || !y || y.bando !== a.bando) return S3 ? S3.atado(a) : null;
-      if (S3 && o.q === "atacar") return o.i >= 0 ? [o.x, o.z, 6.5, true] : S3.atado(a);
-      if (o.q === "defender") return [o.x, o.z, 15];
+      if (S3 && o.q === "atacar") return o.i >= 0 ? [o.x, o.z, 6.5, true] : [o.x, o.z, S3.caza + 10];
+      if (o.q === "defender") return S3 && o.i >= 0 && S3.peligra(this.puestos[o.i], a.bando) ? [o.x, o.z, 6.5, true] : [o.x, o.z, 15];
       if (o.q !== "seguir" || y.fuera) return null;
       const w = this.orilla(y) || [y.x, y.z];
       return [w[0], w[1], 24];
@@ -7854,6 +7892,18 @@ void main() {
           suelto = true;
         }
       }
+      if (this.mision && suelto) {
+        let c02 = null, d2 = this.mision.caza;
+        for (const c of P4.gente) {
+          if (c.fuera || c.cayendo || c.bando === b) continue;
+          const l = hyp(c.x - o.x, c.z - o.z);
+          if (l < d2) {
+            d2 = l;
+            c02 = c;
+          }
+        }
+        return c02 ? [c02.x + Math.cos(a.id) * 5, c02.z + Math.sin(a.id) * 5, 6] : cerca(o.x, o.z, 2 + a.id % 3 * 1.6, 3);
+      }
       if (this.mision) return this.mision.destino(m2);
       const L2 = b ? [2, 1, 0] : [0, 1, 2], secos = L2.map((i) => this.puestos[i]).filter((p) => !p.hundido), falta = secos.filter((p) => p.de !== b), e = a.grupo;
       let q = null;
@@ -7892,13 +7942,13 @@ void main() {
         for (const a of P4.gente) if (!a.fuera && !a.cayendo && !a.en && Math.abs(a.y - p.y) < 5 && hyp(a.x - p.x, a.z - p.z) < RADIO2) hay[a.bando]++;
         p.hay = hay;
         if (this.mision && !this.mision.puede(p)) continue;
-        const m2 = hay[0] - hay[1], b = m2 > 0 ? 0 : 1;
-        if (!hay[0] === !hay[1]) {
+        const m2 = hay[0] - hay[1], b = m2 > 0 ? 0 : 1, doble = !!this.mision && hay[0] > 0 && hay[1] > 0 && Math.max(...hay) >= 2 * Math.min(...hay);
+        if (!hay[0] === !hay[1] && !doble) {
           if (!hay[0] && p.de >= 0 && p.k < 1) p.k = Math.min(1, p.k + dt / TOMA / 2);
           else if (!hay[0] && p.de < 0) p.k = Math.max(0, p.k - dt / TOMA / 2);
           continue;
         }
-        const v = dt / (this.mision?.toma || TOMA) * Math.min(2, 0.7 + Math.abs(m2) * 0.3);
+        const v = dt / (this.mision?.toma || TOMA) * Math.min(2, 0.7 + Math.abs(m2) * 0.3) * (doble ? 0.6 : 1);
         if (p.de === b) p.k = Math.min(1, p.k + v);
         else if (p.de >= 0) {
           p.k -= v;
@@ -8014,7 +8064,8 @@ void main() {
       P4.yo = b;
       this.relevos++;
       if (!this.grupo.length) this.orden = { ...this.orden, q: "seguir", i: -1, t: P4.t };
-      for (const a of P4.gente.filter((a2) => !a2.fuera && !a2.yo && a2.bando === b.bando && !a2.escolta).sort((p, q) => hyp(p.x - b.x, p.z - b.z) - hyp(q.x - b.x, q.z - b.z)).slice(0, Math.max(0, 3 - P4.gente.filter((a2) => a2.escolta && !a2.fuera && a2.bando === b.bando).length))) a.escolta = true;
+      const mismo = (a) => this.mision?.tipo !== "golpes" || a.grupo % this.puestos.length === b.grupo % this.puestos.length;
+      for (const a of P4.gente.filter((a2) => !a2.fuera && !a2.yo && a2.bando === b.bando && !a2.escolta && mismo(a2)).sort((p, q) => hyp(p.x - b.x, p.z - b.z) - hyp(q.x - b.x, q.z - b.z)).slice(0, Math.max(0, 3 - P4.gente.filter((a2) => a2.escolta && !a2.fuera && a2.bando === b.bando).length))) a.escolta = true;
       return b;
     }
     sumaMia(k) {
@@ -8171,7 +8222,7 @@ void main() {
         a.bando = b;
         a.y = this.terreno.at(...s) + 17 + k % 5 * 2.2 + (B3.mision?.alto(b, k) || 0);
         a.yaw = mirarA(a, B3.mision?.rumbo(a) || B3.bases[1 - b]);
-        a.grupo = Math.floor(k / 4);
+        a.grupo = B3.grupoDe(b, k);
         a.escolta = !mirar && b === B3.mio && k > 0 && (k < 4 || !!v);
         if (yo2) this.yo = a;
         else {
@@ -14332,8 +14383,8 @@ void main() {
       return [...[...F.bases, ...F.otras || []].filter((b) => !b.oculta).map((b) => [b.x, b.z, r]), ...F.puestos.map((p) => [p.x, p.z, r * 1.5])];
     }
     // lugares donde no conviene escribir
-    puestos(g, X2, Z2, F, r, hundidos = true) {
-      [...F.bases, ...F.otras || []].forEach((b, i) => {
+    puestos(g, X2, Z2, F, r, hundidos = true, bases = true) {
+      if (bases) [...F.bases, ...F.otras || []].forEach((b, i) => {
         if (b.oculta) return;
         g.fillStyle = BANDOS[b.de ?? i].css;
         g.strokeStyle = "#0e2f36";
@@ -14557,6 +14608,7 @@ void main() {
         } else if (B3) {
           for (const a of P4.gente) if (!a.fuera && a !== f && (a.bando === yo2.bando || P4.t - a.visto < 1.6)) this.flecha(g, X2(a.x), Z2(a.z), a.yaw, this.tactil ? 14 : 10, BANDOS[a.bando].css);
         }
+        if (S3) this.puestos(g, X2, Z2, B3, this.tactil ? 17 : 12, true, false);
         this.flecha(g, X2(f.x), Z2(f.z), f.yaw, this.tactil ? 25 : 15, "#ff5a1f");
         if (bajo && !this.tactil) this.regla(M5.nivel, M5.proximo, yo2.y, M5.cima);
       }
@@ -14807,7 +14859,7 @@ void main() {
       this.seña.visible = false;
       this.g.add(this.seña);
     }
-    paso(dt, t, cam2, bando, yo2, gente2) {
+    paso(dt, t, cam2, bando, yo2, gente3) {
       const P4 = this.P, ond = (q, i) => {
         const a = q.g.attributes.position, o = q.f.userData.p;
         for (let k = 0; k < a.count; k++) {
@@ -14842,14 +14894,14 @@ void main() {
         const d = q.s.position.distanceTo(cam2.position), k = 0.042 * Math.tan(cam2.fov * Math.PI / 360) / 0.7265;
         q.s.scale.set(k, k, 1);
         q.s.material.opacity = clamp((d - 9) / 14, 0, 0.92) * (p.hundido || lejos2 ? 0.35 : 1);
-        q.s.position.y = Math.max(p.y, P4.marea.nivel) + 9;
+        q.s.position.y = Math.max(p.y, P4.marea.nivel) + 9 + 7.2 * (q.m.scale.x - 1);
       }
       let n = 0;
       if (bando != null) for (const a of P4.gente) {
         if (a.fuera || a === yo2 || a.bando !== bando) continue;
         const d = Math.hypot(a.x - cam2.position.x, a.z - cam2.position.z);
         if (d > 130) continue;
-        const r = gente2.de(a).raiz.position, k = Math.max(0.9, d * 0.055) * Math.tan(cam2.fov * Math.PI / 360) / 0.7265;
+        const r = gente3.de(a).raiz.position, k = Math.max(0.9, d * 0.055) * Math.tan(cam2.fov * Math.PI / 360) / 0.7265;
         this.o.position.set(r.x, r.y + (a.en ? 2.3 : a.agachado ? 1.6 : 2.12) + k * 0.12, r.z);
         this.o.rotation.y = t * 1.2;
         this.o.scale.setScalar(k);
@@ -14862,7 +14914,7 @@ void main() {
         this.seña.visible = si && (o.i >= 0 || Math.hypot(o.x - cam2.position.x, o.z - cam2.position.z) > 9);
         if (si) {
           const y = Math.max(P4.terreno.at(o.x, o.z), P4.marea.nivel), d = Math.hypot(o.x - cam2.position.x, o.z - cam2.position.z), k = Math.max(0.8, d * 0.03) * Math.tan(cam2.fov * Math.PI / 360) / 0.7265;
-          this.seña.position.set(o.x, y + (o.i >= 0 ? 9.6 + d * 0.035 : 2.2) + Math.sin(t * 4) * 0.18 * k, o.z);
+          this.seña.position.set(o.x, y + (o.i >= 0 ? 9.6 + 7.2 * (this.l[o.i].m.scale.x - 1) + d * 0.035 : 2.2) + Math.sin(t * 4) * 0.18 * k, o.z);
           this.seña.rotation.y = t * 1.6;
           this.seña.scale.setScalar(k);
         }
@@ -15811,7 +15863,7 @@ void main() {
   ];
   var CINCO = [
     { nombre: "Pie en la costa", tipo: "avance", que: "Ataque", lema: "Ataque. Tomen los tres puestos rivales, uno por vez, antes de que suba el agua.", corto: "Tomen los tres puestos, uno por vez.", parte: 0.5, desde: 0, vale: 1, todos: false, climas: ["manana", "tarde"] },
-    { nombre: "Tres tandas", tipo: "defensa", que: "Defensa", lema: "Defensa. Los rivales bajan en tres tandas. Alcanza con que les quede un puesto cuando suba el agua.", corto: "Cuiden los puestos hasta que suba el agua.", parte: 0.65, desde: 0.25, vale: 1, todos: false, climas: ["nieve", "niebla"] },
+    { nombre: "Tres tandas", tipo: "defensa", que: "Defensa", lema: "Defensa. Los rivales bajan en tres tandas. Ganan ustedes si conservan al menos un puesto cuando suba el agua.", corto: "Cuiden los puestos hasta que suba el agua.", parte: 0.65, desde: 0.25, vale: 1, todos: false, climas: ["nieve", "niebla"] },
     { nombre: "El mástil", tipo: "mastil", que: "Un solo lugar", lema: "Un solo lugar. Gana el bando que junte 45 segundos con el puesto en sus manos.", corto: "Junten 45 segundos con el puesto en sus manos.", parte: 0.75, desde: 0.5, vale: 1, todos: false, climas: ["tarde", "manana"] },
     { nombre: "Tres golpes", tipo: "golpes", que: "Ataques a la vez", lema: "Ataques a la vez. Tu bando baja en tres lugares y tiene que juntar los tres puestos durante 15 segundos.", corto: "Junten los tres puestos durante 15 segundos.", parte: 0.85, desde: 0.75, vale: 1, todos: false, climas: ["noche"] },
     { nombre: "El último globo", tipo: "", que: "Todo o nada", lema: "Todo o nada. Queda poca isla, vale dos puntos y termina cuando cae un bando entero.", parte: 1, desde: 1, vale: 2, todos: true, climas: ["tormenta"] }
@@ -15832,7 +15884,10 @@ void main() {
     N4[g.dif > 0 ? 1 - m2 : m2] = n + mas;
     N4[g.dif > 0 ? m2 : 1 - m2] = n - menos;
     const S3 = MISIONES[B3.tipo], ataca = B3.tipo === "defensa" ? 1 - m2 : m2;
-    if (S3) for (const b of [0, 1]) N4[b] = Math.max(4, Math.min(g.max + 2, Math.round(N4[b] * (b === ataca ? S3.asalta : S3.cuida))));
+    if (S3) {
+      const q = gente(B3.tipo, n);
+      for (const b of [0, 1]) N4[b] = Math.max(4, Math.min(g.max + 2, Math.round(N4[b] / n * q[b === ataca ? 0 : 1])));
+    }
     const pega = [1, 1];
     pega[1 - m2] = 0.9 + 0.2 * g.fuerza;
     return { i, ...B3, n: N4, clima: g.climas[i], medio: g.medio, vet: g.vet, pega, mision: S3 ? { tipo: B3.tipo, ataca, ventaja: g.medio } : null, frente: S3 ? { n: i, veta: g.medios, tipo: B3.tipo, ataca, ventaja: g.medio } : { n: i, veta: g.medios }, modo: { nombre: "La guerra", punteria: tri(g.fuerza, 0.07, 0.038, 0.021), reaccion: tri(g.fuerza, 0.95, 0.5, 0.27), dano: tri(g.fuerza, 0.42, 0.72, 1) } };
@@ -15857,7 +15912,8 @@ void main() {
   }
   function cambios(g) {
     if (!g.nivel || g.nivel >= largo(g)) return [];
-    const p = plan(g), o = BANDOS[1 - g.bando].nombre, d = Math.abs(p.n[0] - p.n[1]), L2 = [], f = g.fuerza - (g.antes ?? g.fuerza), V4 = g.vet;
+    const p = plan(g), o = BANDOS[1 - g.bando].nombre, d = Math.abs(p.n[0] - p.n[1]), L2 = [], f = g.fuerza - (g.antes ?? g.fuerza), V4 = g.vet, q = puntos(g), v = q[g.bando] - q[1 - g.bando], resta = batallas(g).slice(g.nivel).reduce((s, b) => s + b.vale, 0);
+    if (Math.abs(v) > resta) L2.push(v > 0 ? "La guerra ya está ganada: esta es para cerrar cinco de cinco." : "La guerra ya está perdida: queda llevarse la última.");
     L2.push(d ? p.n[1 - g.bando] > p.n[g.bando] ? `Los ${o} traen ${d} más que ustedes.` : p.mision && g.dif >= 0 ? `Son ${d} más que los ${o}.` : `Les llegan refuerzos: son ${d} más que los ${o}.` : `Son parejos: ${p.n[0]} por lado.`);
     L2.push(f > 0.03 ? `Los ${o} apuntan mejor y reaccionan antes.` : f < -0.03 ? `Los ${o} vienen golpeados: apuntan peor y tardan más.` : `Los ${o} pelean igual que antes.`);
     const mia = g.medio === g.bando;
@@ -16026,7 +16082,7 @@ void main() {
   var mar2;
   var vida;
   var botin;
-  var gente;
+  var gente2;
   var efec;
   var naves;
   var tMira = 0;
@@ -16083,7 +16139,7 @@ void main() {
     cielo.sol.castShadow = s > 0;
     if (s) cielo.alcance(s > 1500 ? 62 : 48, s);
     isla3d?.densidad(op.calidad);
-    gente?.calidad(op.calidad);
+    gente2?.calidad(op.calidad);
     marcas?.calidad(op.calidad);
     escena.traverse((o) => {
       if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m2) => m2.needsUpdate = true);
@@ -16109,13 +16165,13 @@ void main() {
   function limpiar() {
     son.pausa(false);
     botin?.quitar();
-    gente?.quitar();
+    gente2?.quitar();
     efec?.quitar();
     naves?.quitar();
     frente?.quitar();
     marcas?.quitar();
     son.silencio();
-    botin = gente = efec = naves = frente = marcas = null;
+    botin = gente2 = efec = naves = frente = marcas = null;
     relevoEn = 0;
     dibujar.k = null;
     P3 = yo = null;
@@ -16144,10 +16200,10 @@ void main() {
     if (P3.batalla) frente = new Frente3D(escena, P3);
     botin = new Botin3D(escena);
     naves = new Vehiculos3D(escena, P3);
-    gente = new Gente3D(escena, P3, op.calidad);
+    gente2 = new Gente3D(escena, P3, op.calidad);
     marcas = new Marcas(escena, P3, op.calidad);
     marcas.nieve = clima === "nieve";
-    gente.huella = (a, p) => marcas.huella(a, p, cam.position);
+    gente2.huella = (a, p) => marcas.huella(a, p, cam.position);
     efec = new Efectos(escena);
     efec.esc.value = innerHeight * rend.getPixelRatio() * 0.75;
     modo = mirar ? "mirar" : "juego";
@@ -16443,7 +16499,7 @@ void main() {
     const r = lee("record", { j: 0, g: 0, m: 0 });
     $("record").textContent = r.j ? `Jugaste ${r.j} · Ganaste ${r.g}${r.m ? ` · Mejor puesto: ${r.m}.º` : ""}${D4}` : "";
   }
-  $("teclas").innerHTML = (TACTIL ? [["Palanca", "caminar; a fondo, correr"], ["Lado derecho", "mirar"], ["Botón naranja", "disparar; sin soltarlo, arrastrá para apuntar"], ["Tu arma", "tocala para recargar; tocá otra para cambiar"], ["Subir", "aparece al lado de un auto, una moto o un bote; la palanca acelera, frena y dobla"], ["Órdenes", "en Dos bandos, el botón de la bandera: seguime, defendé o ataquen"], ["Opciones", "mover los botones y disparo automático"]] : [["W A S D", "moverte"], ["Mouse", "mirar"], ["Clic o Q", "disparar"], ["Clic derecho", "apuntar"], ["Shift", "correr"], ["Espacio", "saltar"], ["C", "agacharte"], ["E", "cambiar arma; subir o bajar de un vehículo"], ["R", "recargar"], ["1 2 3", "elegir arma"], ["4 y 5", "mate y botiquín"], ["G", "tirar una granada"], ["Z X V", "a tu grupo, en Dos bandos: seguime, defendé acá, ataquen"], ["Al volante", "W y S aceleran y frenan, A y D doblan, Espacio es el freno de mano"], ["M", "mapa"], ["Esc", "pausa"]]).map(([a, b]) => `<p><b>${a}</b>${b}</p>`).join("") + '<p class="todo">El agua sube siete veces. El puerto y el barco tienen lo mejor y se inundan primero. La cruz del mapa marca la cumbre, que puede cambiar de una isla a otra. En el agua profunda perdés vida por el frío. Cada subida trae un cajón con humo naranja. Los autos y las motos se ahogan en el agua; los botes flotan, y hacen agua cada vez más rápido.</p><p class="todo">En Dos bandos bajás armado y con compañeros. Gana el bando que elimina a casi todo el otro, o a todos, según lo que elijas. Los puestos con bandera se toman parándote adentro del círculo, y los de tu color te dan balas, corcho y algo de vida. Si te sacan, seguís con el compañero más cercano. Entre compañeros las balas no lastiman.</p><p class="todo">Tu grupo tiene hasta cinco personas. Si al dar una orden te faltan manos, se suman las que estén cerca. Defendé: si mirás un puesto, van a ese; si no, cuidan el lugar donde estás. Ataquen: van al puesto que mirás o al más cercano que falte tomar.</p><p class="todo">La guerra son tres batallas en la misma isla, o cinco. La última vale dos puntos y las demás, uno. Si ganás con ventaja, la siguiente viene más difícil; si perdés, te llegan refuerzos. Quien gana arranca la próxima con el puesto del medio, y quienes terminan en tu grupo vuelven con vos.</p><p class="todo">En la guerra de cinco, cada batalla pide otra cosa: tomar tres puestos uno por vez; cuidar los tuyos contra tres tandas; juntar 45 segundos con el mástil; tener tres puestos a la vez; y, en la última, eliminar al bando entero. En las cuatro primeras, el reloj es el agua: cuando empieza a subir, se define. También se ganan dejando al otro bando casi sin gente.</p><p class="todo">El clima cambia en cada partida. De noche, con niebla o con nieve los rivales te ven desde más cerca, y vos a ellos también.</p>';
+  $("teclas").innerHTML = (TACTIL ? [["Palanca", "caminar; a fondo, correr"], ["Lado derecho", "mirar"], ["Botón naranja", "disparar; sin soltarlo, arrastrá para apuntar"], ["Tu arma", "tocala para recargar; tocá otra para cambiar"], ["Subir", "aparece al lado de un auto, una moto o un bote; la palanca acelera, frena y dobla"], ["Órdenes", "en Dos bandos, el botón de la bandera: seguime, defendé o ataquen"], ["Opciones", "mover los botones y disparo automático"]] : [["W A S D", "moverte"], ["Mouse", "mirar"], ["Clic o Q", "disparar"], ["Clic derecho", "apuntar"], ["Shift", "correr"], ["Espacio", "saltar"], ["C", "agacharte"], ["E", "cambiar arma; subir o bajar de un vehículo"], ["R", "recargar"], ["1 2 3", "elegir arma"], ["4 y 5", "mate y botiquín"], ["G", "tirar una granada"], ["Z X V", "a tu grupo, en Dos bandos: seguime, defendé acá, ataquen"], ["Al volante", "W y S aceleran y frenan, A y D doblan, Espacio es el freno de mano"], ["M", "mapa"], ["Esc", "pausa"]]).map(([a, b]) => `<p><b>${a}</b>${b}</p>`).join("") + '<p class="todo">El agua sube siete veces. El puerto y el barco tienen lo mejor y se inundan primero. La cruz del mapa marca la cumbre, que puede cambiar de una isla a otra. En el agua profunda perdés vida por el frío. Cada subida trae un cajón con humo naranja. Los autos y las motos se ahogan en el agua; los botes flotan, y hacen agua cada vez más rápido.</p><p class="todo">En Dos bandos bajás armado y con compañeros. Gana el bando que elimina a casi todo el otro, o a todos, según lo que elijas. Los puestos con bandera se toman parándote adentro del círculo, y los de tu color te dan balas, corcho y algo de vida. Si te sacan, seguís con el compañero más cercano. Entre compañeros las balas no lastiman.</p><p class="todo">Tu grupo tiene hasta cinco personas. Si al dar una orden te faltan manos, se suman las que estén cerca. Defendé: si mirás un puesto, van a ese; si no, cuidan el lugar donde estás. Ataquen: van al puesto que mirás o al más cercano que falte tomar.</p><p class="todo">La guerra son tres batallas en la misma isla, o cinco. La última vale dos puntos y las demás, uno. Si ganás con ventaja, la siguiente viene más difícil; si perdés, te llegan refuerzos. Quienes terminan en tu grupo vuelven con vos. En la de tres, quien gana arranca la próxima con el puesto del medio; en la de cinco, la ventaja cambia en cada batalla y se avisa antes de bajar.</p><p class="todo">En la guerra de cinco, cada batalla pide otra cosa: tomar tres puestos uno por vez; cuidar los tuyos contra tres tandas; juntar 45 segundos con el mástil; tener tres puestos a la vez; y, en la última, eliminar al bando entero. En las cuatro primeras, el reloj es el agua: cuando empieza a subir, se define. También se ganan dejando al otro bando casi sin gente. Mientras haya un rival adentro del círculo la toma se frena, salvo que ustedes sean el doble.</p><p class="todo">El clima cambia en cada partida. De noche, con niebla o con nieve los rivales te ven desde más cerca, y vos a ellos también.</p>';
   $("jugar").onclick = () => empezar(false);
   $("mirar").onclick = () => empezar(true);
   $("aCua").onclick = () => verCuaderno(true);
@@ -16551,6 +16607,7 @@ void main() {
     }
     const f = foco();
     for (const a of P3.gente) if (!a.fuera && a !== f && (!yo || yo.fuera && !P3.batalla || P3.amigos(yo, a))) tab.flecha(g, X2(a.x), Z2(a.z), a.yaw, 13, a.bando != null ? BANDOS[a.bando].css : "#fff6e6");
+    if (P3.batalla) tab.puestos(g, X2, Z2, P3.batalla, 17, true, false);
     tab.flecha(g, X2(f.x), Z2(f.z), f.yaw, 21, "#ff5a1f");
   }
   function elegir(r) {
@@ -16985,7 +17042,7 @@ void main() {
     cam.fov = lerp(cam.fov, fov, Math.min(1, dt * (lente ? 20 : 11)));
     cam.updateProjectionMatrix();
     $("hud").classList.toggle("zoom", !!lente && zoom > 0.6);
-    const alto = a.fuera ? gente.de(a).raiz.position.y + 1.6 : a.y + (nave ? 1.75 : a.agachado ? 1.18 : a.nada ? 1.5 : ALTO - 0.1), q = Math.cos(pit);
+    const alto = a.fuera ? gente2.de(a).raiz.position.y + 1.6 : a.y + (nave ? 1.75 : a.agachado ? 1.18 : a.nada ? 1.5 : ALTO - 0.1), q = Math.cos(pit);
     D3.set(-Math.sin(yaw) * q, Math.sin(pit), -Math.cos(yaw) * q);
     const k = Math.min(1, dt * 20);
     if (ulCam.distanceToSquared(V3.set(a.x, alto, a.z)) > 100) ulCam.copy(V3);
@@ -17073,7 +17130,7 @@ void main() {
       if (a.sopla > 0) continue;
       a.sopla = 2.4 + a.id % 5 * 0.14;
       if (hyp(a.x - cam.position.x, a.z - cam.position.z) > 12 || Math.abs(a.y - cam.position.y) > 6) continue;
-      gente.de(a).cabezaEn(V3);
+      gente2.de(a).cabezaEn(V3);
       const fx = -Math.sin(a.yaw), fz = -Math.cos(a.yaw);
       for (let i = 0; i < 3; i++) efec.part(V3.x + fx * 0.06 * i, V3.y - 0.03, V3.z + fz * 0.06 * i, fx * (0.45 + i * 0.12) + a.vx * 0.55, 0.14, fz * (0.45 + i * 0.12) + a.vz * 0.55, 0.95, 0.97, 1, 0.2, 0.07 + i * 0.02, 0.8 + i * 0.12, { cre: 0.3, fr: 1.4 });
     }
@@ -17121,8 +17178,8 @@ void main() {
       const mio = e.a === yo && !!yo && !yo.fuera;
       switch (e.t) {
         case "tiro": {
-          gente.de(e.a).encara();
-          const p = gente.de(e.a).boca(V3);
+          gente2.de(e.a).encara();
+          const p = gente2.de(e.a).boca(V3);
           if (e.a === f && $("hud").classList.contains("zoom")) p.set(e.a.x, P3.ojos(e.a) - 0.15, e.a.z);
           const b = { x: p.x, y: p.y, z: p.z };
           {
@@ -17155,11 +17212,11 @@ void main() {
           break;
         }
         case "remo":
-          gente.de(e.a).gol = 1;
+          gente2.de(e.a).gol = 1;
           son.hacer("remo", lugarDe(e.a), mio);
           break;
         case "dano":
-          gente.de(e.a).duele(e.de, e.n);
+          gente2.de(e.a).duele(e.de, e.n);
           if (yo && e.de === yo && e.a !== yo) {
             tab.acierto(e.cabeza, e.a.fuera || e.a.vida <= 0);
             const q = e.cabeza ? "cabeza" : "acierto";
@@ -17180,7 +17237,7 @@ void main() {
           break;
         case "sale":
           son.cortar(e.a === yo ? 0 : 1 + P3.gente.indexOf(e.a));
-          gente.de(e.a).tf = tSeg;
+          gente2.de(e.a).tf = tSeg;
           tab.diario(P3, e);
           son.hacer("sale", lugarDe(e.a));
           efec.salpica(e.a.x, e.a.y + 0.5, e.a.z, 0.5);
@@ -17393,7 +17450,7 @@ void main() {
           break;
         case "toma": {
           const b = e.b, arma = b.k === "arma";
-          gente.de(e.a).toma();
+          gente2.de(e.a).toma();
           if (e.a !== yo) {
             if (hyp(e.a.x - cam.position.x, e.a.z - cam.position.z) < 14) son.toma({ k: b.k, id: b.id, mano: e.mano }, lugarDe(e.a));
             break;
@@ -17405,7 +17462,7 @@ void main() {
           if (arma) {
             sacude = Math.max(sacude, 0.16);
             tab.salta(e.s);
-            if (e.mano) gente.de(yo).saca = 1;
+            if (e.mano) gente2.de(yo).saca = 1;
           }
           vibra(arma ? [16, 40, 28] : 10);
           tab.toma = { t: arma ? 2 : 1.6, h: arma ? `<img class="sil" src="${silueta(b.id)}" alt=""><span style="--r:#${RANGO(d.nivel).toString(16).padStart(6, "0")}">${d.nombre}</span>` : b.k === "bala" ? `${BALAS[b.id].nombre} +${b.n}` : ITEMS[b.k].nombre };
@@ -17420,7 +17477,7 @@ void main() {
           }
           break;
         case "pisa":
-          gente.de(e.a).pisa();
+          gente2.de(e.a).pisa();
           son.pisa(lugarDe(e.a), e.agua ? "agua" : piso(e.a), e.a.corre ? 2 : 1, mio);
           if (e.agua) {
             if (e.a.nada || mio) efec.salpica(e.a.x, P3.marea.nivel, e.a.z, 0.25);
@@ -17441,7 +17498,7 @@ void main() {
             requestAnimationFrame(acomodo);
             if (P3.batalla) {
               const S3 = P3.batalla.mision, p = S3 ? S3.puestoDe(yo) : P3.batalla.puestos[1];
-              tab.cartel(!S3 ? "Al puesto del medio" : S3.tipo === "mastil" ? "Al mástil" : `${S3.ataca === yo.bando ? "Al" : "Cuidá el"} puesto ${p.i + 1}`, `${p.nombre}. ${["", "Un compañero va", "Dos compañeros van", "Tres compañeros van", "Cuatro compañeros van", "Cinco compañeros van"][Math.min(5, P3.batalla.grupo.length)]} con vos.`, 3.2);
+              tab.cartel(!S3 ? "Al puesto del medio" : S3.tipo === "mastil" ? "Al mástil" : `${S3.ataca === yo.bando ? "Al" : "Cuidá el"} puesto ${p.i + 1}`, S3 && enGuerra ? enGuerra.corto : `${p.nombre}. ${["", "Un compañero va", "Dos compañeros van", "Tres compañeros van", "Cuatro compañeros van", "Cinco compañeros van"][Math.min(5, P3.batalla.grupo.length)]} con vos.`, 3.2);
             } else tab.cartel("Buscá un arma", "Entrá en las casas: hay cosas adentro.", 2.8);
           }
           break;
@@ -17455,7 +17512,7 @@ void main() {
           cayo(e.a, mio);
           break;
         case "lanza":
-          gente.de(e.a).lanza();
+          gente2.de(e.a).lanza();
           son.hacer("salta", lugarDe(e.a), mio);
           break;
         case "baja":
@@ -17816,8 +17873,8 @@ void main() {
     if (P3) {
       const q = $("hud").classList.contains("zoom") || cam.dist < 0.9 && modo === "juego" && !yo.fuera && !yo.cayendo ? yo : null;
       naves.paso(dt, tSeg, cam.position, efec);
-      frente?.paso(dt, tSeg, cam, yo ? yo.bando : sigue?.bando, f, gente);
-      gente.paso(dt, tSeg, niv, cam, q);
+      frente?.paso(dt, tSeg, cam, yo ? yo.bando : sigue?.bando, f, gente2);
+      gente2.paso(dt, tSeg, niv, cam, q);
       marcas.paso(dt, tSeg, cam.position);
       aliento(dt);
       motores(f);
@@ -17872,7 +17929,7 @@ void main() {
   }, get marcas() {
     return marcas;
   }, get gente() {
-    return gente;
+    return gente2;
   }, get P() {
     return P3;
   }, get yo() {

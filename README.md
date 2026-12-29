@@ -66,7 +66,7 @@ La de cinco cambia el objetivo en cada una. Las cuatro primeras valen un punto y
 | Tres golpes | Ataques a la vez: tu bando baja en tres lugares y tiene que tener los tres puestos juntos durante 15 segundos. |
 | El último globo | Todo o nada: termina cuando cae un bando entero. |
 
-En las cuatro primeras el reloj es la marea: la batalla se define cuando el agua empieza a subir. También se gana dejando al otro bando casi sin gente.
+En las cuatro primeras el reloj es la marea: la batalla se define cuando el agua empieza a subir. También se gana dejando al otro bando casi sin gente. Si adentro del círculo hay gente de los dos bandos la toma se frena, salvo que uno sea el doble del otro: ahí avanza, más despacio.
 
 ## Clima
 

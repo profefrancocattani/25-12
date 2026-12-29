@@ -103,3 +103,6 @@ html:not(.modo-guerra) .de-guerra,.modo-guerra .sin-guerra,.guerra-va .al-inicio
 /* Ventanas bajas: menos avisos de baja, para que no lleguen a la caja del arma */
 @media(max-height:620px){html:not(.tactil) #diario li:nth-child(n+3){display:none}}@media(max-height:525px){html:not(.tactil) #diario li:nth-child(n+2){display:none}}
 @media(max-height:760px) and (min-width:901px){.modo-guerra #portada{padding-block:16px}.modo-guerra #portada h1{font-size:clamp(60px,5.6vw,76px);margin-bottom:6px}.modo-guerra #portada #lema{margin-bottom:10px}.modo-guerra #gCam{margin-top:8px}}
+#final .bot{position:sticky;bottom:-16px;z-index:1;background:var(--papel);padding-block:8px 14px;margin-bottom:-14px}
+@media(max-width:620px){html.modo-bandos.tactil #hud:has(#fCar:not(.no)) #cartel{top:calc(165px + var(--st))}}
+@media(max-height:620px){html:not(.tactil) #estado:has(#fCar:not(.no)) #diario li:nth-child(n+2){display:none}}
