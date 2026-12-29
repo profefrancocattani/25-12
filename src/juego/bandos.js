@@ -2,6 +2,7 @@
 import { makeRng, hyp, yawTo, angDiff } from './util.js';
 import { ARMAS, BALAS } from './datos.js';
 import { Mision, alistar } from './mision.js';
+import { Plan } from './plan.js';
 
 export const BANDOS = [
   { nombre: 'Faroleros', uno: 'Farolero', color: 0xf2b01e, css: '#f2b01e', lema: 'Quieren la isla con el faro prendido.' },
@@ -42,14 +43,14 @@ export function trazar(isla, semilla, { n: num = 0, nivel = 0, veta = [], tipo =
 
 export class Batalla {
   // n: cuántos por bando, uno para los dos o un par. frente: qué trazado usar. medio: quién arranca con el puesto del medio. pega: cuánto daña cada bando en las peleas entre rivales.
-  constructor(P, { n = 20, mio = 0, todos = false, equipo = 'asalto', frente = {}, medio = -1, pega = [1, 1], mision = null, vet = [] } = {}) {
-    this.P = P; this.n = Array.isArray(n) ? n : [n, n]; this.mio = mio; this.equipo = equipo; this.umbral = this.n.map(k => umbral(k, todos)); this.pega = pega; this.gana = -1; this.tr = 0; const f = trazar(P.isla, P.seed, { ...frente, nivel: P.marea.nivel }); this.bases = f.bases; this.bajadas = f.bajadas || f.bases.map(b => [b]); this.guardia = f.guardia || []; this.van = vet.length; this.otras = f.otras || []; this.medio = f.medio; this.hueco = f.hueco; this.mision = mision ? new Mision(this, mision) : null; this.puestos = f.puestos.map((p, i) => { const de = !mision && i === 1 ? medio : p.de; return { ...p, de, i, k: de < 0 ? 0 : 1, va: de, hundido: false }; }); this.relevos = 0; this.aviso = [...this.n]; this.orden = { q: 'seguir', i: -1, x: 0, z: 0, t: -9 };
+  constructor(P, { n = 20, mio = 0, todos = false, equipo = 'asalto', frente = {}, medio = -1, pega = [1, 1], mision = null, vet = [], plan = null } = {}) {
+    this.P = P; this.n = Array.isArray(n) ? n : [n, n]; this.mio = mio; this.equipo = equipo; this.umbral = this.n.map(k => umbral(k, todos)); this.pega = pega; this.gana = -1; this.tr = 0; const f = trazar(P.isla, P.seed, { ...frente, nivel: P.marea.nivel }); this.bases = f.bases; this.bajadas = f.bajadas || f.bases.map(b => [b]); this.guardia = f.guardia || []; this.van = vet.length; this.otras = f.otras || []; this.medio = f.medio; this.hueco = f.hueco; this.mision = mision ? new Mision(this, mision) : null; this.puestos = f.puestos.map((p, i) => { const de = !mision && i === 1 ? medio : p.de; return { ...p, de, i, k: de < 0 ? 0 : 1, va: de, hundido: false }; }); this.relevos = 0; this.aviso = [...this.n]; this.orden = { q: 'seguir', i: -1, x: 0, z: 0, t: -9 }; this.plan = plan ? new Plan(this, plan) : null; /* con plan, tu bando baja y se mueve como lo armaste */
   }
   vivos(b) { let n = 0; for (const a of this.P.gente) if (!a.fuera && a.bando === b) n++; return n; }
   // De a cuatro. Quienes cuidan una línea de puestos se reparten parejo entre todos. En los ataques a la vez con poca gente, tu grupo va completo y el resto se reparte entre los otros dos lugares.
-  grupoDe(b, k) { if (this.guardia[b]) return k % this.guardia[b]; return this.mision?.tipo === 'golpes' && this.n[b] < 12 && k > 3 ? 1 + (k % 2) : Math.floor(k / 4); }
+  grupoDe(b, k) { if (this.plan && b === this.mio) return this.plan.de[k]; if (this.guardia[b]) return k % this.guardia[b]; return this.mision?.tipo === 'golpes' && this.n[b] < 12 && k > 3 ? 1 + (k % 2) : Math.floor(k / 4); }
   // Lugares de bajada: en espiral alrededor de la base, todos sobre piso libre.
-  sitios(b) { const J = this.bajadas[b], n = this.n[b]; if (J.length < 2) return this.ronda(b, J[0], n); const l = J.map(() => 0), de = Array.from({ length: n }, (_, k) => (b === this.mio && k <= this.van ? 0 : this.grupoDe(b, k) % J.length)); for (const j of de) l[j]++; const S = J.map((q, j) => this.ronda(b, q, l[j])); return de.map(j => S[j].shift()); } // con varias bajadas, cada grupo de cuatro va a la suya
+  sitios(b) { if (this.plan && b === this.mio) return this.plan.sitios(); const J = this.bajadas[b], n = this.n[b]; if (J.length < 2) return this.ronda(b, J[0], n); const l = J.map(() => 0), de = Array.from({ length: n }, (_, k) => (b === this.mio && k <= this.van ? 0 : this.grupoDe(b, k) % J.length)); for (const j of de) l[j]++; const S = J.map((q, j) => this.ronda(b, q, l[j])); return de.map(j => S[j].shift()); } // con varias bajadas, cada grupo de cuatro va a la suya
   ronda(b, { x, z }, n) { const agua = this.P.marea.nivel, out = []; for (let i = 0; out.length < n && i < 400; i++) { const r = 2.6 + Math.sqrt(i) * 2.5, a = i * 2.4 + b, u = x + Math.cos(a) * r, w = z + Math.sin(a) * r, h = this.P.terreno.at(u, w); if (h > agua + 0.9 && this.P.rutas.libre(u, w) && this.P.fisica.apoyo(u, w, 999) < h + 0.4) out.push([u, w]); } while (out.length < n) out.push([x, z]); return out; }
   equipar(a, clase, R) {
     const E = EQUIPOS[clase] || EQUIPOS.asalto; a.clase = clase; E.armas.forEach((l, i) => { const id = a.yo || R() < 0.65 ? l[0] : l[1], d = ARMAS[id]; a.ranuras[i] = { id, n: d.carga }; a.balas[d.bala] = Math.min(BALAS[d.bala].max, a.balas[d.bala] + d.carga * (i ? 2 : 4)); }); a.cur = 0; a.mate = E.mate; a.botiquin = E.botiquin || 0; a.boya = E.boya; a.chaleco = E.chaleco; a.visor = !!E.visor; a.yelmo = R() < 0.25;
@@ -58,7 +59,7 @@ export class Batalla {
   get grupo() { const y = this.P.yo; return y ? this.P.gente.filter(a => a.escolta && !a.fuera && a !== y && a.bando === y.bando) : []; }
   // q: 'seguir', 'defender' o 'atacar'. yaw: hacia dónde mirás, para señalar un puesto. Si faltan manos, se suman los que están cerca.
   ordenar(q, yaw = null) {
-    const P = this.P, y = P.yo; if (!y || y.fuera || y.cayendo || P.ganador) return null; const b = y.bando, D = p => hyp(p.x - y.x, p.z - y.z), cupo = q === 'seguir' ? CUPO : 3; let G = this.grupo;
+    const P = this.P, y = P.yo; if (this.plan) return null; /* el plan no se cambia con la batalla empezada */ if (!y || y.fuera || y.cayendo || P.ganador) return null; const b = y.bando, D = p => hyp(p.x - y.x, p.z - y.z), cupo = q === 'seguir' ? CUPO : 3; let G = this.grupo;
     if (G.length < cupo) { P.gente.filter(a => !a.fuera && !a.escolta && !a.cayendo && !a.en && a !== y && a.bando === b && D(a) < 55).sort((p, r) => D(p) - D(r)).slice(0, cupo - G.length).forEach(a => { a.escolta = true; }); G = this.grupo; }
     if (!G.length) { P.ev('orden', { q, n: 0 }); return null; }
     const L = this.puestos.filter(p => !p.hundido && (q !== 'atacar' || !this.mision || this.mision.puede(p))), mira = yaw == null ? null : L.map(p => [Math.abs(angDiff(yawTo(p.x - y.x, p.z - y.z), yaw)), p]).filter(([g, p]) => g < 0.15 && D(p) < 240).sort((p, r) => p[0] - r[0])[0]?.[1]; let p = null;
@@ -66,7 +67,7 @@ export class Batalla {
     this.tOri = 0; const w = p ? [p.x, p.z] : (q === 'defender' && this.orilla(y, 0.3)) || [y.x, y.z]; this.orden = { q, i: p ? p.i : -1, x: w[0], z: w[1], t: P.t }; for (const a of G) if (a.mente) { a.mente.soltarRuta(); a.mente.cosa = null; a.mente.modo = 'ronda'; a.mente.tNave = Math.max(a.mente.tNave, P.t + 12); } P.ev('orden', { q, p, n: G.length }); return this.orden;
   }
   // Hasta dónde se puede alejar alguien de tu grupo: [x, z, radio], o null si va suelto.
-  atado(a) { const y = this.P.yo, o = this.orden, S = this.mision; if (!a.escolta || !y || y.bando !== a.bando) return S ? S.atado(a) : null; if (S && o.q === 'atacar') return o.i >= 0 ? [o.x, o.z, 6.5, true] : [o.x, o.z, S.caza + 10]; if (o.q === 'defender') return S && o.i >= 0 && S.peligra(this.puestos[o.i], a.bando) ? [o.x, o.z, 6.5, true] : [o.x, o.z, 15]; if (o.q !== 'seguir' || y.fuera) return null; const w = this.orilla(y) || [y.x, y.z]; return [w[0], w[1], 24]; }
+  atado(a) { const y = this.P.yo, o = this.orden, S = this.mision; if (this.plan && a.bando === this.mio) { const r = this.plan.atado(a); if (r !== undefined) return r; } if (!a.escolta || !y || y.bando !== a.bando) return S ? S.atado(a) : null; if (S && o.q === 'atacar') return o.i >= 0 ? [o.x, o.z, 6.5, true] : [o.x, o.z, S.caza + 10]; if (o.q === 'defender') return S && o.i >= 0 && S.peligra(this.puestos[o.i], a.bando) ? [o.x, o.z, 6.5, true] : [o.x, o.z, 15]; if (o.q !== 'seguir' || y.fuera) return null; const w = this.orilla(y) || [y.x, y.z]; return [w[0], w[1], 24]; }
   // La orden de atacar pasa sola al puesto que falta; la de defender se levanta si el lugar se inunda.
   cuidarOrden() {
     const o = this.orden, P = this.P, b = P.yo?.bando; if (b == null) return; if (o.q === 'defender' && P.marea.nivel > P.terreno.at(o.x, o.z) + 0.3) { this.orden = { ...o, q: 'seguir', i: -1, t: P.t }; if (this.grupo.length) P.ev('orden', { q: 'seguir', n: this.grupo.length, solo: true }); }
@@ -80,6 +81,7 @@ export class Batalla {
   }
   objetivo(m) {
     const a = m.a, P = this.P, b = a.bando, yo = P.yo, o = this.orden, mia = a.escolta && yo && yo.bando === b && yo !== a, g = a.id * 2.4, cerca = (x, z, r, l) => [x + Math.cos(g) * r, z + Math.sin(g) * r, l]; let suelto = false;
+    if (this.plan && b === this.mio) { const r = this.plan.objetivo(m); if (r !== undefined) return r; }
     if (mia) { if (o.q === 'seguir' && !yo.fuera) { const w = this.orilla(yo); return w ? cerca(w[0], w[1], (a.id % 3) * 1.2, 5) : cerca(yo.x, yo.z, 3.5 + (a.id % 3) * 2, 7); } if (o.q === 'defender') return cerca(o.x, o.z, 2.2 + (a.id % 3) * 1.7, 2.4); if (o.q === 'atacar') { if (o.i >= 0) return cerca(o.x, o.z, 1.6 + (a.id % 3) * 1.6, 3); suelto = true; } }
     if (this.mision && suelto) { let c0 = null, d = this.mision.caza; for (const c of P.gente) { if (c.fuera || c.cayendo || c.bando === b) continue; const l = hyp(c.x - o.x, c.z - o.z); if (l < d) { d = l; c0 = c; } } return c0 ? [c0.x + Math.cos(a.id) * 5, c0.z + Math.sin(a.id) * 5, 6] : cerca(o.x, o.z, 2 + (a.id % 3) * 1.6, 3); } /* sin puestos por tomar: contra el rival más cercano a donde diste la orden */
     if (this.mision) return this.mision.destino(m); const L = b ? [2, 1, 0] : [0, 1, 2], secos = L.map(i => this.puestos[i]).filter(p => !p.hundido), falta = secos.filter(p => p.de !== b), e = a.grupo; let q = null; if (P.t < 200 && secos.length && !suelto) { const mios = secos.filter(p => p.de === b); q = e % 3 === 2 && mios.length ? mios[mios.length - 1] : falta[e % 2 ? falta.length - 1 : 0]; }
@@ -95,7 +97,7 @@ export class Batalla {
       // El puesto propio reparte: balas, algo de vida y corcho.
     }
     for (const a of P.gente) { if (a.fuera || a.cayendo || a.en || P.t < (a.tAbasto || 0)) continue; const p = this.puestos.find(p => p.de === a.bando && !p.hundido && p.k >= 1 && hyp(a.x - p.x, a.z - p.z) < RADIO && Math.abs(a.y - p.y) < 5); if (!p) continue; let dio = false; for (const w of a.ranuras) if (w) { const d = ARMAS[w.id], t = d.carga * 3; if (a.balas[d.bala] < t) { a.balas[d.bala] = Math.min(t, BALAS[d.bala].max, a.balas[d.bala] + d.carga); dio = true; } } if (a.chaleco < 40) { a.chaleco = Math.min(40, a.chaleco + 14); dio = true; } if (a.vida < 80) { a.vida = Math.min(80, a.vida + 8); dio = true; } if (a.mate < 1) { a.mate++; dio = true; } if (dio) { a.tAbasto = P.t + 3; P.ev('abasto', { a, p }); } }
-    this.mision?.paso(dt);
+    this.plan?.paso(dt); this.mision?.paso(dt);
   }
   // Después de cada baja: ¿alcanza para terminar?
   revisar() {
@@ -108,8 +110,8 @@ export class Batalla {
   }
   // Te sacaron: seguís con el compañero en pie más cercano.
   relevo() {
-    const P = this.P, y = P.yo; if (!y || !y.fuera || P.ganador) return null; let b = null, m = 1e9; for (const a of P.gente) { if (a.fuera || a.bando !== y.bando) continue; const d = hyp(a.x - y.x, a.z - y.z) + (a.escolta ? -30 : 0) + (a.vida < 40 ? 40 : 0) + (a.en ? 60 : 0) + (a.nada ? 60 : 0); if (d < m) { m = d; b = a; } } if (!b) return null;
-    y.yo = false; y.fueYo = true; b.antes = { bajas: b.bajas, danoHecho: b.danoHecho }; b.yo = true; b.mente = null; b.escolta = false; b.vida = Math.max(b.vida, 70); b.usa = null; b.gatillo = false; P.yo = b; this.relevos++; if (!this.grupo.length) this.orden = { ...this.orden, q: 'seguir', i: -1, t: P.t }; /* la orden era para quienes ya no están */ const mismo = a => this.mision?.tipo !== 'golpes' || a.grupo % this.puestos.length === b.grupo % this.puestos.length; /* en los ataques a la vez, tu grupo nuevo no deja solo otro puesto */ for (const a of P.gente.filter(a => !a.fuera && !a.yo && a.bando === b.bando && !a.escolta && mismo(a)).sort((p, q) => hyp(p.x - b.x, p.z - b.z) - hyp(q.x - b.x, q.z - b.z)).slice(0, Math.max(0, 3 - P.gente.filter(a => a.escolta && !a.fuera && a.bando === b.bando).length))) a.escolta = true; return b;
+    const P = this.P, y = P.yo; if (!y || !y.fuera || P.ganador) return null; let b = null, m = 1e9; for (const a of P.gente) { if (a.fuera || a.bando !== y.bando) continue; const d = hyp(a.x - y.x, a.z - y.z) + (a.escolta || (this.plan && a.pg === y.pg) ? -30 : 0) + (a.vida < 40 ? 40 : 0) + (a.en ? 60 : 0) + (a.nada ? 60 : 0); if (d < m) { m = d; b = a; } } if (!b) return null;
+    y.yo = false; y.fueYo = true; b.antes = { bajas: b.bajas, danoHecho: b.danoHecho }; b.yo = true; b.mente = null; b.escolta = false; b.vida = Math.max(b.vida, 70); b.usa = null; b.gatillo = false; P.yo = b; this.relevos++; if (!this.grupo.length) this.orden = { ...this.orden, q: 'seguir', i: -1, t: P.t }; /* la orden era para quienes ya no están */ const mismo = a => this.mision?.tipo !== 'golpes' || a.grupo % this.puestos.length === b.grupo % this.puestos.length; /* en los ataques a la vez, tu grupo nuevo no deja solo otro puesto */ if (!this.plan) for (const a of P.gente.filter(a => !a.fuera && !a.yo && a.bando === b.bando && !a.escolta && mismo(a)).sort((p, q) => hyp(p.x - b.x, p.z - b.z) - hyp(q.x - b.x, q.z - b.z)).slice(0, Math.max(0, 3 - P.gente.filter(a => a.escolta && !a.fuera && a.bando === b.bando).length))) a.escolta = true; return b;
   }
   sumaMia(k) { return this.P.gente.reduce((s, a) => s + (a.fueYo || a.yo ? a[k] - (a.antes?.[k] || 0) : 0), 0); }
 }

@@ -38,8 +38,8 @@ export function alistar(f, { tipo, ataca = 0, ventaja = -1 }, { L, T, hueco, cam
 }
 
 export class Mision {
-  constructor(B, { tipo, ataca = 0, limite, meta, ventaja = -1 }) {
-    const M = MISIONES[tipo]; this.B = B; this.P = B.P; this.tipo = tipo; this.ataca = ataca; this.limite = limite || M.limite; this.meta = meta || M.meta || 0; this.toma = M.toma; this.cuenta = [0, 0]; this.junta = 0; this.paso_ = 0; this.dijo = {}; this.tanda = 0;
+  constructor(B, { tipo, ataca = 0, limite, meta, ventaja = -1, pide = 1 }) {
+    const M = MISIONES[tipo]; this.B = B; this.P = B.P; this.tipo = tipo; this.ataca = ataca; this.limite = limite || M.limite; this.meta = meta || M.meta || 0; this.toma = M.toma; this.cuenta = [0, 0]; this.junta = 0; this.paso_ = 0; this.dijo = {}; this.tanda = 0; this.pide = pide; /* en una defensa, cuántos puestos hay que conservar cuando sube el agua */
     if (M.ventaja && ventaja >= 0) this.cuenta[ventaja] = M.ventaja; // quien ganó la anterior arranca con unos segundos a favor
   }
   // Hasta dónde sale tu grupo con la orden de atacar cuando ya no quedan puestos por tomar.
@@ -77,7 +77,7 @@ export class Mision {
     const { B, P, ataca: A } = this, D = 1 - A, L = B.puestos, M = P.marea, corta = M.subiendo || M.fase > 0;
     if (this.tipo === 'avance') { const p = this.actual; if (p && p.de === A) { this.paso_++; const s = this.actual; P.ev('mision', { q: 'avanza', p, s, b: A }); if (!s) return B.termina(A, 'mision'); } if (corta) return B.termina(D, 'marea'); }
     else if (this.tipo === 'defensa') {
-      if (L.every(p => p.de === A)) return B.termina(A, 'mision'); if (corta) return B.termina(L.some(p => p.de === D) ? D : A, 'marea'); // un puesto a medio perder ya no cuenta
+      if (L.every(p => p.de === A)) return B.termina(A, 'mision'); if (corta) return B.termina(L.filter(p => p.de === D).length >= this.pide ? D : A, 'marea'); // un puesto a medio perder ya no cuenta
       const C = this.cortes; if (this.tanda < C.length - 1 && P.t > (this.tanda + 1) * MISIONES.defensa.cada - 3) { this.tanda++; const n = C[this.tanda] - C[this.tanda - 1]; if (n > 0) P.ev('mision', { q: 'tanda', n, b: A, ultima: this.tanda === C.length - 1 }); }
     } else if (this.tipo === 'mastil') {
       const p = L[0], b = p.de; if (b >= 0) { this.cuenta[b] = Math.min(this.meta, this.cuenta[b] + dt); if (this.cuenta[b] >= this.meta) return B.termina(b, 'mision'); if (this.meta - this.cuenta[b] <= 15 && !this.dijo['f' + b]) { this.dijo['f' + b] = 1; P.ev('mision', { q: 'falta', b, n: 15 }); } }
@@ -94,14 +94,14 @@ export class Mision {
   cierre(N, reloj) {
     const { B, ataca: A, tipo } = this, D = 1 - A, g = B.gana, L = B.puestos, G = `Los ${N[g]}`, O = `los ${N[1 - g]}`; if (B.como === 'bajas') return tipo === 'mastil' || g === A ? `${G} dejaron casi sin gente a ${O}.` : `El ataque de ${O} se quedó casi sin gente.`;
     if (tipo === 'mastil') { const c = this.cuenta.map(Math.floor); return B.como === 'mision' ? `${G} juntaron ${this.meta} segundos en ${L[0].nombre}. ${O[0].toUpperCase() + O.slice(1)} llegaron a ${c[1 - g]}.` : `Subió el agua con ${c[g]} segundos para ${G.toLowerCase().slice(0, 4) + N[g]} y ${c[1 - g]} para ${O}.`; }
-    if (g === A && tipo === 'defensa' && B.como === 'marea') return `Subió el agua y a ${O} no les quedaba un solo puesto.`;
+    if (g === A && tipo === 'defensa' && B.como === 'marea') { const q = L.filter(p => p.de === D).length; return q ? `Subió el agua y a ${O} les ${q === 1 ? 'quedaba un puesto' : `quedaban ${q} puestos`}: hacían falta ${this.pide}.` : `Subió el agua y a ${O} no les quedaba un solo puesto.`; }
     if (g === A) return tipo === 'golpes' ? `${G} juntaron los tres puestos.` : `${G} tomaron ${L.length === 2 ? 'los dos' : 'los tres'} puestos${B.sobra > 1 ? ` y sobró ${reloj(B.sobra)}` : ''}.`;
     const q = L.filter(p => p.de === D).length, falta = L.length - this.paso_; return tipo === 'avance' ? `Subió el agua y ${falta === 1 ? 'quedó un puesto' : `quedaron ${falta} puestos`} sin tomar.` : tipo === 'defensa' ? `${G} aguantaron hasta que subió el agua${q ? `, con ${q === 1 ? 'un puesto' : `${q} puestos`} en la mano` : ''}.` : `Subió el agua antes de que ${O} juntaran los tres puestos.`;
   }
   // t: qué hay que hacer, en dos o tres palabras. barras: avance de 0 a 1, con el bando que le da color.
   linea(b) {
     const asalta = b === this.ataca, s = n => Math.floor(n + 1e-6);
-    if (this.tipo === 'avance') { const n = this.paso_ + 1; return { t: `${asalta ? 'Tomen' : 'Cuiden'} el ${Math.min(n, this.B.puestos.length)}` }; } if (this.tipo === 'defensa') return { t: asalta ? 'Tomen todos' : 'Cuiden' };
+    if (this.tipo === 'avance') { const n = this.paso_ + 1; return { t: `${asalta ? 'Tomen' : 'Cuiden'} el ${Math.min(n, this.B.puestos.length)}` }; } if (this.tipo === 'defensa') return { t: asalta ? (this.pide > 1 ? `Tomen ${this.B.puestos.length - this.pide + 1}` : 'Tomen todos') : this.pide > 1 ? `Cuiden ${this.pide}` : 'Cuiden' };
     if (this.tipo === 'mastil') return { t: `Junten ${this.meta} s`, barras: [0, 1].map(q => ({ b: q, k: this.cuenta[q] / this.meta, n: s(this.cuenta[q]) })) }; return { t: asalta ? 'Junten 3' : 'Cuiden', barras: this.junta > 0 ? [{ b: this.ataca, k: this.junta / this.meta, n: s(this.junta) }] : null };
   }
 }

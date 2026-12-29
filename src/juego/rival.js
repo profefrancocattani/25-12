@@ -29,8 +29,8 @@ export class Mente {
     } return 0;
   }
   buscarCosa() {
-    const { a, P } = this, arm = this.armado(), max = !arm ? 170 : P.batalla ? 14 : 58, L = P.marea.nivel, prox = P.marea.proximo, apuro = P.marea.falta < 14; let r = null, mv = 0;
-    for (const b of P.botin) { if (b.alto || b.ido) continue; const d = hyp(b.x - a.x, b.z - a.z); if (d > max || (this.vetos.get(b.i) || 0) > P.t) continue; const h = P.terreno.at(b.x, b.z); if (L - h > 0.9 || (apuro && h < prox)) continue; const q = this.quiere(b); if (!q) continue; const o = b.va; if (o && o !== a && P.batalla && !o.fuera && o.mente?.cosa === b && P.amigos(a, o) && hyp(b.x - o.x, b.z - o.z) < d) continue; /* ya va alguien del bando que está más cerca */ const v = q / (d + 7); if (v > mv) { mv = v; r = b; } }
+    const { a, P } = this, arm = this.armado(), lim = arm && P.batalla?.plan ? P.batalla.plan.junta(a) : null, max = !arm ? 170 : P.batalla ? (lim ? lim[0] : 14) : 58, L = P.marea.nivel, prox = P.marea.proximo, apuro = P.marea.falta < 14; let r = null, mv = 0;
+    for (const b of P.botin) { if (b.alto || b.ido) continue; const d = hyp(b.x - a.x, b.z - a.z); if (d > max || (this.vetos.get(b.i) || 0) > P.t) continue; if (lim?.[1] && hyp(b.x - lim[1][0], b.z - lim[1][1]) > lim[1][2]) continue; /* con plan, lo que queda fuera del lugar del grupo no se va a buscar */ const h = P.terreno.at(b.x, b.z); if (L - h > 0.9 || (apuro && h < prox)) continue; const q = this.quiere(b); if (!q) continue; const o = b.va; if (o && o !== a && P.batalla && !o.fuera && o.mente?.cosa === b && P.amigos(a, o) && hyp(b.x - o.x, b.z - o.z) < d) continue; /* ya va alguien del bando que está más cerca */ const v = q / (d + 7); if (v > mv) { mv = v; r = b; } }
     for (const c of P.cajones) if (!c.abierto && arm && P.t - c.t > 7) { const d = hyp(c.x - a.x, c.z - a.z); if (d < 75 && this.garra > 0.4 && (this.vetos.get(c.i) || 0) < P.t) { const v = 26 / (d + 7); if (v > mv) { mv = v; r = c; } } } if (r && P.batalla) r.va = a; return r;
   }
   ir(x, z, que, cerca = 1) {
@@ -128,7 +128,7 @@ export class Mente {
   // ---------- Vehículos ----------
   // Busca un vehículo cerca que convenga para llegar a (x, z). Si lo encuentra, va a buscarlo. Los botes, solo si ya está nadando.
   aLaNave(x, z, D) {
-    const { a, P } = this, M = P.marea; if (this.modo === 'nave' && this.nave && !this.nave.de && this.nave.sirve && this.ruta) return true; if (P.t < (this.tVetoN || 0) || (this.veo && !a.nada) || (!a.nada && D < 55)) return false;
+    const { a, P } = this, M = P.marea; if (!a.nada && P.batalla?.plan?.junta(a)) return false; /* con plan el grupo va junto y a pie; un bote, solo para salir del agua */ if (this.modo === 'nave' && this.nave && !this.nave.de && this.nave.sirve && this.ruta) return true; if (P.t < (this.tVetoN || 0) || (this.veo && !a.nada) || (!a.nada && D < 55)) return false;
     let r = null, m = a.nada ? 30 : Math.min(46, D * 0.45);
     for (const v of P.garage.l) { if (v.de || !v.sirve || (this.vetos.get('v' + v.i) || 0) > P.t) continue; const d = hyp(v.x - a.x, v.z - a.z), hondo = M.nivel - P.terreno.at(v.x, v.z); if (d >= m || (v.d.tierra ? a.nada || hondo > 0.3 || v.vida < 45 : !a.nada || hondo < CALADO + 0.1 || v.vida < 25)) continue; m = d; r = v; }
     if (!r || P.cupoRutas <= 0) return false; const p = r.d.w / 2 + 0.9, s = (a.x - r.x) * -r.fz + (a.z - r.z) * r.fx > 0 ? 1 : -1; this.nave = r; this.fin = [x, z]; this.soltarRuta(); this.modo = 'nave';

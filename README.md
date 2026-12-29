@@ -16,7 +16,7 @@ Abrí `dist/index.html` en un navegador. Es un archivo único y anda sin interne
 | E, R, 1 2 3 | cambiar arma, recargar, elegir arma |
 | 4, 5, G | mate, botiquín, granada |
 | E o F | subir y bajar de un vehículo |
-| Z, X, V | a tu grupo, en Dos bandos: seguime, defendé acá, ataquen |
+| Z, X, V | a tu grupo, en Dos bandos y La guerra: seguime, defendé acá, ataquen |
 | Al volante: W S, A D, Espacio | acelerar y frenar, doblar, freno de mano |
 | M, Esc | mapa, pausa |
 
@@ -68,13 +68,32 @@ La de cinco cambia el objetivo en cada una. Las cuatro primeras valen un punto y
 
 En las cuatro primeras el reloj es la marea: la batalla se define cuando el agua empieza a subir. También se gana dejando al otro bando casi sin gente. Si adentro del círculo hay gente de los dos bandos la toma se frena, salvo que uno sea el doble del otro: ahí avanza, más despacio.
 
+**Con plan.** Una sola batalla de dos bandos que armás antes de bajar, en la pizarra. Cuando empieza, el plan ya no se cambia.
+
+- Tu bando se reparte en grupos de a tres o de a cinco, hasta ocho grupos.
+- A cada grupo le marcás a qué puesto va y por dónde: hasta cuatro puntos sobre el mapa.
+- También elegís qué hace al llegar (plantarse, tomar y seguir, o cubrir desde afuera), el ritmo (con cuidado o a fondo), cuándo sale (ya, o a los 15, 30 o 45 segundos) y con qué equipo baja.
+- Vos bajás con el grupo que elijas, como una persona más. Si te eliminan, seguís con alguien de tu mismo grupo.
+- La pizarra estima cuándo llega cada grupo y ofrece tres planes sugeridos para empezar. El plan queda guardado para esa isla.
+- En la batalla no hay órdenes. El tablero dice qué le toca a tu grupo, y el mapa grande muestra todos los caminos.
+
+Hay tres batallas para planear:
+
+| Batalla | Qué pide | Gente |
+| --- | --- | --- |
+| Encuentro | Tres puestos entre las dos bases. Gana el bando que deja al otro casi sin gente. El plan vale hasta que el agua empieza a subir. | Parejos |
+| Asalto | Tu bando toma tres puestos rivales, de a uno, antes de que suba el agua. | El rival lleva un 30 % más |
+| Defensa | Cuidás tres puestos contra tres tandas. Ganás si conservás dos cuando sube el agua. | El rival lleva un 70 % más (un 30 % con 10 por bando) |
+
+El otro bando no arma un plan: lo compensa con gente. Entre los dos bandos entran hasta 82 personas en la compu y 40 en el celular.
+
 ## Clima
 
 Cada partida sale con un clima distinto del anterior, o con el que elijas: mañana clara, atardecer, noche de luna, niebla, nevada o tormenta. Cambia lo que se ve y también el juego: de noche, con niebla o con nieve los rivales te ven desde más cerca.
 
 ## Cuaderno
 
-Guarda en el navegador el arma más usada, la racha más larga, el tiro más largo y otras marcas, con diecisiete desafíos.
+Guarda en el navegador el arma más usada, la racha más larga, el tiro más largo y otras marcas, con dieciocho desafíos.
 
 ## Armas
 
@@ -145,6 +164,8 @@ node tools/ordenes.mjs 3                # órdenes al grupo: seguir, defender, a
 node tools/guerra.mjs 3 20 medio       # 3 guerras completas con un jugador automático
 node tools/guerra.mjs 3 20 medio 0 cinco  # lo mismo, con la guerra de cinco
 node tools/misiones.mjs todas 6 15     # cada misión sin pantalla: reglas, quién gana y cómo termina
+node tools/plan.mjs 3                  # la batalla con plan sin pantalla: grupos, caminos, horarios y que el plan no cambie
+node tools/pizarra.mjs                 # la pizarra y la batalla con plan en pantalla, en compu y celular (usa Playwright)
 node tools/cinco.mjs                   # la guerra de cinco en pantalla, en compu y celular (usa Playwright)
 node tools/multitud.mjs                # batallas de 30 y 40 por bando: opciones, nombres, piezas y costo (usa Playwright)
 node tools/tanda.mjs                   # órdenes, clima, cuaderno y guerra en pantalla (usa Playwright)

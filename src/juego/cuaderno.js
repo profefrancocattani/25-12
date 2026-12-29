@@ -13,6 +13,7 @@ export const DESAFIOS = [
   { id: 'guerra', nombre: 'Guerra ganada', texto: 'Ganá una guerra.', meta: 1, va: d => d.guerrasG },
   { id: 'tres', nombre: 'Tres de tres', texto: 'Ganá las tres batallas de una guerra.', meta: 1, va: d => d.tres },
   { id: 'larga', nombre: 'Cinco frentes', texto: 'Ganá una guerra de cinco batallas.', meta: 1, va: d => d.largas },
+  { id: 'plan', nombre: 'Como en la pizarra', texto: 'Ganá una batalla con plan.', meta: 1, va: d => d.planes },
   { id: 'racha', nombre: 'Viento a favor', texto: 'Ganá tres veces seguidas, en cualquier modo.', meta: 3, va: d => d.rachaM },
   { id: 'cinco', nombre: 'Mano firme', texto: 'Sacá a cinco en una misma partida.', meta: 5, va: d => d.mejor },
   { id: 'cabezas', nombre: 'Buen ojo', texto: 'Acertá diez tiros a la cabeza.', meta: 10, va: d => d.cabezas },
@@ -25,7 +26,7 @@ export const DESAFIOS = [
   { id: 'orden', nombre: 'Buen mando', texto: 'Hacé que tu grupo tome un puesto con una orden.', meta: 1, va: d => d.ordenes },
   { id: 'climas', nombre: 'Todo tiempo', texto: 'Jugá con los seis climas.', meta: Object.keys(CLIMAS).length, va: d => Object.keys(d.climas).length },
 ];
-const CUENTAS = ['bajas', 'mejor', 'racha', 'rachaM', 'cabezas', 'lejos', 'dobles', 'ruedas', 'puestos', 'ordenes', 'ganadas', 'batallas', 'invicto', 'guerras', 'guerrasG', 'tres', 'largas'];
+const CUENTAS = ['bajas', 'mejor', 'racha', 'rachaM', 'cabezas', 'lejos', 'dobles', 'ruedas', 'puestos', 'ordenes', 'ganadas', 'batallas', 'invicto', 'guerras', 'guerrasG', 'tres', 'largas', 'planes'];
 
 export class Cuaderno {
   constructor(g = null) {
@@ -46,6 +47,7 @@ export class Cuaderno {
     if (e.t === 'cumple') { d.ordenes++; si = true; } if (si) this.revisa(); return si;
   }
   termina(gane, batalla, relevos = 0) { const d = this.d; if (gane) { d[batalla ? 'batallas' : 'ganadas']++; d.racha++; d.rachaM = Math.max(d.rachaM, d.racha); if (batalla && !relevos) d.invicto++; } else d.racha = 0; this.revisa(); }
+  plan() { this.d.planes++; this.revisa(); }
   guerra(gane, todas, larga) { const d = this.d; d.guerras++; if (gane) d.guerrasG++; if (gane && larga) d.largas++; if (todas && !larga) d.tres++; this.revisa(); }
   revisa() { for (const q of DESAFIOS) if (!this.d.hechos[q.id] && q.va(this.d) >= q.meta) { this.d.hechos[q.id] = 1; this.nuevos.push(q); } }
   get hechos() { return DESAFIOS.filter(q => this.d.hechos[q.id]).length; }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Pleamar</title>
-<meta name="claude:search" content="Pleamar es un juego 3D de supervivencia, tipo battle royale, para jugar solo contra rivales manejados por la computadora. También tiene batallas de dos bandos con órdenes a los compañeros y una guerra de tres o de cinco batallas que se ajusta a cómo te va, con misiones de ataque, defensa y ataques a la vez, con seis climas distintos y un cuaderno de récords y desafíos. Se baja en globo a una isla inventada, se juntan pistolas, escopetas, fusiles y rifles, se manejan autos, motos y botes, y se escapa de la marea que sube hasta tapar todo. Gana quien queda en pie al final. También se puede mirar una partida completa sin jugar. Estética de baja poligonización con casas de chapa de colores, faro y galpones.">
+<meta name="claude:search" content="Pleamar es un juego 3D de supervivencia, tipo battle royale, para jugar solo contra rivales manejados por la computadora. También tiene batallas de dos bandos con órdenes a los compañeros, una batalla con plan en la que se marca de antemano el camino de cada grupo, y una guerra de tres o de cinco batallas que se ajusta a cómo te va, con misiones de ataque, defensa y ataques a la vez, con seis climas distintos y un cuaderno de récords y desafíos. Se baja en globo a una isla inventada, se juntan pistolas, escopetas, fusiles y rifles, se manejan autos, motos y botes, y se escapa de la marea que sube hasta tapar todo. Gana quien queda en pie al final. También se puede mirar una partida completa sin jugar. Estética de baja poligonización con casas de chapa de colores, faro y galpones.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <style>
 /*__FUENTES__*/
@@ -62,16 +62,18 @@
     <h1>Pleamar</h1>
     <p id="lema">La isla se hunde de a tramos. Bajás en globo, juntás lo que encontrás y trepás. Gana quien quede en pie.</p>
     <div class="opc" role="radiogroup" aria-label="Modo de juego"><span>Modo</span><div id="oJue"></div></div>
+    <div class="opc de-plan" role="radiogroup" aria-label="Qué batalla se planea"><span>Batalla</span><div id="oTip"></div><small id="tipNota"></small></div>
+    <div class="opc de-plan" role="radiogroup" aria-label="De a cuántos van los grupos"><span>Grupos</span><div id="oTam"></div><small id="tamNota" hidden></small></div>
     <div class="opc de-guerra al-inicio" role="radiogroup" aria-label="Cuántas batallas tiene la guerra"><span>Batallas</span><div id="oLar"></div></div>
     <div class="de-guerra" id="gBox"><div id="gTira"></div><ul id="gCam" hidden></ul></div>
     <div class="opc de-todos" role="radiogroup" aria-label="Rivales"><span>Rivales</span><div id="oRiv"></div></div>
     <div class="opc de-bandos al-inicio" role="radiogroup" aria-label="Tu bando"><span>Tu bando</span><div id="oBan"></div></div>
     <div class="opc de-bandos" role="radiogroup" aria-label="Equipo con el que bajás"><span>Equipo</span><div id="oEqu"></div></div>
     <div class="opc de-bandos al-inicio" role="radiogroup" aria-label="Cuántos por bando"><span>Por bando<b class="de-guerra"> al final</b></span><div id="oPor"></div><small id="porNota" hidden></small></div>
-    <div class="opc de-bandos sin-guerra" role="radiogroup" aria-label="Cómo se gana"><span>Se gana</span><div id="oFin"></div></div>
+    <div class="opc de-bandos sin-guerra sin-mision" role="radiogroup" aria-label="Cómo se gana"><span>Se gana</span><div id="oFin"></div></div>
     <div class="opc al-inicio" role="radiogroup" aria-label="Dificultad"><span>Dificultad</span><div id="oDif"></div></div>
     <div class="opc sin-guerra"><label for="oCli">Clima</label><select id="oCli"></select></div>
-    <div class="bot"><button id="jugar" class="p" disabled>Preparando la isla…</button><button id="mirar" class="sin-guerra" disabled>Mirar una partida</button><button id="aCua">Cuaderno</button><button id="aOpc">Opciones</button><button id="gBorra" class="de-guerra va">Empezar otra guerra</button></div>
+    <div class="bot"><button id="jugar" class="p" disabled>Preparando la isla…</button><button id="mirar" class="sin-guerra sin-plan" disabled>Mirar una partida</button><button id="aCua">Cuaderno</button><button id="aOpc">Opciones</button><button id="gBorra" class="de-guerra va">Empezar otra guerra</button></div>
     <p id="record"></p>
     <details id="ayuda"><summary>Controles y cómo se gana</summary><div id="teclas"></div></details>
   </section>
@@ -102,10 +104,27 @@
   <h3 id="cTit"></h3><ul id="cDes"></ul>
 </div></div>
 
+<div id="pizarra" hidden><div tabindex="-1" role="dialog" aria-labelledby="zTit">
+  <header><div><h2 id="zTit">La pizarra</h2><p id="zSub"></p></div><p id="zQueEs"></p><div class="zBot"><button id="zSug"></button><button id="zX">Volver</button></div></header>
+  <section class="zMapa"><canvas id="zC" width="1000" height="1000" tabindex="0" aria-label="Mapa de la isla. Con las flechas movés una cruz, con Enter marcás un punto del camino y con Suprimir quitás el último."></canvas><button id="zZoom"></button><p id="zPista" role="status"></p></section>
+  <section class="zLado">
+    <div id="zGrupos" role="tablist" aria-label="Grupos de tu bando"></div>
+    <div id="zHora"><b>Cuándo llega cada grupo</b><div id="zHoraP"></div><p><span>0:00</span><span id="zHoraF"></span></p></div>
+    <div id="zFicha"><p id="zQuien" role="status"></p><button id="zVoy" aria-pressed="false"></button></div>
+    <div class="opc" role="radiogroup" aria-label="A qué puesto va"><span>Puesto</span><div id="zPue"></div><p id="zPueN"></p></div>
+    <div class="opc" role="radiogroup" aria-label="Qué hace en el puesto"><span>Qué hace</span><div id="zQue"></div><p id="zQueN"></p></div>
+    <div class="opc" role="radiogroup" aria-label="A qué ritmo va"><span>Ritmo</span><div id="zRit"></div><p id="zRitN"></p></div>
+    <div class="opc" role="radiogroup" aria-label="Cuándo sale"><span>Sale</span><div id="zSal"></div></div>
+    <div class="opc" role="radiogroup" aria-label="Con qué equipo baja el grupo"><span>Equipo</span><div id="zEqu"></div></div>
+    <div class="opc"><span>Camino</span><div><button id="zDes">Quitar el último</button><button id="zLim">Borrar</button></div><p id="zCam"></p></div>
+  </section>
+  <footer><button id="zYa" class="p"></button><button id="zMir" aria-label="Mirar cómo sale">Mirar<span> cómo sale</span></button><small>Cuando empieza la batalla, el plan ya no se cambia.</small></footer>
+</div></div>
+
 <div id="final" class="panel" hidden><div tabindex="-1" role="dialog" aria-labelledby="fTit">
   <h2 id="fTit"></h2><p id="fSub"></p><p id="fDes" hidden></p>
   <dl id="fDat"></dl><ol id="fLis"></ol><div id="fGue" hidden><div id="fTira"></div><h3 id="fPasa"></h3><ul id="fCam"></ul></div>
-  <div class="bot"><button id="fOtra" class="p">Otra partida</button><button id="fVer">Seguir mirando</button><button id="fPort">Portada</button></div>
+  <div class="bot"><button id="fOtra" class="p">Otra partida</button><button id="fRep" hidden>Repetir con este plan</button><button id="fVer">Seguir mirando</button><button id="fPort">Portada</button></div>
 </div></div>
 
 <!--__OBRERO__--><!--__TRES__-->
