@@ -45,14 +45,28 @@ En **Opciones** (portada o pausa) se puede:
 - La marea espera más antes de subir. Una batalla dura entre dos y seis minutos.
 - Tu grupo tiene hasta cinco personas y recibe tres órdenes: seguime, defendé acá y ataquen. Si te faltan manos, se suman las que estén cerca. En el celular salen del botón de la bandera.
 
-**La guerra.** Tres batallas seguidas en la misma isla: El desembarco, La noche de los faroles y La última marea.
+**La guerra.** Batallas seguidas en la misma isla. Hay dos versiones: de tres o de cinco.
 
-- Las dos primeras valen un punto y la última, dos. Si empatan, decide cuántos quedaron en pie entre las tres.
+La de tres: El desembarco, La noche de los faroles y La última marea.
+
+- Las dos primeras valen un punto y la última, dos. Si empatan, decide cuántos quedaron en pie entre todas.
 - El tamaño que elegís es el de la última: la primera va con la mitad y la segunda, con tres cuartos.
 - Cada batalla tiene su frente, su clima y el agua más alta que la anterior.
 - El resultado ajusta la que sigue: cuántos son por lado, cómo apuntan los rivales y cuánto daña su bando. La portada lo cuenta antes de bajar.
 - Quien gana arranca la próxima con el puesto del medio. Quienes terminan en tu grupo vuelven con vos y traen yelmo.
 - Queda guardada entre batalla y batalla.
+
+La de cinco cambia el objetivo en cada una. Las cuatro primeras valen un punto y la última, dos:
+
+| Batalla | Qué pide |
+| --- | --- |
+| Pie en la costa | Ataque: tomar tres puestos rivales, uno por vez. Lo tomado queda tomado. |
+| Tres tandas | Defensa: los rivales bajan en tres tandas de globos. Alcanza con que quede un puesto. Si ganaste la anterior cuidás tres; si no, dos. |
+| El mástil | Un solo lugar: gana el bando que junta 45 segundos con el puesto. Quien ganó la anterior arranca con 10. |
+| Tres golpes | Ataques a la vez: tu bando baja en tres lugares y tiene que tener los tres puestos juntos durante 15 segundos. |
+| El último globo | Todo o nada: termina cuando cae un bando entero. |
+
+En las cuatro primeras el reloj es la marea: la batalla se define cuando el agua empieza a subir. También se gana dejando al otro bando casi sin gente.
 
 ## Clima
 
@@ -60,7 +74,7 @@ Cada partida sale con un clima distinto del anterior, o con el que elijas: maña
 
 ## Cuaderno
 
-Guarda en el navegador el arma más usada, la racha más larga, el tiro más largo y otras marcas, con dieciséis desafíos.
+Guarda en el navegador el arma más usada, la racha más larga, el tiro más largo y otras marcas, con diecisiete desafíos.
 
 ## Armas
 
@@ -129,6 +143,9 @@ node tools/sim.mjs 20 19 marejada      # 20 partidas sin pantalla contra 19 riva
 node tools/bandos.mjs 3 15             # 3 batallas sin pantalla de 15 contra 15
 node tools/ordenes.mjs 3                # órdenes al grupo: seguir, defender, atacar
 node tools/guerra.mjs 3 20 medio       # 3 guerras completas con un jugador automático
+node tools/guerra.mjs 3 20 medio 0 cinco  # lo mismo, con la guerra de cinco
+node tools/misiones.mjs todas 6 15     # cada misión sin pantalla: reglas, quién gana y cómo termina
+node tools/cinco.mjs                   # la guerra de cinco en pantalla, en compu y celular (usa Playwright)
 node tools/multitud.mjs                # batallas de 30 y 40 por bando: opciones, nombres, piezas y costo (usa Playwright)
 node tools/tanda.mjs                   # órdenes, clima, cuaderno y guerra en pantalla (usa Playwright)
 node tools/isla.mjs 6                  # trazado: obras encimadas, accesos, cosas mal apoyadas

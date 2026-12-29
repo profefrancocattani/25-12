@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Pleamar</title>
-<meta name="claude:search" content="Pleamar es un juego 3D de supervivencia, tipo battle royale, para jugar solo contra rivales manejados por la computadora. También tiene batallas de dos bandos con órdenes a los compañeros y una guerra de tres batallas que se ajusta a cómo te va, con seis climas distintos y un cuaderno de récords y desafíos. Se baja en globo a una isla inventada, se juntan pistolas, escopetas, fusiles y rifles, se manejan autos, motos y botes, y se escapa de la marea que sube hasta tapar todo. Gana quien queda en pie al final. También se puede mirar una partida completa sin jugar. Estética de baja poligonización con casas de chapa de colores, faro y galpones.">
+<meta name="claude:search" content="Pleamar es un juego 3D de supervivencia, tipo battle royale, para jugar solo contra rivales manejados por la computadora. También tiene batallas de dos bandos con órdenes a los compañeros y una guerra de tres o de cinco batallas que se ajusta a cómo te va, con misiones de ataque, defensa y ataques a la vez, con seis climas distintos y un cuaderno de récords y desafíos. Se baja en globo a una isla inventada, se juntan pistolas, escopetas, fusiles y rifles, se manejan autos, motos y botes, y se escapa de la marea que sube hasta tapar todo. Gana quien queda en pie al final. También se puede mirar una partida completa sin jugar. Estética de baja poligonización con casas de chapa de colores, faro y galpones.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <style>
 /*__FUENTES__*/
@@ -23,7 +23,8 @@
       <div id="fVivos"><dt id="tVivos">Quedan</dt><dd id="vivos">20</dd></div>
       <div id="fB0" class="no ban"><dt><i></i><span id="tB0">Faroleros</span></dt><dd id="nB0">20</dd></div>
       <div id="fB1" class="no ban"><dt><i></i><span id="tB1">Estibadores</span></dt><dd id="nB1">20</dd></div>
-      <div id="fPue" class="no"><dt>Puestos</dt><dd id="pips"><i></i><i></i><i></i></dd></div>
+      <div id="fPue" class="no"><dt id="tPue">Puestos</dt><dd id="pips"><i></i><i></i><i></i></dd></div>
+      <div id="fCar" class="no" aria-hidden="true"><b></b><span><i></i><i></i></span><b></b></div>
       <div id="fOrd" class="no"><dt id="oGru">Tu grupo</dt><dd id="oQue">Te sigue</dd></div>
       <div id="fNave" class="no"><dt id="nNave">Catanga</dt><dd id="vNave">100 %</dd></div>
       <div id="fBajas" class="no"><dt>Tus bajas</dt><dd id="bajas">0</dd></div>
@@ -61,6 +62,7 @@
     <h1>Pleamar</h1>
     <p id="lema">La isla se hunde de a tramos. Bajás en globo, juntás lo que encontrás y trepás. Gana quien quede en pie.</p>
     <div class="opc" role="radiogroup" aria-label="Modo de juego"><span>Modo</span><div id="oJue"></div></div>
+    <div class="opc de-guerra al-inicio" role="radiogroup" aria-label="Cuántas batallas tiene la guerra"><span>Batallas</span><div id="oLar"></div></div>
     <div class="de-guerra" id="gBox"><div id="gTira"></div><ul id="gCam" hidden></ul></div>
     <div class="opc de-todos" role="radiogroup" aria-label="Rivales"><span>Rivales</span><div id="oRiv"></div></div>
     <div class="opc de-bandos al-inicio" role="radiogroup" aria-label="Tu bando"><span>Tu bando</span><div id="oBan"></div></div>

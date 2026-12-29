@@ -7,6 +7,7 @@ import { Mente, AJ } from './rival.js';
 import { Garage } from './vehiculos.js';
 import { Batalla, claseDe, mirarA } from './bandos.js';
 import { CLIMAS } from './clima.js';
+import { MISIONES } from './mision.js';
 
 const ESPERA = [62, 42, 32, 24, 18, 14, 8], CALMA = [170, 60, 45, 34, 24, 16, 10], SUBE = [26, 24, 22, 20, 16, 14, 30], FRIO = [2, 3, 4.5, 6.5, 9, 14, 22], SECO = [0.6, 0.34, 0.16, 0.06, 0.02, 0.006];
 export const ALTO = 1.78, ALTO_AG = 1.22;
@@ -34,7 +35,7 @@ export class Marea {
 export class Partida {
   constructor({ seed = 1, rivales = 19, dificultad = 'marejada', caida = null, mirar = false, isla = null, bandos = null, clima = 'manana', modo = null } = {}) {
     this.seed = seed; this.R = makeRng(seed * 7919 + 13); this.isla = isla || new Isla(seed); this.t = 0; this.eventos = []; this.modo = modo || DIFICULTAD[dificultad]; this.clima = CLIMAS[clima] || CLIMAS.manana;
-    this.terreno = this.isla.terreno; this.fisica = this.isla.fisica; this.rutas = this.isla.rutas; this.marea = new Marea(this.terreno, this.isla.cumbre, bandos ? CALMA : ESPERA, bandos?.desde || 0); this.batalla = null;
+    this.terreno = this.isla.terreno; this.fisica = this.isla.fisica; this.rutas = this.isla.rutas; this.marea = new Marea(this.terreno, this.isla.cumbre, bandos?.mision ? [bandos.mision.limite || MISIONES[bandos.mision.tipo].limite, ...CALMA.slice(1)] : bandos ? CALMA : ESPERA, bandos?.desde || 0); this.batalla = null;
     this.gente = []; this.botin = []; this.vuelo = []; this.cajones = []; this.ruidos = []; this.ids = 0; this.ganador = null; this.cupoRutas = 0; this.duelo = !!bandos; this.zonaSegura(); void this.rutas.ancho; this.garage = new Garage(this);
     this.repartir(); const R = this.R, nombres = R.shuffle([...NOMBRES]); if (bandos) { this.formar(bandos, [...nombres, ...makeRng(seed * 7 + 5).shuffle([...NOMBRES2])], mirar); this.total = this.gente.length; return; } const sitios = this.sitios(rivales + 1, caida);
     if (!mirar) { this.yo = this.nuevo('Vos', sitios[0], true); } for (let i = 0; i < rivales + (mirar ? 1 : 0); i++) { const b = this.nuevo(nombres[i % nombres.length], sitios[mirar ? i : i + 1], false); b.mente = new Mente(b, this); }
@@ -49,7 +50,7 @@ export class Partida {
   // ---------- Preparación ----------
   // Dos bandos enfrentados: cada uno baja junto a su base, con equipo, y sale por los puestos.
   formar(o, nombres, mirar) {
-    const R = this.R, B = (this.batalla = new Batalla(this, o)), vet = mirar ? [] : o.vet || []; let i = 0; nombres = nombres.filter(n => !vet.includes(n)); for (const b of [B.mio, 1 - B.mio]) B.sitios(b).forEach((s, k) => { const yo = !mirar && !k && b === B.mio, v = b === B.mio && k > 0 ? vet[k - 1] : null, a = this.nuevo(yo ? 'Vos' : v || nombres[i++ % nombres.length], s, yo); a.bando = b; a.y = this.terreno.at(...s) + 17 + (k % 5) * 2.2; a.yaw = mirarA(a, B.bases[1 - b]); a.grupo = Math.floor(k / 4); a.escolta = !mirar && b === B.mio && k > 0 && (k < 4 || !!v); if (yo) this.yo = a; else { a.mente = new Mente(a, this); a.mente.tNave = R() * 25; } B.equipar(a, yo ? B.equipo : claseDe(k), R); if (v) { a.yelmo = true; a.vet = true; } });
+    const R = this.R, B = (this.batalla = new Batalla(this, o)), vet = mirar ? [] : o.vet || []; let i = 0; nombres = nombres.filter(n => !vet.includes(n)); for (const b of [B.mio, 1 - B.mio]) B.sitios(b).forEach((s, k) => { const yo = !mirar && !k && b === B.mio, v = b === B.mio && k > 0 ? vet[k - 1] : null, a = this.nuevo(yo ? 'Vos' : v || nombres[i++ % nombres.length], s, yo); a.bando = b; a.y = this.terreno.at(...s) + 17 + (k % 5) * 2.2 + (B.mision?.alto(b, k) || 0); a.yaw = mirarA(a, B.mision?.rumbo(a) || B.bases[1 - b]); a.grupo = Math.floor(k / 4); a.escolta = !mirar && b === B.mio && k > 0 && (k < 4 || !!v); if (yo) this.yo = a; else { a.mente = new Mente(a, this); a.mente.tNave = R() * 25; } B.equipar(a, yo ? B.equipo : claseDe(k), R); if (v) { a.yelmo = true; a.vet = true; } });
   }
   sitios(n, caida) {
     const R = this.R, out = []; if (caida) out.push([caida.x, caida.z]);
@@ -88,7 +89,7 @@ export class Partida {
   paso(dt, ctlYo) {
     if (!(dt > 0)) return; // con la imagen congelada no pasa el tiempo
     this.t += dt; this.cupoRutas = 2;
-    this.marea.paso(dt, q => { this.zonaSegura(); this.ev('marea', { q, fase: this.marea.fase }); if (q === 'sube') this.cajon(); });
+    this.marea.paso(dt, q => { this.zonaSegura(); this.ev('marea', { q, fase: this.marea.fase }); if (q === 'sube' && !this.batalla?.mision) this.cajon(); });
     for (const a of this.gente) { if (a.fuera) continue; const c = a.yo ? ctlYo || QUIETO : this.ganador ? this.reposo(a) : a.mente.pensar(dt); if (a.en) this.manejar(a, c, dt); else this.mover(a, c, dt); }
     this.garage.paso(dt); this.batalla?.paso(dt);
     this.volar(dt); this.recoger(dt);

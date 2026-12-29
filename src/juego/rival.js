@@ -93,7 +93,7 @@ export class Mente {
     // 1. La marea manda
     const sirve = r => M.fase >= 6 || (r[2] ? r[2].y : P.terreno.at(r[0], r[1])) >= M.proximo + 0.4, arriba = M.fase >= 5 && a.y > h + 2.5;
     if (this.modo === 'marea' && this.ruta && this.faseR === M.fase && sirve(this.refugio)) return; // ya va en camino: no cambia de idea a cada paso
-    const seco = arriba || (M.fase >= 5 ? h > M.cima - 2.5 && h > M.nivel : h > M.proximo + 0.6 && P.enSeco(a.x, a.z)); // al final, estar en la cumbre alcanza
+    const mis = P.batalla?.mision, seco = arriba || (mis ? h > M.nivel : M.fase >= 5 ? h > M.cima - 2.5 && h > M.nivel : h > M.proximo + 0.6 && P.enSeco(a.x, a.z)); /* en una misión la batalla termina cuando sube el agua: no hace falta irse antes */ // al final, estar en la cumbre alcanza
     const cruza = a.nada && this.metaQue === 'frente' && this.ruta?.llega && !M.subiendo && M.falta > 10; // a mitad de un cruce corto, lo termina
     if ((!seco || a.nada) && !cruza) {
       if (!this.refugio || this.faseR !== M.fase || !sirve(this.refugio)) { this.refugio = this.destino(); this.faseR = M.fase; }
@@ -107,7 +107,7 @@ export class Mente {
     // 3. Perseguir a quien se perdió de vista
     const at = P.batalla?.atado(a), fuera = (x, z) => !!at && hyp(x - at[0], z - at[1]) > at[2]; // quien tiene una orden no se va lejos detrás de un rival
     if (this.obj && !this.veo && arm && P.t - this.tVisto < 2 + this.garra * 6 && this.garra > 0.4 && !fuera(this.visto[0], this.visto[2])) { if (hyp(this.visto[0] - a.x, this.visto[2] - a.z) < 1.6) { this.obj = null; this.soltarRuta(); } else { this.modo = 'caza'; this.ir(this.visto[0], this.visto[2], 'caza', 1.2); return; } }
-    if (this.veo && arm) { this.modo = 'pelea'; return; } if (arriba) { this.modo = 'espera'; this.tEspera = P.t + 2; this.soltarRuta(); return; }
+    if (this.veo && arm) { this.modo = 'pelea'; if (at?.[3] && hyp(at[0] - a.x, at[1] - a.z) > at[2] + 2 && !(this.ruta && this.meta && hyp(this.meta[0] - at[0], this.meta[1] - at[1]) < 13)) { const q = P.batalla.objetivo(this); if (q) this.ir(q[0], q[1], 'frente', 1.5); } return; } if (arriba) { this.modo = 'espera'; this.tEspera = P.t + 2; this.soltarRuta(); return; }
     // 4. Juntar cosas
     if (this.cosa && !this.cosa.ido && !this.cosa.abierto && this.ruta && this.modo === 'cosa') return; this.cosa = this.buscarCosa();
     if (this.cosa) { this.modo = 'cosa'; if (this.ir(this.cosa.x, this.cosa.z, 'c' + this.cosa.i, 0.45) && !this.ruta.llega) { this.vetos.set(this.cosa.i, P.t + 40); this.soltarRuta(); } return; }
@@ -120,7 +120,7 @@ export class Mente {
   // En la batalla: va al puesto que le toca, o detrás de quien acompaña, y ahí se planta un rato mirando hacia el otro bando.
   alFrente() {
     const { a, P, R } = this, q = P.batalla.objetivo(this); if (!q) return false; const d = hyp(q[0] - a.x, q[1] - a.z);
-    if (d < q[2]) { if (this.modo !== 'espera') { this.modo = 'espera'; this.soltarRuta(); const e = P.batalla.bases[1 - a.bando]; this.yawM = yawTo(e.x - a.x, e.z - a.z) + R.range(-0.7, 0.7); } this.tEspera = P.t + 0.5; return true; }
+    if (d < q[2]) { if (this.modo !== 'espera') { this.modo = 'espera'; this.soltarRuta(); const e = P.batalla.mision?.rumbo(a) || P.batalla.bases[1 - a.bando]; this.yawM = yawTo(e.x - a.x, e.z - a.z) + R.range(-0.7, 0.7); } this.tEspera = P.t + 0.5; return true; }
     if (this.ruta && this.meta && (this.modo === 'ronda' || this.modo === 'caza') && hyp(this.meta[0] - q[0], this.meta[1] - q[1]) < (a.escolta ? 5 : 9)) return true;
     if (P.t > this.tNave && this.pies < 0.6 && !a.escolta && d > 70 && this.aLaNave(q[0], q[1], d)) return true;
     this.modo = 'ronda'; if (this.ir(q[0], q[1], 'frente', 1.5) || P.cupoRutas <= 0) return true; const s = P.batalla.hueco(q[0], q[1], 0.6, 9); return !!s && this.ir(s[0], s[1], 'frente', 2);
@@ -141,7 +141,7 @@ export class Mente {
     if (this.vN !== a.tNave) { this.vN = a.tNave; this.rutaN = null; this.tTrN = 0; this.nTr = 0; this.marcha = 0; this.xN = 1e3; if (!this.fin) this.fin = this.destino(); }
     if (O && this.veo) this.tVer += dt; else this.tVer = Math.max(0, this.tVer - dt * 0.6); c.yaw = a.yaw + clamp(angDiff(O && this.veo ? yawTo(O.x - a.x, O.z - a.z) : v.yaw, a.yaw), -6 * dt, 6 * dt);
     const hondo = M.nivel - (tierra ? v.y : P.terreno.at(v.x, v.z)); if (v.fuego || (tierra ? hondo > 0.7 || v.vida < 35 : v.vida < 6)) return baja();
-    if (M.fase < 6 && P.terreno.at(this.fin[0], this.fin[1]) < M.proximo + 0.4) { const s = this.destino(); this.fin = [s[0], s[1]]; this.rutaN = null; }
+    if (!P.batalla?.mision && M.fase < 6 && P.terreno.at(this.fin[0], this.fin[1]) < M.proximo + 0.4) { const s = this.destino(); this.fin = [s[0], s[1]]; this.rutaN = null; }
     if (hyp(this.fin[0] - v.x, this.fin[1] - v.z) < 9) return baja();
     if (!this.rutaN) { if (P.cupoRutas <= 0) return c; P.cupoRutas--; this.rutaN = P.garage.tapando(() => P.rutas.buscar(v.x, v.z, this.fin[0], this.fin[1], M.nivel, v.y, tierra ? 14000 : 12000, tierra ? 'tierra' : 'agua'), v); this.iN = 0; if (!this.rutaN || (this.rutaN.length < 2 && !this.rutaN.llega)) { this.vetos.set('v' + v.i, P.t + 60); return baja(); } }
     let w = this.rutaN[this.iN]; while (w && hyp(w[0] - v.x, w[1] - v.z) < (tierra ? 3.2 : 4.5)) w = this.rutaN[++this.iN]; if (!w) return baja();
@@ -160,7 +160,7 @@ export class Mente {
     if (corriendo) { if (!a.en) this.andar(c, dt); c.corre = d > 30; }
     else {
       this.tLado -= dt; if (this.tLado <= 0 || a.freno) { this.lado *= -1; this.tLado = R.range(0.5, 1.5); if (a.freno && R() < 0.3) c.salta = true; } let av = 0; const pref = W.golpe ? 0.8 : W.pref; if (d > pref * 1.35) av = 1; else if (d < pref * 0.5 && !W.golpe) av = -0.8; if (a.vida < 30 && this.garra < 0.7) av = -1; const s = this.lado * (W.golpe ? 0.25 : 0.85);
-      let x = ux * av - uz * s, z = uz * av + ux * s; const l = Math.hypot(x, z) || 1; x /= l; z /= l; const fx = a.x + x * 2, fz = a.z + z * 2, hh = P.terreno.at(fx, fz); if (P.marea.nivel - hh > 0.7 || !P.rutas.libre(fx, fz)) { this.lado *= -1; x = ux * Math.max(0, av) + uz * s; z = uz * Math.max(0, av) - ux * s; } c.x = x; c.z = z; const at = P.batalla?.atado(a); if (at) { const l = hyp(at[0] - a.x, at[1] - a.z); if (l > at[2]) { c.x = (at[0] - a.x) / l; c.z = (at[1] - a.z) / l; } } if (P.t > this.tAgacha + 4 && d > 25 && R() < dt * 0.35) this.tAgacha = P.t; c.agacha = P.t - this.tAgacha < 1.4 && d > 18; if (W.golpe) c.corre = d > 3;
+      let x = ux * av - uz * s, z = uz * av + ux * s; const l = Math.hypot(x, z) || 1; x /= l; z /= l; const fx = a.x + x * 2, fz = a.z + z * 2, hh = P.terreno.at(fx, fz); if (P.marea.nivel - hh > 0.7 || !P.rutas.libre(fx, fz)) { this.lado *= -1; x = ux * Math.max(0, av) + uz * s; z = uz * Math.max(0, av) - ux * s; } c.x = x; c.z = z; const at = P.batalla?.atado(a); if (at) { const l = hyp(at[0] - a.x, at[1] - a.z); if (l > at[2]) { if (at[3] && this.ruta && this.meta && hyp(this.meta[0] - at[0], this.meta[1] - at[1]) < 13) { this.andar(c, dt); this.yawM = a.yawD; } else { c.x = (at[0] - a.x) / l; c.z = (at[1] - a.z) / l; } } } if (P.t > this.tAgacha + 4 && d > 25 && R() < dt * 0.35) this.tAgacha = P.t; c.agacha = P.t - this.tAgacha < 1.4 && d > 18; if (W.golpe) c.corre = d > 3;
     }
     if (a.boya > 0 && d > 9 && d < 27 && R() < dt * 0.16) { c.boya = true; return; }
     if (a.tRec > 0) return; if (!W.golpe && w.n <= 0) { c.recarga = true; return; }

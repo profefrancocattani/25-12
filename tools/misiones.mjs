@@ -1,0 +1,19 @@
+// Corre las misiones de la guerra de cinco batallas sin pantalla y verifica sus reglas.
+//   node tools/misiones.mjs [misión|todas] [cantidad] [por bando] [desde qué semilla]     VER=1 muestra cada batalla; AJ='{"toma":14}' prueba otros valores
+import { Partida } from '../src/juego/partida.js'; import { MISIONES } from '../src/juego/mision.js'; import { hyp } from '../src/juego/util.js';
+const cual = process.argv[2] || 'todas', n = +process.argv[3] || 4, N = +process.argv[4] || 15, S0 = +process.argv[5] || 0, falla = [], DESDE = { avance: 0, defensa: 0.25, mastil: 0.5, golpes: 0.75 };
+for (const tipo of cual === 'todas' ? Object.keys(MISIONES) : [cual]) {
+  const T = Object.assign(MISIONES[tipo], JSON.parse(process.env.AJ || '{}')), dur = [], como = {}, gana = [0, 0], lado = [0, 0]; let ms = 0, pasos = 0, sin = 0;
+  for (let s = S0 + 1; s <= S0 + n; s++) {
+    const ataca = s % 2, seed = s * 131, di = m => falla.push(`${tipo} ${seed}: ${m}`), gente = [0, 0]; gente[ataca] = Math.round(N * T.asalta); gente[1 - ataca] = Math.round(N * T.cuida); const ventaja = [-1, 0, 1][s % 3]; const veta = [];
+    const P = new Partida({ seed, mirar: true, bandos: { n: gente, mio: ataca, desde: DESDE[tipo], mision: { tipo, ataca, ventaja }, frente: { n: s % 5, veta, tipo, ataca, ventaja } } }), B = P.batalla, M = B.mision;
+    if (P.gente.length !== gente[0] + gente[1]) di('falta gente'); if (P.gente.some(a => P.terreno.at(a.x, a.z) < P.marea.nivel + 0.3)) di('alguien baja en el agua'); if (P.gente.some((a, i) => P.gente.some((c, j) => j > i && hyp(a.x - c.x, a.z - c.z) < 1.5))) di('bajan encimados');
+    if (B.puestos.some(p => P.terreno.at(p.x, p.z) < P.marea.nivel + 0.5)) di('un puesto en el agua'); if (B.puestos.length !== { avance: 3, defensa: ventaja === 1 - ataca ? 3 : 2, mastil: 1, golpes: 3 }[tipo]) di('cantidad de puestos ' + B.puestos.length); if (tipo === 'golpes' && B.bajadas[ataca].length < 3) sin++;
+    let v0 = 0, ev = []; while (!P.ganador && P.t < 400) { const q = performance.now(); P.paso(0.02); ms += performance.now() - q; pasos++; for (const e of P.eventos) { if (e.t === 'sale' && !v0) v0 = P.t; if (e.t === 'mision') ev.push(e.q[0] + P.t.toFixed(0)); if (e.t === 'marea' && e.q === 'sube' && !P.ganador) di('subió el agua y la misión siguió'); } P.eventos.length = 0; }
+    if (!P.ganador) { di('sin final'); continue; } if (P.t > T.limite + 1) di('pasó el límite: ' + P.t); const v = [B.vivos(0), B.vivos(1)], asalto = B.gana === ataca; dur.push(P.t); como[(tipo === 'mastil' ? '' : asalto ? 'asalta ' : 'cuida ') + B.como] = (como[(tipo === 'mastil' ? '' : asalto ? 'asalta ' : 'cuida ') + B.como] || 0) + 1; gana[asalto ? 0 : 1]++; lado[B.gana]++;
+    if (B.como === 'mision' && tipo === 'golpes' && !B.puestos.every(p => p.de === ataca)) di('ganó sin los tres'); if (B.como === 'mision' && tipo === 'mastil' && M.cuenta[B.gana] < M.meta) di('ganó sin juntar el tiempo');
+    if (process.env.VER) console.log(`  ${seed} ${asalto ? 'asalta' : 'cuida '} por ${B.como.padEnd(6)} ${P.t.toFixed(0)} s · quedan ${v[ataca]} a ${v[1 - ataca]} · 1.ª baja ${v0.toFixed(0)} · puestos ${B.puestos.map(p => (p.de === ataca ? 'A' : p.de < 0 ? '-' : 'D')).join('')} · ${ev.join(' ')} ${tipo === 'mastil' ? M.cuenta.map(c => c.toFixed(0)).join('/') : ''}`);
+  }
+  dur.sort((a, b) => a - b); const q = f => dur[Math.min(dur.length - 1, Math.floor(dur.length * f))]?.toFixed(0); console.log(`${tipo.padEnd(8)} ${n} de ${N}: asalta gana ${gana[0]}, cuida ${gana[1]} · bandos ${lado.join(' a ')} · dura ${q(0.1)} / ${q(0.5)} / ${q(0.9)} s · ${Object.entries(como).map(([k, c]) => `${k} ${c}`).join(', ')}${tipo === 'golpes' ? ` · sin tres bajadas ${sin}` : ''} · ${(ms / pasos).toFixed(2)} ms`);
+}
+falla.slice(0, 14).forEach(f => console.log('  ✗', f)); console.log(falla.length ? `${falla.length} fallas` : 'todo bien'); process.exit(falla.length ? 1 : 0);
